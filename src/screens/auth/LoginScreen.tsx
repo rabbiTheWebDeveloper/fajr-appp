@@ -19,7 +19,7 @@ const SUPPORT_PHONE = "01857381244";
  * Sign-in for students and teachers. The page is always the brand's navy (it does not follow the light/dark setting),
  * like the website's login page.
  */
-export default function LoginScreen() {
+export default function LoginScreen({ onBack }: { onBack?: () => void } = {}) {
   const insets = useSafeAreaInsets();
   const { signIn, endedNotice, clearEndedNotice } = useAuth();
 
@@ -74,9 +74,20 @@ export default function LoginScreen() {
     <LinearGradient colors={["#060d20", NAVY, "#162C65"]} style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === "web" ? undefined : "padding"} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 20, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }}>
+          {onBack ? (
+            <Pressable
+              onPress={onBack}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Back to welcome"
+              style={{ position: "absolute", top: insets.top + 12, left: 16, zIndex: 10, width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" }}
+            >
+              <Feather name="arrow-left" size={20} color="#ffffff" />
+            </Pressable>
+          ) : null}
           {/* Brand */}
           <View style={{ alignItems: "center", marginBottom: 22 }}>
-            <Image source={require("../../../assets/icon-192.png")} style={{ width: 76, height: 76, borderRadius: 22, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" }} />
+            <Image source={require("../../../assets/logo.png")} style={{ width: 86, height: 86, borderRadius: 22, borderWidth: 1, borderColor: "rgba(223,183,108,0.4)" }} />
             <Text style={{ marginTop: 12, color: "#ffffff", fontSize: 22, fontWeight: "900", letterSpacing: 0.4 }}>
               FAJR <Text style={{ color: "#DFB76C" }}>ACADEMY</Text>
             </Text>

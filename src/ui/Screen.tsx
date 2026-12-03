@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from "react";
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View, type ScrollViewProps, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View, type ScrollViewProps, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/theme/ThemeContext";
@@ -33,13 +33,15 @@ interface ScreenProps {
   /** const ref = useRef<ScrollViewRef>(null) … ref.current?.scrollTo({ y: 0 }) */
   scrollRef?: React.Ref<ScrollViewRef>;
   scrollProps?: Omit<ScrollViewProps, "contentContainerStyle" | "refreshControl" | "ref">;
+  /** Shows a full-screen loading spinner over the page (e.g. while its first data loads) */
+  loading?: boolean;
 }
 
 /**
  * The page container every screen starts with: themed background, padding, vertical scrolling,
  * pull-to-refresh and keyboard avoidance. The navy app bar above it comes from the navigator.
  */
-export function Screen({ children, onRefresh, refreshing = false, scroll = true, padded = true, footer, header, contentStyle, style, scrollRef, scrollProps }: ScreenProps) {
+export function Screen({ children, onRefresh, refreshing = false, scroll = true, padded = true, footer, header, contentStyle, style, scrollRef, scrollProps, loading = false }: ScreenProps) {
   const { c } = useTheme();
   const safe = useSafeAreaInsets();
   // Inside the tab bar the bar itself already covers the bottom safe area
@@ -66,6 +68,11 @@ export function Screen({ children, onRefresh, refreshing = false, scroll = true,
         <View style={[{ flex: 1 }, padding, contentStyle]}>{children}</View>
       )}
       {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border }}>{footer}</View> : null}
+      {loading ? (
+        <View accessibilityRole="progressbar" accessibilityLabel="Loading" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: c.bg, opacity: 0.92 }}>
+          <ActivityIndicator size="large" color={c.primary} />
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

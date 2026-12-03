@@ -55,7 +55,7 @@ export default function StudentDashboardScreen() {
   const feeAlert = stats !== null && feeNeedsAttention(stats.fee);
 
   return (
-    <Screen onRefresh={onRefresh} refreshing={refreshing}>
+    <Screen onRefresh={onRefresh} refreshing={refreshing} loading={loading && !stats}>
       {stats && countdownClasses.length > 0 ? <LiveClassCountdown classes={countdownClasses} studentName={student?.fullName} /> : null}
 
       <DashboardHero student={student} loading={studentLoading} now={now} streak={stats ? stats.streakCount : 0} />
