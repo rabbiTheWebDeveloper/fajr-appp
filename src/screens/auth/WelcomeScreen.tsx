@@ -183,7 +183,6 @@ export default function WelcomeScreen({ onLogin }: { onLogin: () => void }) {
   const [lang, setLang] = useState<Lang>("bn");
   const [index, setIndex] = useState(0);
   const listRef = useRef<FlatList<Slide>>(null);
-  const scrollX = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(0)).current;
   const idle = useRef(Date.now());
 
@@ -201,6 +200,11 @@ export default function WelcomeScreen({ onLogin }: { onLogin: () => void }) {
     return () => clearInterval(timer);
   }, [index, width]);
 
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = Math.round(e.nativeEvent.contentOffset.x / width);
+    if (next !== index && next >= 0 && next < SLIDES.length) setIndex(next);
+  };
+
   const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     idle.current = Date.now();
     setIndex(Math.round(e.nativeEvent.contentOffset.x / width));
@@ -212,16 +216,16 @@ export default function WelcomeScreen({ onLogin }: { onLogin: () => void }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000000" }}>
-      <Animated.FlatList
-        ref={listRef as never}
+      <FlatList
+        ref={listRef}
         data={SLIDES}
         keyExtractor={(_, i) => String(i)}
         horizontal
         pagingEnabled
         bounces={false}
         showsHorizontalScrollIndicator={false}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: false })}
-        scrollEventThrottle={16}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
         onScrollBeginDrag={() => (idle.current = Date.now())}
         onMomentumScrollEnd={onEnd}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
@@ -296,21 +300,18 @@ export default function WelcomeScreen({ onLogin }: { onLogin: () => void }) {
       {/* Dots, Sign In button & version */}
       <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: Math.max(insets.bottom, 16), alignItems: "center", opacity: fade }}>
         <View style={{ flexDirection: "row", gap: 6, marginBottom: 22 }}>
-          {SLIDES.map((_, i) => {
-            const input = [(i - 1) * width, i * width, (i + 1) * width];
-            return (
-              <Animated.View
-                key={i}
-                style={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: "#FFFFFF",
-                  width: scrollX.interpolate({ inputRange: input, outputRange: [8, 28, 8], extrapolate: "clamp" }),
-                  opacity: scrollX.interpolate({ inputRange: input, outputRange: [0.35, 1, 0.35], extrapolate: "clamp" }),
-                }}
-              />
-            );
-          })}
+          {SLIDES.map((_, i) => (
+            <View
+              key={i}
+              style={{
+                height: 8,
+                width: i === index ? 28 : 8,
+                borderRadius: 4,
+                backgroundColor: "#FFFFFF",
+                opacity: i === index ? 1 : 0.35,
+              }}
+            />
+          ))}
         </View>
         <Pressable
           accessibilityRole="button"
