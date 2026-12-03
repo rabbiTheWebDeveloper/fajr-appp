@@ -13,6 +13,7 @@
     "export:check:ios": "expo export --platform ios --output-dir .expo-export-check-ios",
     "build:apk": "scripts\\build-apk.bat",
     "build:aab": "scripts\\build-aab.bat",
+    "build:aab:mac": "bash scripts/build-aab.sh",
     "build:ipa": "scripts\\build-ipa.bat"
   },
   "dependencies": {
