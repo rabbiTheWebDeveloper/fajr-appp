@@ -20,6 +20,25 @@ if not exist "%PROJECT_DIR%\android\gradlew.bat" (
   if errorlevel 1 exit /b 1
 )
 
+if not defined JAVA_HOME (
+  if exist "F:\.fajr-android-build\jdk\jdk-21.0.13.1+2\bin\java.exe" (
+    set "JAVA_HOME=F:\.fajr-android-build\jdk\jdk-21.0.13.1+2"
+  )
+)
+if defined JAVA_HOME set "PATH=%JAVA_HOME%\bin;%PATH%"
+
+if not defined ANDROID_HOME (
+  if exist "F:\.fajr-android-build\android-sdk" (
+    set "ANDROID_HOME=F:\.fajr-android-build\android-sdk"
+  )
+)
+
+if not defined GRADLE_USER_HOME (
+  if exist "F:\.fajr-android-build\gradle" (
+    set "GRADLE_USER_HOME=F:\.fajr-android-build\gradle"
+  )
+)
+
 if not exist "%PROJECT_DIR%\android\local.properties" (
   if defined ANDROID_HOME (
     set "SDK=%ANDROID_HOME:\=\\%"
