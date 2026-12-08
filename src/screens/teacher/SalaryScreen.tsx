@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import { formatDateTime, formatMonthKey } from "@/lib/format";
 import { useFetch, useNow } from "@/lib/hooks";
+import { SALARY_LOCK_MESSAGE, SALARY_LOCK_THRESHOLD } from "@/lib/teacher-salary-lock";
 import PaymentInfoSheet from "@/screens/teacher/salary/PaymentInfoSheet";
 import { CompletionBar, PaymentWindowBanner } from "@/screens/teacher/salary/parts";
 import {
@@ -34,6 +35,10 @@ interface SalaryRecord {
   calculatedAmount: number;
   status: "pending" | "paid";
   createdAt?: string;
+  /** Whole percent of the month's routine classes done; null when there is no routine to measure against */
+  classPercentage?: number | null;
+  /** Under the class-percentage threshold and not yet released by the office (the invoice stays hidden) */
+  locked?: boolean;
 }
 
 interface SalaryReply {
@@ -51,7 +56,7 @@ const labelOf = (options: Option[], value: string) => options.find((o) => o.valu
 
 export default function TeacherSalaryScreen() {
   const { c } = useTheme();
-  const { refreshProfile } = useTeacher();
+  const { refreshProfile, refreshSalaryLocks } = useTeacher();
   const salary = useFetch<SalaryReply>("/api/teacher-portal/salary");
   // The payout details are read once (and on pull-to-refresh), so a quiet reload never changes them under the teacher
   const profile = useFetch<ProfileReply>("/api/teacher-portal/profile", undefined, { refetchOnFocus: false });
@@ -78,10 +83,11 @@ export default function TeacherSalaryScreen() {
 
   const onRefresh = async () => {
     syncFromServer.current = true;
-    await Promise.all([salary.refresh(), profile.refresh()]);
+    await Promise.all([salary.refresh(), profile.refresh(), refreshSalaryLocks()]);
   };
 
   const salaries = salary.data?.success && Array.isArray(salary.data.salaries) ? salary.data.salaries : [];
+  const lockedSalaries = salaries.filter((record) => record.locked);
   const wallet = isMobileWallet(form.method);
   const otherBank = isOtherBank(form);
 
@@ -186,6 +192,23 @@ export default function TeacherSalaryScreen() {
         )}
       </Card>
 
+      {/* ── Locked salary months: class percentage under the threshold ── */}
+      {lockedSalaries.length > 0 ? (
+        <Card tone="danger" style={{ gap: 6 }}>
+          <Row gap={8} align="flex-start">
+            <Icon name="lock" size={18} color={c.danger} style={{ marginTop: 1 }} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <T variant="bodyStrong" color="danger">
+                {lockedSalaries.map((record) => `${record.month} (${record.classPercentage ?? "—"}%)`).join(", ")} — ক্লাস পার্সেন্টেজ {SALARY_LOCK_THRESHOLD}%-এর নিচে, ইনভয়েস লক করা হয়েছে
+              </T>
+              <T variant="smallStrong" color="danger">
+                {SALARY_LOCK_MESSAGE}
+              </T>
+            </View>
+          </Row>
+        </Card>
+      ) : null}
+
       {/* ── Salary history ── */}
       <SectionHeader title="Salary History" icon="trending-up" />
 
@@ -203,21 +226,42 @@ export default function TeacherSalaryScreen() {
         <Card padding={0}>
           {salaries.map((record, index) => {
             const paid = record.status === "paid";
+            const locked = !!record.locked;
+            const pct = typeof record.classPercentage === "number" ? record.classPercentage : null;
             return (
               <View key={record._id}>
                 {index > 0 ? <Divider /> : null}
                 <Row gap={12} align="flex-start" style={{ padding: 14 }}>
-                  <IconChip mIcon="cash" tone={paid ? "success" : "warning"} />
+                  <IconChip mIcon={locked ? "lock" : "cash"} tone={locked ? "danger" : paid ? "success" : "warning"} />
                   <View style={{ flex: 1, gap: 3 }}>
                     <T variant="bodyStrong">{formatMonthKey(record.month)}</T>
                     <T variant="title" selectable>
                       {formatBdt(record.calculatedAmount)}
                     </T>
                     <T variant="caption" color="muted">
+                      Class %:{" "}
+                      {pct === null ? (
+                        "—"
+                      ) : (
+                        <T variant="caption" weight="800" color={pct < SALARY_LOCK_THRESHOLD ? "danger" : "success"}>
+                          {pct}%
+                        </T>
+                      )}
+                    </T>
+                    <T variant="caption" color="muted">
                       Generated On: {formatDateTime(record.createdAt, "N/A")}
                     </T>
+                    {locked ? (
+                      <T variant="caption" color="danger" weight="700" style={{ marginTop: 2 }}>
+                        {SALARY_LOCK_MESSAGE}
+                      </T>
+                    ) : null}
                   </View>
-                  <Badge label={paid ? "Paid" : "Pending"} tone={paid ? "success" : "warning"} icon={paid ? "check-circle" : "clock"} />
+                  {locked ? (
+                    <Badge label="Locked" tone="danger" icon="lock" />
+                  ) : (
+                    <Badge label={paid ? "Paid" : "Pending"} tone={paid ? "success" : "warning"} icon={paid ? "check-circle" : "clock"} />
+                  )}
                 </Row>
               </View>
             );

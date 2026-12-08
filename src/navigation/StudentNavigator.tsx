@@ -1,4 +1,5 @@
 import React from "react";
+import { View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,7 +20,8 @@ import PaymentsScreen from "@/screens/student/PaymentsScreen";
 import ScheduleScreen from "@/screens/student/ScheduleScreen";
 import { loadStudentReminderSlots } from "@/screens/student/settings/reminder-slots";
 import SettingsScreen from "@/screens/student/SettingsScreen";
-import { StudentProvider } from "@/screens/student/StudentContext";
+import { StudentProvider, useStudent } from "@/screens/student/StudentContext";
+import { StudentWhatsAppSupport } from "@/screens/student/StudentWhatsAppSupport";
 import ToolsScreen from "@/screens/student/ToolsScreen";
 import { useTheme } from "@/theme/ThemeContext";
 
@@ -35,15 +37,20 @@ const TabMore = inTabs(MoreScreen);
 function StudentTabs() {
   const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const { student } = useStudent();
   useReminderSync(loadStudentReminderSlots);
   return (
-    <Tab.Navigator screenOptions={tabBarOptions(c, isDark, insets.bottom)} screenListeners={tabListeners} backBehavior="firstRoute">
-      <Tab.Screen name="StudentDashboard" component={TabDashboard} options={tabOptions("StudentDashboard", "grid", "Dashboard", c, isDark)} />
-      <Tab.Screen name="StudentClasses" component={TabClasses} options={tabOptions("StudentClasses", "book-open", "Classes", c, isDark)} />
-      <Tab.Screen name="StudentTools" component={TabTools} options={tabOptions("StudentTools", "star", "Tools", c, isDark)} />
-      <Tab.Screen name="StudentSchedule" component={TabSchedule} options={tabOptions("StudentSchedule", "calendar", "Schedule", c, isDark)} />
-      <Tab.Screen name="StudentMore" component={TabMore} options={tabOptions("StudentMore", "menu", "More", c, isDark)} />
-    </Tab.Navigator>
+    <View style={{ flex: 1 }}>
+      <Tab.Navigator screenOptions={tabBarOptions(c, isDark, insets.bottom)} screenListeners={tabListeners} backBehavior="firstRoute">
+        <Tab.Screen name="StudentDashboard" component={TabDashboard} options={tabOptions("StudentDashboard", "grid", "Dashboard", c, isDark)} />
+        <Tab.Screen name="StudentClasses" component={TabClasses} options={tabOptions("StudentClasses", "book-open", "Classes", c, isDark)} />
+        <Tab.Screen name="StudentTools" component={TabTools} options={tabOptions("StudentTools", "star", "Tools", c, isDark)} />
+        <Tab.Screen name="StudentSchedule" component={TabSchedule} options={tabOptions("StudentSchedule", "calendar", "Schedule", c, isDark)} />
+        <Tab.Screen name="StudentMore" component={TabMore} options={tabOptions("StudentMore", "menu", "More", c, isDark)} />
+      </Tab.Navigator>
+      {/* WhatsApp support floats just above the tab bar (64 + the gesture bar), as on the website */}
+      <StudentWhatsAppSupport studentName={student?.fullName} studentId={student?.studentId} bottom={64 + insets.bottom + 14} />
+    </View>
   );
 }
 

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 
+import { formatTaka, salaryEarnedExplanation, type SalaryEarned } from "@/lib/teacher-salary-calculator";
 import { useNav } from "@/navigation/nav";
 import type { RouteName } from "@/navigation/routes";
 import { useTheme } from "@/theme/ThemeContext";
@@ -23,6 +24,8 @@ export interface DashboardStats {
   todayTotalClassSchedule?: number;
   todayInProgress?: number;
   todayClassDone?: number;
+  /** What the classes done in the month have earned so far; null when the server could not work it out */
+  salaryEarned?: SalaryEarned | null;
 }
 
 interface KpiCard {
@@ -93,7 +96,7 @@ interface KpiSectionProps {
   todayTotal: number;
 }
 
-/** The seven number tiles of the dashboard. Each opens the page it summarises; "Calculation Logic" explains each number. */
+/** The eight number tiles of the dashboard. Each opens the page it summarises; "Calculation Logic" explains each number. */
 export function KpiSection({ stats, loading, error, onRetry, todayDone, todayTotal }: KpiSectionProps) {
   const { c } = useTheme();
   const nav = useNav();
@@ -112,6 +115,7 @@ export function KpiSection({ stats, loading, error, onRetry, todayDone, todayTot
   const progressPct = todayTotal > 0 ? Math.min(100, Math.round((todayDone / todayTotal) * 100)) : 0;
   const monthlyTotal = stats.scheduleMonthlyTotal ?? 0;
   const monthlyDone = stats.statusCompleted ?? 0;
+  const salaryEarned = stats.salaryEarned ?? null;
 
   const cards: KpiCard[] = [
     {
@@ -181,8 +185,22 @@ export function KpiSection({ stats, loading, error, onRetry, todayDone, todayTot
     },
   ];
 
+  const salaryCard: KpiCard = {
+    title: "Salary Earned",
+    value: salaryEarned ? formatTaka(salaryEarned.earned) : "—",
+    subtitle: salaryEarned ? `From ${salaryEarned.countedClasses} of ${salaryEarned.totalClasses} classes done` : "From classes done",
+    icon: "dollar-sign",
+    gradient: "emerald",
+    route: "TeacherSalary",
+    info: salaryEarned
+      ? salaryEarnedExplanation(salaryEarned)
+      : "Salary earned so far from the classes done in the selected month. It could not be worked out right now.",
+  };
+
   const pairs = cards.slice(0, 6);
   const todayCard = cards[6];
+  // In the website's order for the "Calculation Logic" sheet: Salary Earned comes after Monthly Class Done
+  const infoCards = [...cards.slice(0, 3), salaryCard, ...cards.slice(3)];
 
   return (
     <View style={{ gap: 12 }}>
@@ -193,10 +211,11 @@ export function KpiSection({ stats, loading, error, onRetry, todayDone, todayTot
           <KpiTile key={card.title} card={card} onPress={() => nav.go(card.route)} />
         ))}
       </TileGrid>
+      <KpiTile card={salaryCard} onPress={() => nav.go(salaryCard.route)} />
       <KpiTile card={todayCard} onPress={() => nav.go(todayCard.route)} />
 
       <Sheet visible={infoOpen} onClose={() => setInfoOpen(false)} title="Calculation Logic" subtitle="How each number on your dashboard is worked out">
-        {cards.map((card) => (
+        {infoCards.map((card) => (
           <Row key={card.title} gap={12} align="flex-start">
             <IconChip icon={card.icon} tone="primary" size={34} />
             <View style={{ flex: 1 }}>

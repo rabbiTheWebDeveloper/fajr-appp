@@ -86,7 +86,7 @@ export const CATEGORIES: Category[] = [
   { label: "Salary Issue", short: "Salary", mIcon: "cash", tone: "success", desc: "Pay calculations, invoices, deductions, payouts" },
   { label: "Student Issue", short: "Student", mIcon: "school-outline", tone: "info", desc: "Attendance, behaviour, level mismatch, progress" },
   { label: "Class & Schedule Issue", short: "Class & Schedule", mIcon: "calendar-clock", tone: "warning", desc: "Rescheduling, overlapping batches, class links" },
-  { label: "IT & Portal Support", short: "IT & Portal", mIcon: "laptop", tone: "primary", desc: "ERP login, mic/camera, portal bugs" },
+  { label: "IT & Portal Support", short: "IT & Portal", mIcon: "laptop", tone: "primary", desc: "App login, mic/camera, portal bugs" },
   { label: "Payment & Fee Issue", short: "Payment & Fees", mIcon: "receipt-text-outline", tone: "primary", desc: "Student billing verification, invoice status" },
   { label: "HR & Leave Inquiry", short: "HR & Leave", icon: "briefcase", tone: "danger", desc: "Leave requests, emergency notice, documents" },
   { label: "Academic Support", short: "Academic", mIcon: "creation", tone: "violet", desc: "Exam materials, curriculum guidelines" },

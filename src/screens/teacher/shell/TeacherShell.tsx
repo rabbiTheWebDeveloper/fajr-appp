@@ -5,6 +5,7 @@ import type { RouteName } from "@/navigation/routes";
 import { NoticeModal } from "@/screens/teacher/shell/NoticeModal";
 import { TeacherOnboardingProvider, useOnboardingReloadOnFocus } from "@/screens/teacher/shell/onboarding";
 import { OnboardingGate } from "@/screens/teacher/shell/OnboardingGate";
+import { SalaryLockBanner } from "@/screens/teacher/shell/SalaryLockBanner";
 import { WarningTicker } from "@/screens/teacher/shell/WarningTicker";
 import { useTheme } from "@/theme/ThemeContext";
 
@@ -16,8 +17,9 @@ export function TeacherShellProvider({ children }: { children: React.ReactNode }
 }
 
 /**
- * Wraps each teacher screen: the warning strip on top (on every teacher page, as on the website) and the
- * "Get Started" lock while onboarding. `route` tells which website page the screen stands for.
+ * Wraps each teacher screen: the warning strip on top (on every teacher page, as on the website), the salary lock
+ * notice under it while a salary month is locked, and the "Get Started" lock while onboarding. `route` tells which
+ * website page the screen stands for.
  */
 export function TeacherPage({ route, children }: { route: RouteName; children: React.ReactNode }) {
   const { c } = useTheme();
@@ -27,6 +29,7 @@ export function TeacherPage({ route, children }: { route: RouteName; children: R
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <WarningTicker />
+      <SalaryLockBanner onSalaryPage={route === "TeacherSalary"} />
       <View style={{ flex: 1 }}>
         <OnboardingGate route={route}>{children}</OnboardingGate>
       </View>

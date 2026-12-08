@@ -6,10 +6,10 @@ import { useTheme } from "@/theme/ThemeContext";
 
 /** The rule every teacher must follow. Shown on every page of the teacher portal. */
 export const TEACHER_WARNING =
-  "নির্ধারিত সময়ে ক্লাস নিতে হবে এবং ERP-তে সঠিকভাবে ক্লাস Create ও End করতে হবে। ক্লাস না নিলে বেতনের ওপর প্রভাব পড়বে। তাই সবাইকে নিয়ম মেনে ERP মেইনটেইন করতে হবে এবং প্রতিটি ক্লাসের রিপোর্ট ERP-তে দিতে হবে।";
+  "নির্ধারিত সময়ে ক্লাস নিতে হবে এবং App-এ সঠিকভাবে ক্লাস Create ও End করতে হবে। ক্লাস না নিলে বেতনের ওপর প্রভাব পড়বে। তাই সবাইকে নিয়ম মেনে App মেইনটেইন করতে হবে এবং প্রতিটি ক্লাসের রিপোর্ট App-এ দিতে হবে।";
 
-// Keep "ERP-তে" in one piece (a word joiner after the hyphen) so it never breaks between the hyphen and the ending
-const WARNING_TEXT = TEACHER_WARNING.replace(/ERP-তে/g, "ERP-⁠তে");
+// Keep "App-এ" in one piece (a word joiner after the hyphen) so it never breaks between the hyphen and the ending
+const WARNING_TEXT = TEACHER_WARNING.replace(/App-এ/g, "App-⁠এ");
 
 // How far the text sways to each side; the side padding is wider so no letter is cut off
 const SWAY = 12;

@@ -12,6 +12,18 @@ export interface StudentProfile {
   avatar?: string | null;
   email?: string;
   phone?: string;
+  /** The course title (the route resolves the id to its title) */
+  course?: string | null;
+  whatsappNumber?: string | null;
+  fatherName?: string | null;
+  motherName?: string | null;
+  age?: number | null;
+  gender?: string | null;
+  status?: string | null;
+  /** The assigned teacher's name, added by the route */
+  teacherName?: string | null;
+  monthlyFee?: number | null;
+  admissionFee?: number | null;
   [key: string]: unknown;
 }
 

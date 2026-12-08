@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import * as Network from "expo-network";
 
 import { useAppForeground, useFetch, useNow } from "@/lib/hooks";
@@ -12,6 +12,7 @@ import LiveClassCountdown from "@/screens/student/dashboard/LiveClassCountdown";
 import { InspirationCard, PracticeBanner, ShortcutGrid } from "@/screens/student/dashboard/MoreSections";
 import PrayerTimesCompact from "@/screens/student/dashboard/PrayerTimesCompact";
 import RecentClasses from "@/screens/student/dashboard/RecentClasses";
+import StudentOverviewSheet from "@/screens/student/dashboard/StudentOverviewSheet";
 import TodayClasses from "@/screens/student/dashboard/TodayClasses";
 import WeekStrip from "@/screens/student/dashboard/WeekStrip";
 import { useStudent } from "@/screens/student/StudentContext";
@@ -33,6 +34,7 @@ export default function StudentDashboardScreen() {
   const { student, studentLoading, refreshStudent } = useStudent();
   const { data, loading, refreshing, error, refresh, reload, retry } = useFetch<DashboardReply>("/api/student-portal/dashboard", undefined, { pollMs: REFRESH_MS });
   const now = useNow(TICK_MS);
+  const [overviewOpen, setOverviewOpen] = useState(false);
 
   // Like the website: refresh when the app comes back to the front and when the connection returns
   useAppForeground(() => void reload());
@@ -58,7 +60,8 @@ export default function StudentDashboardScreen() {
     <Screen onRefresh={onRefresh} refreshing={refreshing} loading={loading && !stats}>
       {stats && countdownClasses.length > 0 ? <LiveClassCountdown classes={countdownClasses} studentName={student?.fullName} /> : null}
 
-      <DashboardHero student={student} loading={studentLoading} now={now} streak={stats ? stats.streakCount : 0} />
+      <DashboardHero student={student} loading={studentLoading} now={now} streak={stats ? stats.streakCount : 0} onOpenOverview={() => setOverviewOpen(true)} />
+      <StudentOverviewSheet visible={overviewOpen} onClose={() => setOverviewOpen(false)} student={student} stats={stats} />
 
       {loading && !stats ? <DashboardSkeleton /> : null}
       {!loading && !stats ? <DashboardError onRetry={retry} /> : null}

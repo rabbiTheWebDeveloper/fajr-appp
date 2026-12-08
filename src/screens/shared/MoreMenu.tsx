@@ -9,7 +9,7 @@ import { useNav } from "@/navigation/nav";
 import type { RouteName } from "@/navigation/routes";
 import { useTheme, type ThemeMode } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Avatar, Button, Card, Row, Screen, Segmented, T, confirmAsync, type IconName } from "@/ui";
+import { Avatar, Button, Card, ProgressRing, Row, Screen, Segmented, T, confirmAsync, type IconName } from "@/ui";
 
 export interface MoreItem {
   route: RouteName;
@@ -24,6 +24,8 @@ interface MoreMenuProps {
   idLine?: string;
   /** Extra content inside the profile card (the teacher's gems pill) */
   profileExtra?: React.ReactNode;
+  /** A score ring around the avatar with the number on a pill (the teacher's performance score, out of 100) */
+  avatarRing?: { percent: number; color: string; textColor: string; label: string };
   settingsRoute: RouteName;
   items: MoreItem[];
   onRefresh?: () => Promise<void>;
@@ -36,7 +38,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; icon: IconName }[] = [
 ];
 
 /** The "More" tab of both portals: profile card, the rest of the pages, appearance, support and sign-out */
-export function MoreMenu({ idLine, profileExtra, settingsRoute, items, onRefresh }: MoreMenuProps) {
+export function MoreMenu({ idLine, profileExtra, avatarRing, settingsRoute, items, onRefresh }: MoreMenuProps) {
   const { c } = useTheme();
   const { mode, setMode } = useTheme();
   const { user, signOut } = useAuth();
@@ -66,7 +68,18 @@ export function MoreMenu({ idLine, profileExtra, settingsRoute, items, onRefresh
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Card onPress={() => nav.go(settingsRoute)} padding={14}>
         <Row gap={14}>
-          <Avatar uri={user?.avatar} name={user?.fullName} size={52} square />
+          {avatarRing ? (
+            <View accessible accessibilityLabel={avatarRing.label} style={{ paddingBottom: 4 }}>
+              <ProgressRing percent={avatarRing.percent} size={62} strokeWidth={5} color={avatarRing.color}>
+                <Avatar uri={user?.avatar} name={user?.fullName} size={44} />
+              </ProgressRing>
+              <View style={{ position: "absolute", bottom: -2, alignSelf: "center", paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, backgroundColor: avatarRing.color, borderWidth: 2, borderColor: c.surface }}>
+                <Text style={{ color: avatarRing.textColor, fontSize: 10, fontWeight: "900" }}>{Math.round(avatarRing.percent)}</Text>
+              </View>
+            </View>
+          ) : (
+            <Avatar uri={user?.avatar} name={user?.fullName} size={52} square />
+          )}
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <T variant="title" numberOfLines={1}>
               {user?.fullName || (user?.role === "teacher" ? "Instructor" : "Student")}

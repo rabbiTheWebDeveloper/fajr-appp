@@ -70,7 +70,8 @@ src/
   API route. When a page or route changes on the website, change the matching screen here.
 - These files are copies of website files and must be re-copied when the originals change:
   `src/lib/student-dashboard-shared.ts`, `src/lib/teacher-slot-shared.ts`, `src/lib/islamic-data.ts`,
-  `src/lib/teacher-profile-helper.ts`, `src/config/teacher-onboarding.ts`.
+  `src/lib/teacher-profile-helper.ts`, `src/lib/teacher-salary-calculator.ts`, `src/lib/teacher-salary-lock.ts`,
+  `src/config/teacher-onboarding.ts`.
 - Sign-in: the server sets an `auth_token` cookie valid for 7 days. The app stores it encrypted on the phone
   and sends it with each request. When it expires the app returns to the login screen.
 - Notifications: the bell shows the same inbox as the website. The website's browser push does not reach a
