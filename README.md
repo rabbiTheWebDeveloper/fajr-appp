@@ -61,7 +61,8 @@ src/
   screens/student       Dashboard, My Classes, Islamic Tools, Schedule, Payments, Certificate, Feedback,
                         Leaderboard, Settings, More
   screens/teacher       Dashboard, My Classes, Monthly Report, My Students, Learning Materials, Salary,
-                        Schedule, Helpdesk, CEO Direct Line, Leaderboard, Announcements, Settings, More
+                        Schedule, Helpdesk, CEO Direct Line, Student Feedback, Leaderboard, Announcements,
+                        Settings, More
 ```
 
 ## How it relates to the website
@@ -71,7 +72,7 @@ src/
 - These files are copies of website files and must be re-copied when the originals change:
   `src/lib/student-dashboard-shared.ts`, `src/lib/teacher-slot-shared.ts`, `src/lib/islamic-data.ts`,
   `src/lib/teacher-profile-helper.ts`, `src/lib/teacher-salary-calculator.ts`, `src/lib/teacher-salary-lock.ts`,
-  `src/config/teacher-onboarding.ts`.
+  `src/lib/student-feedback.ts`, `src/config/teacher-onboarding.ts`.
 - Sign-in: the server sets an `auth_token` cookie valid for 7 days. The app stores it encrypted on the phone
   and sends it with each request. When it expires the app returns to the login screen.
 - Notifications: the bell shows the same inbox as the website. The website's browser push does not reach a

@@ -22,6 +22,7 @@ const ITEMS: MoreItem[] = [
   { route: "TeacherLearningMaterials", label: "Learning Materials", icon: "bookmark" },
   { route: "TeacherHelpdesk", label: "Teacher's Helpdesk", icon: "life-buoy" },
   { route: "TeacherCeoRequest", label: "CEO Direct Line", icon: "send" },
+  { route: "TeacherFeedback", label: "Student Feedback", icon: "heart" },
   { route: "TeacherLeaderboard", label: "Leaderboard", icon: "award" },
   { route: "TeacherAnnouncements", label: "Announcements", icon: "bell" },
   { route: "TeacherSettings", label: "Settings", icon: "settings" },

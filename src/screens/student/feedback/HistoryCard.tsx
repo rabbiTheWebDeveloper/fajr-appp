@@ -1,22 +1,11 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 
-import { formatDate } from "@/lib/format";
-import type { PastFeedback } from "@/screens/student/feedback/types";
+import { formatDate, formatMonthKey } from "@/lib/format";
+import { RATING_CRITERIA, academyPeriod, type FeedbackHistoryItem } from "@/lib/student-feedback";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
 import { Divider, Icon, IconChip, Row, StarRating, T } from "@/ui";
-
-/** A sub-score saved before the detailed form existed has no value: the website shows those as 5/5 */
-function SubScore({ label, value }: { label: string; value?: number }) {
-  return (
-    <View style={{ width: "50%", paddingVertical: 3 }}>
-      <T variant="small" color="muted">
-        {label}: <T variant="smallStrong">{value ?? 5}/5</T>
-      </T>
-    </View>
-  );
-}
 
 function Comment({ label, text, danger }: { label: string; text: string; danger?: boolean }) {
   const { c } = useTheme();
@@ -34,19 +23,24 @@ function Comment({ label, text, danger }: { label: string; text: string; danger?
   );
 }
 
-/** One past evaluation in the history list; "View Details" opens the sub-scores and written answers */
-export function HistoryCard({ feedback, expanded, onToggle }: { feedback: PastFeedback; expanded: boolean; onToggle: () => void }) {
+/** One past evaluation in the history list; "View details" opens every score and written answer */
+export function HistoryCard({ feedback, expanded, onToggle }: { feedback: FeedbackHistoryItem; expanded: boolean; onToggle: () => void }) {
   const { c } = useTheme();
   // Only an explicit "No" counts as not recommending (older evaluations have no answer)
   const recommends = feedback.recommend !== false;
+  const month = feedback.period || academyPeriod(new Date(feedback.createdAt));
+  const hasComments = !!(feedback.likeMost || feedback.couldImprove || feedback.issuesConcerns);
 
   return (
     <View style={{ padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, gap: 10 }}>
       <Row gap={10} align="flex-start">
         <IconChip icon="book-open" size={34} />
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <T variant="label" color="primary">
+            {formatMonthKey(month)}
+          </T>
           <T variant="bodyStrong" numberOfLines={2}>
-            {feedback.course?.title || "—"}
+            {feedback.course?.title || "Course removed"}
           </T>
           <Row gap={5}>
             <Icon name="user" size={12} color={c.textFaint} />
@@ -60,14 +54,14 @@ export function HistoryCard({ feedback, expanded, onToggle }: { feedback: PastFe
             <StarRating value={feedback.rating} size={14} readOnly />
           </View>
           <T variant="caption" color="faint">
-            {formatDate(feedback.createdAt)}
+            Sent {formatDate(feedback.createdAt)}
           </T>
         </View>
       </Row>
 
       <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded }} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 40 }}>
         <T variant="smallStrong" color="primary">
-          {expanded ? "Hide Details" : "View Details"}
+          {expanded ? "Hide details" : "View details"}
         </T>
         <Icon name={expanded ? "chevron-up" : "chevron-down"} size={16} color={c.primaryText} />
       </Pressable>
@@ -75,30 +69,40 @@ export function HistoryCard({ feedback, expanded, onToggle }: { feedback: PastFe
       {expanded ? (
         <View style={{ gap: 12 }}>
           <Divider />
-          <View style={{ padding: 10, borderRadius: radius.sm, backgroundColor: c.surfaceAlt }}>
-            <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-              <SubScore label="Clarity" value={feedback.teachingClarity} />
-              <SubScore label="Punctuality" value={feedback.punctuality} />
-              <SubScore label="Knowledge" value={feedback.subjectKnowledge} />
-              <SubScore label="Patience" value={feedback.behaviorPatience} />
-              <SubScore label="Engagement" value={feedback.classEngagement} />
-              <SubScore label="Time Use" value={feedback.useOfClassTime} />
-            </View>
-            <Divider style={{ marginVertical: 6 }} />
-            <Row gap={6}>
+          <View style={{ padding: 10, borderRadius: radius.sm, backgroundColor: c.surfaceAlt, gap: 5 }}>
+            {RATING_CRITERIA.map((criterion) => (
+              <Row key={criterion.key} justify="space-between">
+                <T variant="small" color="muted">
+                  {criterion.label}
+                </T>
+                <T variant="smallStrong">{feedback[criterion.key] ?? "—"}/5</T>
+              </Row>
+            ))}
+            <Divider style={{ marginVertical: 4 }} />
+            <Row justify="space-between">
               <T variant="small" color="muted">
-                Recommend:
+                Would recommend
               </T>
-              <Icon name={recommends ? "thumbs-up" : "thumbs-down"} size={13} color={recommends ? c.successText : c.dangerText} />
-              <T variant="smallStrong" color={recommends ? "success" : "danger"}>
-                {recommends ? "Yes" : "No"}
-              </T>
+              <Row gap={5}>
+                <Icon name={recommends ? "thumbs-up" : "thumbs-down"} size={13} color={recommends ? c.successText : c.dangerText} />
+                <T variant="smallStrong" color={recommends ? "success" : "danger"}>
+                  {recommends ? "Yes" : "No"}
+                </T>
+              </Row>
             </Row>
           </View>
 
-          {feedback.likeMost ? <Comment label="Liked Most" text={feedback.likeMost} /> : null}
-          {feedback.couldImprove ? <Comment label="Could Improve" text={feedback.couldImprove} /> : null}
-          {feedback.issuesConcerns ? <Comment label="Reported Issues" text={feedback.issuesConcerns} danger /> : null}
+          {hasComments ? (
+            <>
+              {feedback.likeMost ? <Comment label="Liked most" text={feedback.likeMost} /> : null}
+              {feedback.couldImprove ? <Comment label="Could improve" text={feedback.couldImprove} /> : null}
+              {feedback.issuesConcerns ? <Comment label="Reported issues" text={feedback.issuesConcerns} danger /> : null}
+            </>
+          ) : (
+            <T variant="small" color="faint" style={{ fontStyle: "italic" }}>
+              No written comments.
+            </T>
+          )}
         </View>
       ) : null}
     </View>

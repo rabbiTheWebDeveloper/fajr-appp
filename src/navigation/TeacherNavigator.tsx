@@ -13,6 +13,7 @@ import AnnouncementsScreen from "@/screens/teacher/AnnouncementsScreen";
 import CeoRequestScreen from "@/screens/teacher/CeoRequestScreen";
 import ClassesScreen from "@/screens/teacher/ClassesScreen";
 import DashboardScreen from "@/screens/teacher/DashboardScreen";
+import FeedbackScreen from "@/screens/teacher/FeedbackScreen";
 import HelpdeskScreen from "@/screens/teacher/HelpdeskScreen";
 import LeaderboardScreen from "@/screens/teacher/LeaderboardScreen";
 import LearningMaterialsScreen from "@/screens/teacher/LearningMaterialsScreen";
@@ -54,6 +55,7 @@ const Students = page("TeacherStudents", StudentsScreen);
 const LearningMaterials = page("TeacherLearningMaterials", LearningMaterialsScreen);
 const Helpdesk = page("TeacherHelpdesk", HelpdeskScreen);
 const CeoRequest = page("TeacherCeoRequest", CeoRequestScreen);
+const Feedback = page("TeacherFeedback", FeedbackScreen);
 const Leaderboard = page("TeacherLeaderboard", LeaderboardScreen);
 const Announcements = page("TeacherAnnouncements", AnnouncementsScreen);
 const Settings = page("TeacherSettings", SettingsScreen);
@@ -89,6 +91,7 @@ export default function TeacherNavigator() {
             <Stack.Screen name="TeacherLearningMaterials" component={LearningMaterials} options={pushed("TeacherLearningMaterials")} />
             <Stack.Screen name="TeacherHelpdesk" component={Helpdesk} options={pushed("TeacherHelpdesk")} />
             <Stack.Screen name="TeacherCeoRequest" component={CeoRequest} options={pushed("TeacherCeoRequest")} />
+            <Stack.Screen name="TeacherFeedback" component={Feedback} options={pushed("TeacherFeedback")} />
             <Stack.Screen name="TeacherLeaderboard" component={Leaderboard} options={pushed("TeacherLeaderboard")} />
             <Stack.Screen name="TeacherAnnouncements" component={Announcements} options={pushed("TeacherAnnouncements")} />
             <Stack.Screen name="TeacherSettings" component={Settings} options={pushed("TeacherSettings")} />

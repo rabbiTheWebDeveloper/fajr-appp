@@ -64,13 +64,15 @@ interface HorizontalBarsProps {
   data: ChartDatum[];
   color?: string;
   formatValue?: (value: number) => string;
+  /** The value a full bar stands for (e.g. 5 for scores out of 5); defaults to the largest value */
+  max?: number;
   style?: StyleProp<ViewStyle>;
 }
 
 /** Labelled horizontal bars: good for rankings and category breakdowns */
-export function HorizontalBars({ data, color, formatValue, style }: HorizontalBarsProps) {
+export function HorizontalBars({ data, color, formatValue, max: fullValue, style }: HorizontalBarsProps) {
   const { c } = useTheme();
-  const max = Math.max(1, ...data.map((d) => d.value));
+  const max = fullValue && fullValue > 0 ? fullValue : Math.max(1, ...data.map((d) => d.value));
   return (
     <View style={[{ gap: 10 }, style]}>
       {data.map((d, i) => (
