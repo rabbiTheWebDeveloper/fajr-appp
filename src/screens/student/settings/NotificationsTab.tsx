@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 
 import { RemindersCard } from "@/notifications/RemindersCard";
-import { loadStudentReminderSlots } from "@/screens/student/settings/reminder-slots";
+import { loadStudentReminderPlan } from "@/screens/student/settings/reminder-slots";
 import { useTheme } from "@/theme/ThemeContext";
 import { Card, Icon, IconChip, Row, T } from "@/ui";
 
@@ -46,7 +46,7 @@ export function NotificationsTab() {
         </View>
       </Card>
 
-      <RemindersCard loadSlots={loadStudentReminderSlots} />
+      <RemindersCard loadPlan={loadStudentReminderPlan} role="student" />
     </>
   );
 }

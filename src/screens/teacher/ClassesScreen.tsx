@@ -53,6 +53,7 @@ import {
   type ViewMode,
 } from "@/screens/teacher/classes/types";
 import { useKeyedFetch } from "@/screens/teacher/classes/useKeyedFetch";
+import { requestReminderSync } from "@/notifications/reminders";
 
 const CLASS_API = "/api/teacher-portal/class";
 const NO_CLASSES: ClassSession[] = [];
@@ -270,6 +271,8 @@ export default function TeacherClassesScreen() {
       setViewMode("classes");
       setForm((prev) => ({ ...prev, studentId: "", courseId: "", duration: "45", notes: "", meetLink: "", topic: "", classType: "regular" }));
       toastAfterSheet("success", "Class scheduled successfully! 🎯");
+      // Its 30 / 10 / 5-minute "create the class" reminders are no longer needed
+      requestReminderSync();
       successFeedback();
 
       // Show the new class straight away; the quiet reloads below then bring the server's view
@@ -401,6 +404,8 @@ export default function TeacherClassesScreen() {
         toast.error(json.message || "Delete failed");
         return;
       }
+      // A deleted class of today gets its reminders back
+      requestReminderSync();
       // Back to the first page of this tab
       if (!todayOnly && page !== 1) setPage(tab, 1);
       else void list.reload();

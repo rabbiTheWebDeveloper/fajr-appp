@@ -18,7 +18,7 @@ import LeaderboardScreen from "@/screens/student/LeaderboardScreen";
 import MoreScreen from "@/screens/student/MoreScreen";
 import PaymentsScreen from "@/screens/student/PaymentsScreen";
 import ScheduleScreen from "@/screens/student/ScheduleScreen";
-import { loadStudentReminderSlots } from "@/screens/student/settings/reminder-slots";
+import { loadStudentReminderPlan } from "@/screens/student/settings/reminder-slots";
 import SettingsScreen from "@/screens/student/SettingsScreen";
 import { StudentProvider, useStudent } from "@/screens/student/StudentContext";
 import { StudentWhatsAppSupport } from "@/screens/student/StudentWhatsAppSupport";
@@ -38,7 +38,7 @@ function StudentTabs() {
   const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { student } = useStudent();
-  useReminderSync(loadStudentReminderSlots);
+  useReminderSync(loadStudentReminderPlan);
   return (
     <View style={{ flex: 1 }}>
       <Tab.Navigator screenOptions={tabBarOptions(c, isDark, insets.bottom)} screenListeners={tabListeners} backBehavior="firstRoute">

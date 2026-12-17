@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "306973358120",
+    "project_id": "fajr-academy-c1d0c",
+    "storage_bucket": "fajr-academy-c1d0c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:306973358120:android:6845676b5132ddb52bdd1d",
+        "android_client_info": {
+          "package_name": "io.fajracademy.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9De3ceh6p1X6H3dU2devBr95SRopvs1M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

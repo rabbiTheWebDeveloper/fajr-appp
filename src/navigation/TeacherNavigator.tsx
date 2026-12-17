@@ -21,7 +21,7 @@ import MonthlyReportScreen from "@/screens/teacher/MonthlyReportScreen";
 import MoreScreen from "@/screens/teacher/MoreScreen";
 import SalaryScreen from "@/screens/teacher/SalaryScreen";
 import ScheduleScreen from "@/screens/teacher/ScheduleScreen";
-import { loadTeacherReminderSlots } from "@/screens/teacher/schedule/reminder-slots";
+import { loadTeacherReminderPlan } from "@/screens/teacher/schedule/reminder-slots";
 import SettingsScreen from "@/screens/teacher/SettingsScreen";
 import StudentsScreen from "@/screens/teacher/StudentsScreen";
 import { TeacherNoticeModal, TeacherPage, TeacherShellProvider } from "@/screens/teacher/shell/TeacherShell";
@@ -63,7 +63,7 @@ const Settings = page("TeacherSettings", SettingsScreen);
 function TeacherTabs() {
   const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  useReminderSync(loadTeacherReminderSlots);
+  useReminderSync(loadTeacherReminderPlan);
   return (
     <Tab.Navigator screenOptions={tabBarOptions(c, isDark, insets.bottom)} screenListeners={tabListeners} backBehavior="firstRoute">
       <Tab.Screen name="TeacherDashboard" component={TabDashboard} options={tabOptions("TeacherDashboard", "bar-chart-2", "Home", c, isDark)} />

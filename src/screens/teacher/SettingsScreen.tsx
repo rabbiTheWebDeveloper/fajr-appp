@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { calcTeacherPortalCompletion } from "@/lib/teacher-profile-helper";
 import { useRouteParams } from "@/navigation/nav";
 import { RemindersCard } from "@/notifications/RemindersCard";
-import { loadTeacherReminderSlots } from "@/screens/teacher/schedule/reminder-slots";
+import { loadTeacherReminderPlan } from "@/screens/teacher/schedule/reminder-slots";
 import { IdCardTab } from "@/screens/teacher/settings/IdCardTab";
 import { PersonalTab } from "@/screens/teacher/settings/PersonalTab";
 import { PortfolioTab } from "@/screens/teacher/settings/PortfolioTab";
@@ -81,7 +81,7 @@ export default function TeacherSettingsScreen() {
       {tab === "personal" ? <PersonalTab settings={settings} onSwitchTab={setTab} /> : null}
       {tab === "portfolio" ? <PortfolioTab settings={settings} /> : null}
       {tab === "slots" ? <SlotsTab slots={slots} /> : null}
-      {tab === "notifications" ? <RemindersCard loadSlots={loadTeacherReminderSlots} /> : null}
+      {tab === "notifications" ? <RemindersCard loadPlan={loadTeacherReminderPlan} role="teacher" /> : null}
       {tab === "idcard" ? <IdCardTab profile={profile} /> : null}
       {tab === "security" ? <SecurityTab settings={settings} /> : null}
     </Screen>

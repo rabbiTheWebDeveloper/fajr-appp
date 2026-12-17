@@ -3,8 +3,8 @@ import { Linking, View } from "react-native";
 
 import { errorMessage } from "@/api/client";
 import { successFeedback } from "@/lib/device";
+import { registerPushDevice, unregisterPushDevice } from "@/notifications/push-device";
 import {
-  REMINDER_MINUTES_BEFORE,
   disableReminders,
   enableReminders,
   getReminderPermission,
@@ -13,20 +13,37 @@ import {
   sendTestReminder,
   syncReminders,
   type ReminderPermission,
-  type ReminderSlot,
+  type ReminderPlan,
 } from "@/notifications/reminders";
 import { Banner, Button, Card, IconChip, Row, Skeleton, T, Toggle, toast } from "@/ui";
 
 interface RemindersCardProps {
-  /** Loads the person's weekly class routine as reminder slots (from the schedule API) */
-  loadSlots: () => Promise<ReminderSlot[]>;
+  /** Loads the person's weekly class routine (from the schedule API) */
+  loadPlan: () => Promise<ReminderPlan>;
+  role: "teacher" | "student";
 }
 
+/** What the switch turns on, as the person will see it */
+const WHAT_YOU_GET: Record<RemindersCardProps["role"], string[]> = {
+  teacher: [
+    "30 minutes after Fajr: an overview of today's classes",
+    "30, 10 and 5 minutes before each class: a reminder to create the class",
+    "2:00 PM: how many classes are done so far",
+    "8:00 PM: today's total and when your next class is",
+  ],
+  student: [
+    "When each class starts: an alert with sound and vibration",
+    "When your teacher starts the class: a notification right away",
+    "8:00 PM: today's classes and your attendance",
+  ],
+};
+
 /**
- * The "Class reminders" card for the Notifications tab of the settings screens: the app's counterpart of the
- * website's push-notification card. One switch turns on a reminder 15 minutes before every class in the weekly routine.
+ * The "Class notifications" card for the Notifications tab of the settings screens. One switch turns on everything
+ * this phone does for the person's classes: the reminders the phone sets by itself from the weekly routine, and the
+ * push notifications the server sends (summaries, "your teacher started the class").
  */
-export function RemindersCard({ loadSlots }: RemindersCardProps) {
+export function RemindersCard({ loadPlan, role }: RemindersCardProps) {
   const [ready, setReady] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [permission, setPermission] = useState<ReminderPermission>("undetermined");
@@ -50,20 +67,20 @@ export function RemindersCard({ loadSlots }: RemindersCardProps) {
     setBusy(true);
     setError("");
     try {
-      const slots = await loadSlots();
-      const result = await enableReminders(slots);
-      setPermission(result.permission);
-      if (result.permission !== "granted") {
+      const perm = await enableReminders();
+      setPermission(perm);
+      if (perm !== "granted") {
         setEnabled(false);
         setError("Notifications are turned off for Fajr Academy on this phone. Allow them in the phone's settings, then switch this on again.");
         return;
       }
       setEnabled(true);
-      setCount(result.count);
+      await registerPushDevice();
+      setCount(await syncReminders(await loadPlan()));
       successFeedback();
-      toast.success(result.count > 0 ? `Reminders set for ${result.count} weekly class${result.count === 1 ? "" : "es"}` : "Reminders are on. They will be set as soon as you have a class routine.");
+      toast.success("Notifications are on");
     } catch (e) {
-      setError(errorMessage(e, "Could not set the reminders. Please try again."));
+      setError(errorMessage(e, "Could not set the notifications. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -73,21 +90,23 @@ export function RemindersCard({ loadSlots }: RemindersCardProps) {
     setBusy(true);
     setError("");
     await disableReminders();
+    await unregisterPushDevice();
     setEnabled(false);
     setCount(0);
     setBusy(false);
-    toast.info("Class reminders are off");
+    toast.info("Notifications are off on this phone");
   };
 
   const refresh = async () => {
     setBusy(true);
     setError("");
     try {
-      const n = await syncReminders(await loadSlots());
+      await registerPushDevice();
+      const n = await syncReminders(await loadPlan());
       setCount(n);
-      toast.success(n > 0 ? `Reminders updated for ${n} weekly class${n === 1 ? "" : "es"}` : "No classes in your routine yet");
+      toast.success(n > 0 ? "Notifications updated for the next 7 days" : "No classes in your routine yet");
     } catch (e) {
-      setError(errorMessage(e, "Could not update the reminders. Please try again."));
+      setError(errorMessage(e, "Could not update the notifications. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -113,14 +132,22 @@ export function RemindersCard({ loadSlots }: RemindersCardProps) {
         <IconChip icon="bell" tone={enabled ? "success" : "primary"} />
         <View style={{ flex: 1 }}>
           <Toggle
-            label="Class reminders on this phone"
-            description={`A notification ${REMINDER_MINUTES_BEFORE} minutes before each class in your weekly routine, even when the app is closed.`}
+            label="Class notifications on this phone"
+            description="With sound and vibration, even when the app is closed."
             value={enabled}
             disabled={busy}
             onChange={(next) => void (next ? turnOn() : turnOff())}
           />
         </View>
       </Row>
+
+      <View style={{ gap: 4 }}>
+        {WHAT_YOU_GET[role].map((line) => (
+          <T key={line} variant="caption" color="faint">
+            {`• ${line}`}
+          </T>
+        ))}
+      </View>
 
       {error ? (
         <Banner tone="danger" message={error}>
@@ -130,7 +157,10 @@ export function RemindersCard({ loadSlots }: RemindersCardProps) {
 
       {enabled ? (
         <>
-          <Banner tone="success" message={count > 0 ? `${count} weekly reminder${count === 1 ? " is" : "s are"} set. They refresh each time you open the app.` : "Reminders are on. You have no classes in your routine yet."} />
+          <Banner
+            tone="success"
+            message={count > 0 ? `${count} notifications are set for the next 7 days. They refresh each time you open the app.` : "Notifications are on. You have no classes in your routine yet."}
+          />
           <Row>
             <Button title="Update now" icon="refresh-cw" variant="secondary" size="sm" loading={busy} onPress={() => void refresh()} />
             <Button title="Send a test" icon="send" variant="secondary" size="sm" onPress={() => void test()} />
@@ -139,7 +169,7 @@ export function RemindersCard({ loadSlots }: RemindersCardProps) {
       ) : null}
 
       <T variant="caption" color="faint">
-        Notices from the academy and live-class alerts appear in the bell at the top of the app whenever it is open.
+        If notifications come late or not at all, allow Fajr Academy to run without battery restrictions in the phone's settings.
       </T>
     </Card>
   );

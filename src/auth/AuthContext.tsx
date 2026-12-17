@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import { ApiError, apiRaw, readAuthCookie, setSessionEndedHandler } from "@/api/client";
 import { Session, type SessionUser } from "@/api/session";
 import { clearScheduledReminders } from "@/notifications/reminders";
+import { resetPushRegistration, unregisterPushDevice } from "@/notifications/push-device";
 
 type Status = "loading" | "signedOut" | "signedIn";
 
@@ -45,6 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signedIn.current = false;
     await Session.clear();
     await clearScheduledReminders();
+    resetPushRegistration();
     setUser(null);
     setEndedNotice(notice);
     setStatus("signedOut");
@@ -135,6 +137,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (!signedIn.current) return;
+    // While still signed in: this phone should stop getting this person's push notifications
+    await unregisterPushDevice();
     try {
       await apiRaw("/api/auth/logout", { method: "POST", body: {}, keepSessionOn401: true, timeoutMs: 8000 });
     } catch {
@@ -143,6 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signedIn.current = false;
     await Session.clear();
     await clearScheduledReminders();
+    resetPushRegistration();
     setUser(null);
     setStatus("signedOut");
   }, []);
