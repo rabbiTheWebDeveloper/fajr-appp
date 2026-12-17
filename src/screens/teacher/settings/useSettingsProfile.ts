@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { api } from "@/api/client";
+import { ApiError, api } from "@/api/client";
 import { successFeedback, warningFeedback } from "@/lib/device";
 import { pickDocument, pickImage, uploadFile } from "@/lib/files";
 import { useTeacher } from "@/screens/teacher/TeacherContext";
@@ -160,7 +160,10 @@ export function useSettingsProfile() {
     setUnsaved((prev) => ({ ...prev, portfolio: true }));
   }, []);
 
-  /** The profile photo: uploaded straight away, applied to the account by the next Personal save */
+  /**
+   * The profile photo: uploaded and saved straight away through PUT /api/teacher-portal/profile/avatar, as on the
+   * website. A photo-only update, so it is kept even while other required profile fields are still empty.
+   */
   const uploadAvatar = useCallback(async () => {
     const picked = await pickImage({ square: true });
     if (!picked) return;
@@ -168,18 +171,26 @@ export function useSettingsProfile() {
     setError("");
     try {
       const url = await uploadFile(picked);
+      const reply = await api.put<{ success?: boolean; message?: string }>(`${PROFILE_PATH}/avatar`, { avatar: url });
+      if (!reply.success) {
+        const message = reply.message || "Photo uploaded, but it could not be saved. Please try again.";
+        throw new ApiError(message, 200, { message });
+      }
       if (!alive.current) return;
       setProfile((prev) => ({ ...prev, avatar: url }));
-      setUnsaved((prev) => ({ ...prev, personal: true }));
-      toast.success("Photo uploaded! Tap 'Save Personal Changes' to apply.");
+      successFeedback();
+      toast.success("Profile photo updated!");
+      // The app bar, More tab and onboarding checklist read the shared profile
+      void refreshProfile().catch(() => {});
     } catch (e) {
-      const text = failureText(e, "Failed to upload image.", "Failed to upload image due to a network error.");
-      setError(text);
+      const text = failureText(e, "Failed to upload image.", "Upload failed: please check your internet connection and try again.");
+      if (alive.current) setError(text);
+      warningFeedback();
       toast.error(text);
     } finally {
       if (alive.current) setUploadingImage(false);
     }
-  }, []);
+  }, [refreshProfile]);
 
   /** The NID / birth certificate: an image or a PDF, stored as a link in the same field the teacher can also type into */
   const uploadNid = useCallback(async () => {

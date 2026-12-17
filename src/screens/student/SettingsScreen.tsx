@@ -127,12 +127,16 @@ export default function StudentSettingsScreen() {
     setMessage(null);
     try {
       const url = await uploadFile(picked);
-      // Shown straight away (also on the ID card), but only kept once the form is saved
+      // The photo is saved on its own as soon as it is uploaded, as on the website: it does not wait for "Save Changes"
+      const reply = await api.put<{ success?: boolean; message?: string }>("/api/student-portal/profile", { avatar: url });
+      if (!reply.success) throw new Error(reply.message || "Photo uploaded, but it could not be saved. Please try again.");
       setForm((prev) => ({ ...prev, avatar: url }));
       setProfile((prev) => (prev ? { ...prev, avatar: url } : prev));
-      note({ text: "Profile photo uploaded! Tap 'Save Changes' to apply.", ok: true });
+      note({ text: "Profile photo updated!", ok: true });
+      // The app bar, More tab and dashboard read the shared profile
+      void refreshStudent();
     } catch (e) {
-      note({ text: e instanceof ApiError && e.isNetwork ? "Upload failed due to network error." : errorMessage(e, "Upload failed."), ok: false });
+      note({ text: e instanceof ApiError && e.isNetwork ? "Upload failed: please check your internet connection and try again." : errorMessage(e, "Upload failed."), ok: false });
     } finally {
       setUploading(false);
     }

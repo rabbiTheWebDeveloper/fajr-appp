@@ -75,9 +75,24 @@ export function appendFile(form: FormData, field: string, file: PickedFile): voi
  * attachment uploads use) and resolves with its public URL.
  */
 export async function uploadFile(file: PickedFile): Promise<string> {
+  // The website refuses photos over 25 MB before sending them; say so here too instead of waiting for the server
+  if (file.size && file.size > 25 * 1024 * 1024) {
+    const message = "This file is too large. Please choose one under 25MB.";
+    throw new ApiError(message, 413, { message });
+  }
   const form = new FormData();
   appendFile(form, "file", file);
-  const reply = await request<{ success?: boolean; secure_url?: string; url?: string; message?: string }>("/api/upload", { method: "POST", body: form });
+  let reply: { success?: boolean; secure_url?: string; url?: string; message?: string };
+  try {
+    reply = await request("/api/upload", { method: "POST", body: form });
+  } catch (e) {
+    // The hosting platform answers an oversized upload with 413 (and no JSON)
+    if (e instanceof ApiError && e.status === 413) {
+      const message = "This photo is too large to upload. Please choose a smaller photo.";
+      throw new ApiError(message, 413, { message });
+    }
+    throw e;
+  }
   const url = reply.secure_url || reply.url;
   if (!url) throw new ApiError(reply.message || "The upload did not return a file address.", 200, reply);
   return url;
