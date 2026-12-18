@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/auth/AuthContext";
 import StudentNavigator from "@/navigation/StudentNavigator";
 import TeacherNavigator from "@/navigation/TeacherNavigator";
+import ChangeDefaultPasswordScreen from "@/screens/auth/ChangeDefaultPasswordScreen";
 import LoginScreen from "@/screens/auth/LoginScreen";
 import WelcomeScreen from "@/screens/auth/WelcomeScreen";
 import { useTheme } from "@/theme/ThemeContext";
@@ -35,7 +36,7 @@ function Splash() {
 
 /** Decides what the app shows: the splash while the saved session is read, the login screen, or the right portal */
 export default function RootNavigator() {
-  const { status, user } = useAuth();
+  const { status, user, mustChangePassword } = useAuth();
   const { c, isDark } = useTheme();
   // The welcome slider comes first; its button opens the sign-in page
   const [showLogin, setShowLogin] = useState(false);
@@ -50,6 +51,9 @@ export default function RootNavigator() {
 
   if (status === "loading") return <Splash />;
   if (status === "signedOut" || !user) return showLogin ? <LoginScreen onBack={() => setShowLogin(false)} /> : <WelcomeScreen onLogin={() => setShowLogin(true)} />;
+
+  // Signed in with the default password: a new password comes before the portal
+  if (mustChangePassword) return <ChangeDefaultPasswordScreen />;
 
   // A new container per account, so one person's screens never linger for the next
   return (

@@ -80,10 +80,16 @@ export interface RawReply<T = any> {
 }
 
 let onSessionEnded: (() => void) | null = null;
+let onMustChangePassword: (() => void) | null = null;
 
 /** The auth layer registers what to do when the server says the session is over */
 export function setSessionEndedHandler(handler: (() => void) | null) {
   onSessionEnded = handler;
+}
+
+/** The auth layer registers what to do when the server says a new password must be chosen first */
+export function setMustChangePasswordHandler(handler: (() => void) | null) {
+  onMustChangePassword = handler;
 }
 
 function buildUrl(path: string, params?: Params): string {
@@ -163,6 +169,10 @@ export async function apiRaw<T = any>(path: string, options: RequestOptions = {}
 
   if (response.status === 401 && !keepSessionOn401 && (token || mode === "jar")) {
     onSessionEnded?.();
+  }
+  // Signed in with the default password: the server answers every other call this way until a new one is chosen
+  if (response.status === 403 && (data as { mustChangePassword?: unknown } | null)?.mustChangePassword === true) {
+    onMustChangePassword?.();
   }
 
   return { status: response.status, ok: response.ok, data, headers: response.headers };

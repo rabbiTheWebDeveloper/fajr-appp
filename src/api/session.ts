@@ -30,6 +30,8 @@ const TOKEN_KEY = "fajr.auth_token";
 const MODE_KEY = "fajr.session_mode";
 const USER_KEY = "fajr.session_user";
 const LAST_ID_KEY = "fajr.last_identifier";
+/** "1" while a student who signed in with the default password still has to choose their own */
+const MUST_CHANGE_KEY = "fajr.must_change_password";
 
 let memoryToken: string | null = null;
 let memoryMode: SessionMode | null = null;
@@ -61,8 +63,13 @@ async function secureDelete(key: string): Promise<void> {
 
 export const Session = {
   /** Read once at start-up; afterwards the token is served from memory */
-  async load(): Promise<{ mode: SessionMode | null; user: SessionUser | null }> {
-    const [token, mode, rawUser] = await Promise.all([secureGet(TOKEN_KEY), AsyncStorage.getItem(MODE_KEY), AsyncStorage.getItem(USER_KEY)]);
+  async load(): Promise<{ mode: SessionMode | null; user: SessionUser | null; mustChangePassword: boolean }> {
+    const [token, mode, rawUser, mustChange] = await Promise.all([
+      secureGet(TOKEN_KEY),
+      AsyncStorage.getItem(MODE_KEY),
+      AsyncStorage.getItem(USER_KEY),
+      AsyncStorage.getItem(MUST_CHANGE_KEY),
+    ]);
     memoryToken = token;
     memoryMode = mode === "jar" ? "jar" : token ? "token" : null;
     let user: SessionUser | null = null;
@@ -73,7 +80,7 @@ export const Session = {
         user = null;
       }
     }
-    return { mode: memoryMode, user: memoryMode ? user : null };
+    return { mode: memoryMode, user: memoryMode ? user : null, mustChangePassword: !!memoryMode && mustChange === "1" };
   },
 
   token(): string | null {
@@ -96,6 +103,18 @@ export const Session = {
     await Promise.all([secureDelete(TOKEN_KEY), AsyncStorage.setItem(MODE_KEY, "jar"), AsyncStorage.setItem(USER_KEY, JSON.stringify(user))]);
   },
 
+  /** Swap in the token the server reissued (after the default password was replaced) */
+  async replaceToken(token: string): Promise<void> {
+    memoryToken = token;
+    memoryMode = "token";
+    await Promise.all([secureSet(TOKEN_KEY, token), AsyncStorage.setItem(MODE_KEY, "token")]);
+  },
+
+  async setMustChangePassword(value: boolean): Promise<void> {
+    if (value) await AsyncStorage.setItem(MUST_CHANGE_KEY, "1");
+    else await AsyncStorage.removeItem(MUST_CHANGE_KEY);
+  },
+
   async saveUser(user: SessionUser): Promise<void> {
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(user));
   },
@@ -103,7 +122,12 @@ export const Session = {
   async clear(): Promise<void> {
     memoryToken = null;
     memoryMode = null;
-    await Promise.all([secureDelete(TOKEN_KEY), AsyncStorage.removeItem(MODE_KEY), AsyncStorage.removeItem(USER_KEY)]);
+    await Promise.all([
+      secureDelete(TOKEN_KEY),
+      AsyncStorage.removeItem(MODE_KEY),
+      AsyncStorage.removeItem(USER_KEY),
+      AsyncStorage.removeItem(MUST_CHANGE_KEY),
+    ]);
   },
 
   /** The email / ID last used to sign in, to pre-fill the login form */

@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 
-import { ApiError, apiRaw, readAuthCookie, setSessionEndedHandler } from "@/api/client";
+import { ApiError, apiRaw, readAuthCookie, setMustChangePasswordHandler, setSessionEndedHandler } from "@/api/client";
 import { Session, type SessionUser } from "@/api/session";
 import { clearScheduledReminders } from "@/notifications/reminders";
 import { resetPushRegistration, unregisterPushDevice } from "@/notifications/push-device";
@@ -11,6 +11,10 @@ type Status = "loading" | "signedOut" | "signedIn";
 interface AuthValue {
   status: Status;
   user: SessionUser | null;
+  /** Signed in with the shared default password: the app shows only the change-password screen until a new one is saved */
+  mustChangePassword: boolean;
+  /** Saves the new password; resolves when the portal may open, throws an Error whose message is fit to show */
+  changeDefaultPassword: (newPassword: string, confirmPassword: string) => Promise<void>;
   /** Shown once on the login screen after the server ended the session */
   endedNotice: string;
   clearEndedNotice: () => void;
@@ -28,6 +32,7 @@ const WRONG_PORTAL = "This app is for students and teachers. Staff and admin acc
 interface LoginReply {
   success?: boolean;
   message?: string;
+  mustChangePassword?: boolean;
   user?: Record<string, unknown> & { _id?: unknown; role?: string; fullName?: string };
 }
 
@@ -39,6 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [user, setUser] = useState<SessionUser | null>(null);
   const [endedNotice, setEndedNotice] = useState("");
+  const [mustChangePassword, setMustChangePassword] = useState(false);
   const signedIn = useRef(false);
 
   const dropSession = useCallback(async (notice: string) => {
@@ -48,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await clearScheduledReminders();
     resetPushRegistration();
     setUser(null);
+    setMustChangePassword(false);
     setEndedNotice(notice);
     setStatus("signedOut");
   }, []);
@@ -56,7 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const stored = await Session.load().catch(() => ({ mode: null, user: null }));
+      const stored = await Session.load().catch(() => ({ mode: null, user: null, mustChangePassword: false }));
       if (!alive) return;
       if (!stored.mode || !stored.user || (stored.user.role !== "student" && stored.user.role !== "teacher")) {
         await Session.clear();
@@ -65,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       signedIn.current = true;
       setUser(stored.user);
+      setMustChangePassword(stored.mustChangePassword);
       setStatus("signedIn");
       try {
         // A 401 here goes through the session-ended handler below
@@ -91,6 +99,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     return () => setSessionEndedHandler(null);
   }, [dropSession]);
+
+  useEffect(() => {
+    setMustChangePasswordHandler(() => {
+      if (!signedIn.current) return;
+      setMustChangePassword(true);
+      void Session.setMustChangePassword(true);
+    });
+    return () => setMustChangePasswordHandler(null);
+  }, []);
 
   const signIn = useCallback(async (identifier: string, password: string) => {
     const credentials = { email: identifier.trim(), password };
@@ -128,8 +145,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const mustChange = reply.data.mustChangePassword === true;
+    await Session.setMustChangePassword(mustChange);
     await Session.rememberIdentifier(credentials.email).catch(() => {});
     signedIn.current = true;
+    setMustChangePassword(mustChange);
     setEndedNotice("");
     setUser(nextUser);
     setStatus("signedIn");
@@ -149,8 +169,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await clearScheduledReminders();
     resetPushRegistration();
     setUser(null);
+    setMustChangePassword(false);
     setStatus("signedOut");
   }, []);
+
+  const changeDefaultPassword = useCallback(async (newPassword: string, confirmPassword: string) => {
+    let reply;
+    try {
+      reply = await apiRaw<{ success?: boolean; message?: string }>("/api/auth/change-default-password", {
+        method: "POST",
+        body: { newPassword, confirmPassword },
+      });
+    } catch (error) {
+      throw new Error(error instanceof ApiError ? error.message : "Network error. Please check your connection and try again.");
+    }
+    if (!reply.ok || !reply.data?.success) {
+      throw new Error(reply.data?.message || "Could not update the password. Please try again.");
+    }
+    // The server reissued the session without the change-password mark. In jar mode the cookie store already took it.
+    if (Session.mode() === "token") {
+      const token = readAuthCookie(reply.headers);
+      if (!token) {
+        // The old session would stay locked: sign in again with the new password instead
+        await dropSession("Your new password is saved. Please sign in with it.");
+        return;
+      }
+      await Session.replaceToken(token);
+    }
+    await Session.setMustChangePassword(false);
+    setMustChangePassword(false);
+  }, [dropSession]);
 
   const updateUser = useCallback((patch: Partial<SessionUser>) => {
     setUser((current) => {
@@ -164,8 +212,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clearEndedNotice = useCallback(() => setEndedNotice(""), []);
 
   const value = useMemo<AuthValue>(
-    () => ({ status, user, endedNotice, clearEndedNotice, signIn, signOut, updateUser }),
-    [status, user, endedNotice, clearEndedNotice, signIn, signOut, updateUser]
+    () => ({ status, user, mustChangePassword, changeDefaultPassword, endedNotice, clearEndedNotice, signIn, signOut, updateUser }),
+    [status, user, mustChangePassword, changeDefaultPassword, endedNotice, clearEndedNotice, signIn, signOut, updateUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
