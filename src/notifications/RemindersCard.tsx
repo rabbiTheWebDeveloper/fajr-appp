@@ -18,9 +18,9 @@ import {
 import { Banner, Button, Card, IconChip, Row, Skeleton, T, Toggle, toast } from "@/ui";
 
 interface RemindersCardProps {
-  /** Loads the person's weekly class routine (from the schedule API) */
+  /** Loads the person's weekly class routine (from the schedule API), or a trial student's scheduled trials */
   loadPlan: () => Promise<ReminderPlan>;
-  role: "teacher" | "student";
+  role: ReminderPlan["role"];
 }
 
 /** What the switch turns on, as the person will see it */
@@ -36,6 +36,18 @@ const WHAT_YOU_GET: Record<RemindersCardProps["role"], string[]> = {
     "When your teacher starts the class: a notification right away",
     "8:00 PM: today's classes and your attendance",
   ],
+  trial: [
+    "When your trial class is scheduled, changed or cancelled",
+    "30 minutes before your trial: a reminder from the academy",
+    "10 minutes before, and when it starts: an alert with sound and vibration",
+  ],
+};
+
+/** What the card says when there is nothing to remind about yet */
+const NOTHING_YET: Record<RemindersCardProps["role"], string> = {
+  teacher: "No classes in your routine yet",
+  student: "No classes in your routine yet",
+  trial: "No trial class is scheduled yet",
 };
 
 /**
@@ -104,7 +116,7 @@ export function RemindersCard({ loadPlan, role }: RemindersCardProps) {
       await registerPushDevice();
       const n = await syncReminders(await loadPlan());
       setCount(n);
-      toast.success(n > 0 ? "Notifications updated for the next 7 days" : "No classes in your routine yet");
+      toast.success(n > 0 ? "Notifications updated for the next 7 days" : NOTHING_YET[role]);
     } catch (e) {
       setError(errorMessage(e, "Could not update the notifications. Please try again."));
     } finally {
@@ -132,7 +144,7 @@ export function RemindersCard({ loadPlan, role }: RemindersCardProps) {
         <IconChip icon="bell" tone={enabled ? "success" : "primary"} />
         <View style={{ flex: 1 }}>
           <Toggle
-            label="Class notifications on this phone"
+            label={role === "trial" ? "Trial class notifications on this phone" : "Class notifications on this phone"}
             description="With sound and vibration, even when the app is closed."
             value={enabled}
             disabled={busy}
@@ -159,7 +171,7 @@ export function RemindersCard({ loadPlan, role }: RemindersCardProps) {
         <>
           <Banner
             tone="success"
-            message={count > 0 ? `${count} notifications are set for the next 7 days. They refresh each time you open the app.` : "Notifications are on. You have no classes in your routine yet."}
+            message={count > 0 ? `${count} notifications are set for the next 7 days. They refresh each time you open the app.` : `Notifications are on. ${NOTHING_YET[role]}.`}
           />
           <Row>
             <Button title="Update now" icon="refresh-cw" variant="secondary" size="sm" loading={busy} onPress={() => void refresh()} />

@@ -30,7 +30,7 @@ export const ONBOARDING_STEPS = [
     actionLabel: "Watch",
     kind: "video",
     blocksDashboard: true,
-    video: { id: "G5NnJ-Oztbk", title: "How to Use FAJR Academy ERP: Complete Teacher Portal Tutorial" },
+    video: { id: "G5NnJ-Oztbk", title: "How to Use FAJR Academy App: Complete Teacher Portal Tutorial" },
   },
   {
     key: "tutorialPart2",
@@ -40,7 +40,7 @@ export const ONBOARDING_STEPS = [
     actionLabel: "Watch",
     kind: "video",
     blocksDashboard: true,
-    video: { id: "G5b8iElMYTc", title: "FAJR Academy ERP Teacher Portal: Reports, Issue Tracking & Leaderboard" },
+    video: { id: "G5b8iElMYTc", title: "FAJR Academy App Teacher Portal: Reports, Issue Tracking & Leaderboard" },
   },
   {
     key: "profilePhoto",
@@ -109,8 +109,9 @@ export const MANUAL_STEP_KEYS: readonly OnboardingStepKey[] = ONBOARDING_STEPS.f
 
 // While the dashboard is locked, every teacher page is locked except the ones the steps are done on:
 // the dashboard (tutorials), Settings (photo, details) and My Students (assign a student, set a schedule).
+// Trial Classes also stays open: a trial the office assigned must never be missed behind the lock.
 const OPEN_EXACT = ["/teacher"];
-const OPEN_PREFIXES = ["/teacher/settings", "/teacher/student"];
+const OPEN_PREFIXES = ["/teacher/settings", "/teacher/student", "/teacher/trials"];
 
 /** True for the pages that stay usable while the onboarding lock is on. Accepts a path or a link with a query. */
 export function isOpenDuringOnboarding(pathname: string): boolean {

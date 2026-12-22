@@ -91,7 +91,7 @@ export default function LoginScreen({ onBack }: { onBack?: () => void } = {}) {
             <Text style={{ marginTop: 12, color: "#ffffff", fontSize: 22, fontWeight: "900", letterSpacing: 0.4 }}>
               FAJR <Text style={{ color: "#DFB76C" }}>ACADEMY</Text>
             </Text>
-            <Text style={{ marginTop: 2, color: "rgba(191,219,254,0.75)", fontSize: 12.5, fontWeight: "500" }}>Student &amp; Teacher App</Text>
+            <Text style={{ marginTop: 2, color: "rgba(191,219,254,0.75)", fontSize: 12.5, fontWeight: "500" }}>Student, Teacher &amp; Trial App</Text>
           </View>
 
           {/* Card */}
@@ -137,13 +137,13 @@ export default function LoginScreen({ onBack }: { onBack?: () => void } = {}) {
             ) : null}
 
             <View style={{ gap: 6 }}>
-              <Text style={{ color: "#334155", fontSize: 13, fontWeight: "600" }}>Email or Student ID</Text>
+              <Text style={{ color: "#334155", fontSize: 13, fontWeight: "600" }}>Email, Student ID or Trial ID</Text>
               <View style={inputBox}>
                 <Feather name="mail" size={18} color="#64748b" />
                 <TextInput
                   value={identifier}
                   onChangeText={setIdentifier}
-                  placeholder="Email, Student ID, or Student Number"
+                  placeholder="Email, Student ID, Trial ID or phone"
                   placeholderTextColor="#94a3b8"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -152,7 +152,7 @@ export default function LoginScreen({ onBack }: { onBack?: () => void } = {}) {
                   returnKeyType="next"
                   editable={!busy}
                   onSubmitEditing={() => passwordRef.current?.focus()}
-                  accessibilityLabel="Email or Student ID"
+                  accessibilityLabel="Email, Student ID or Trial ID"
                   style={{ flex: 1, color: "#0f172a", fontSize: 14.5, paddingVertical: 10 }}
                 />
               </View>
@@ -190,6 +190,13 @@ export default function LoginScreen({ onBack }: { onBack?: () => void } = {}) {
             </View>
 
             <Button title={busy ? "Verifying…" : "Sign In"} icon="log-in" variant="navy" size="lg" block loading={busy} onPress={() => void submit()} />
+
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, padding: 10, borderRadius: 11, backgroundColor: "#fffbeb", borderWidth: 1, borderColor: "#fde68a" }}>
+              <Feather name="star" size={14} color="#b45309" style={{ marginTop: 1 }} />
+              <Text style={{ flex: 1, color: "#92400e", fontSize: 12, lineHeight: 17 }}>
+                <Text style={{ fontWeight: "700" }}>Booked a free trial class?</Text> Sign in with your Trial ID, phone number or email and the password our team gave you.
+              </Text>
+            </View>
 
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 12, borderTopWidth: 1, borderTopColor: "#e2e8f0" }}>
               <Text style={{ color: "#475569", fontSize: 12 }}>Verify Student or Teacher ID?</Text>

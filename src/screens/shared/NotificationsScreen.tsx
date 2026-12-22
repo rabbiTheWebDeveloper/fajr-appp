@@ -70,7 +70,15 @@ export default function NotificationsScreen() {
             </T>
             <Row gap={4}>
               {unread > 0 ? <Button title="Mark all read" icon="check" variant="ghost" size="sm" onPress={markAllRead} /> : null}
-              <Button title="Settings" icon="settings" variant="ghost" size="sm" onPress={() => nav.go(user?.role === "teacher" ? "TeacherSettings" : "StudentSettings", { tab: "notifications" })} />
+              <Button
+                title="Settings"
+                icon="settings"
+                variant="ghost"
+                size="sm"
+                onPress={() =>
+                  user?.role === "trial" ? nav.go("TrialProfile", { section: "notifications" }) : nav.go(user?.role === "teacher" ? "TeacherSettings" : "StudentSettings", { tab: "notifications" })
+                }
+              />
             </Row>
           </Row>
         ) : undefined

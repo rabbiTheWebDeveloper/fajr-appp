@@ -2,6 +2,7 @@ import React from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { MONTH_NAMES, academyClock, formatNumber } from "@/lib/format";
+import { IdCardPhotoGuide } from "@/screens/shared/IdCardPhotoGuide";
 import { courseNameOf, type PageMessage, type ProfileForm, type StudentRecord } from "@/screens/student/settings/types";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
@@ -69,6 +70,10 @@ export function ProfileTab({ profile, form, errors, message, saving, uploading, 
             <T variant="small" color="muted">
               Update student profile according to academy records
             </T>
+            {/* For the photo upload on the right */}
+            <View style={{ marginTop: 8 }}>
+              <IdCardPhotoGuide />
+            </View>
           </View>
           <Pressable onPress={uploading ? undefined : onPickPhoto} accessibilityRole="button" accessibilityLabel="Change profile photo" accessibilityState={{ busy: uploading }} style={{ alignItems: "center", gap: 4 }}>
             <View>

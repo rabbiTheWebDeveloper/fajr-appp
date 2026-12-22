@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 
-import { ApiError, apiRaw, readAuthCookie, setMustChangePasswordHandler, setSessionEndedHandler } from "@/api/client";
-import { Session, type SessionUser } from "@/api/session";
+import { ApiError, apiRaw, markSessionReplaced, readAuthCookie, setMustChangePasswordHandler, setSessionEndedHandler } from "@/api/client";
+import { Session, isAppRole, type SessionUser } from "@/api/session";
 import { clearScheduledReminders } from "@/notifications/reminders";
 import { resetPushRegistration, unregisterPushDevice } from "@/notifications/push-device";
 
@@ -23,11 +23,25 @@ interface AuthValue {
   signOut: () => Promise<void>;
   /** Merge fresh profile fields (name, avatar) into the signed-in user */
   updateUser: (patch: Partial<SessionUser>) => void;
+  /**
+   * After a trial student paid admission online the server hands back a student session (`token`, read from the
+   * reply's cookie; null when the phone could not read it). Switches the app to that account and resolves true;
+   * otherwise signs out with `fallbackNotice` (e.g. "sign in with your Student ID") and resolves false.
+   */
+  switchSession: (token: string | null, fallbackNotice: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
 
-const WRONG_PORTAL = "This app is for students and teachers. Staff and admin accounts sign in on the website: app.fajracademy.io";
+const WRONG_PORTAL = "This app is for students, teachers and trial students. Staff and admin accounts sign in on the website: app.fajracademy.io";
+
+const SESSION_ENDED = "Your session has ended. Please sign in again.";
+
+/**
+ * The trial portal signs a trial account out with a reason worth reading ("Your trial account is now a student
+ * account…", "This trial account is closed…"). Other 401 replies only mean "signed out".
+ */
+const TRIAL_REASON = /trial account/i;
 
 interface LoginReply {
   success?: boolean;
@@ -46,6 +60,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [endedNotice, setEndedNotice] = useState("");
   const [mustChangePassword, setMustChangePassword] = useState(false);
   const signedIn = useRef(false);
+  const userRef = useRef<SessionUser | null>(null);
+  userRef.current = user;
 
   const dropSession = useCallback(async (notice: string) => {
     if (!signedIn.current) return;
@@ -65,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       const stored = await Session.load().catch(() => ({ mode: null, user: null, mustChangePassword: false }));
       if (!alive) return;
-      if (!stored.mode || !stored.user || (stored.user.role !== "student" && stored.user.role !== "teacher")) {
+      if (!stored.mode || !stored.user || !isAppRole(stored.user.role)) {
         await Session.clear();
         setStatus("signedOut");
         return;
@@ -79,7 +95,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const reply = await apiRaw<LoginReply>("/api/auth/me");
         if (alive && reply.ok && reply.data?.user && signedIn.current) {
           const fresh = toSessionUser(reply.data.user);
-          if (fresh.role === "student" || fresh.role === "teacher") {
+          // Only the same kind of account: another role needs another navigator, which a new sign-in brings
+          if (isAppRole(fresh.role) && fresh.role === stored.user.role) {
             setUser(fresh);
             void Session.saveUser(fresh);
           }
@@ -94,8 +111,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setSessionEndedHandler(() => {
-      void dropSession("Your session has ended. Please sign in again.");
+    setSessionEndedHandler((serverMessage) => {
+      // A trial account is signed out with a reason worth reading: it became a student account, or it was closed
+      const reason = userRef.current?.role === "trial" && TRIAL_REASON.test(serverMessage) ? serverMessage : "";
+      void dropSession(reason || SESSION_ENDED);
     });
     return () => setSessionEndedHandler(null);
   }, [dropSession]);
@@ -122,7 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const role = reply.data.user.role;
-    if (role !== "student" && role !== "teacher") {
+    if (!isAppRole(role)) {
       // Nothing was stored on the phone; just leave the server session to lapse
       throw new Error(WRONG_PORTAL);
     }
@@ -209,11 +228,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const switchSession = useCallback(
+    async (token: string | null, fallbackNotice: string) => {
+      if (!signedIn.current) return false;
+      // The old account's push registration goes first, while its session still works
+      await unregisterPushDevice();
+      if (Session.mode() === "token") {
+        if (!token) {
+          await dropSession(fallbackNotice);
+          return false;
+        }
+        await Session.replaceToken(token);
+      }
+      // In jar mode the phone's cookie store already took the new session from the same reply.
+      // Calls still out under the old session may come back refused: that must not sign the new one out.
+      markSessionReplaced();
+      try {
+        const reply = await apiRaw<LoginReply>("/api/auth/me", { keepSessionOn401: true });
+        const raw = reply.ok ? reply.data?.user : null;
+        if (raw && isAppRole(raw.role)) {
+          const next = toSessionUser(raw);
+          await Session.saveUser(next);
+          await Session.setMustChangePassword(false);
+          await clearScheduledReminders();
+          resetPushRegistration();
+          setMustChangePassword(false);
+          setUser(next);
+          return true;
+        }
+      } catch {
+        // Offline at this very moment: signing in again is the safe way on
+      }
+      await dropSession(fallbackNotice);
+      return false;
+    },
+    [dropSession]
+  );
+
   const clearEndedNotice = useCallback(() => setEndedNotice(""), []);
 
   const value = useMemo<AuthValue>(
-    () => ({ status, user, mustChangePassword, changeDefaultPassword, endedNotice, clearEndedNotice, signIn, signOut, updateUser }),
-    [status, user, mustChangePassword, changeDefaultPassword, endedNotice, clearEndedNotice, signIn, signOut, updateUser]
+    () => ({ status, user, mustChangePassword, changeDefaultPassword, endedNotice, clearEndedNotice, signIn, signOut, updateUser, switchSession }),
+    [status, user, mustChangePassword, changeDefaultPassword, endedNotice, clearEndedNotice, signIn, signOut, updateUser, switchSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

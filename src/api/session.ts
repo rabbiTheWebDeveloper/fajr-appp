@@ -14,14 +14,23 @@ import * as SecureStore from "expo-secure-store";
 
 export type SessionMode = "token" | "jar";
 
+/** The accounts this app signs in: students, teachers, and trial students (people taking a free trial class) */
+export type AppRole = "student" | "teacher" | "trial";
+
+export const APP_ROLES: readonly AppRole[] = ["student", "teacher", "trial"];
+
+export const isAppRole = (value: unknown): value is AppRole => typeof value === "string" && (APP_ROLES as readonly string[]).includes(value);
+
 export interface SessionUser {
   _id: string;
-  role: "student" | "teacher";
+  role: AppRole;
   fullName: string;
   email?: string;
   avatar?: string | null;
   studentId?: string;
   teacherId?: string;
+  /** A trial account's ID, e.g. "FT-0001" */
+  trialUserId?: string;
   phone?: string;
   [key: string]: unknown;
 }

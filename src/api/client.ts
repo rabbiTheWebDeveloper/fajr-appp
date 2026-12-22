@@ -79,12 +79,48 @@ export interface RawReply<T = any> {
   headers: Headers;
 }
 
-let onSessionEnded: (() => void) | null = null;
+let onSessionEnded: ((serverMessage: string) => void) | null = null;
 let onMustChangePassword: (() => void) | null = null;
 
-/** The auth layer registers what to do when the server says the session is over */
-export function setSessionEndedHandler(handler: (() => void) | null) {
+/**
+ * The auth layer registers what to do when the server says the session is over. It gets the server's own
+ * message ("" when there was none), e.g. why a trial account was signed out.
+ */
+export function setSessionEndedHandler(handler: ((serverMessage: string) => void) | null) {
   onSessionEnded = handler;
+}
+
+/** Goes up each time the session is swapped for another one without signing out (see markSessionReplaced) */
+let generation = 0;
+let holds = 0;
+let held: { message: string; generation: number } | null = null;
+
+/**
+ * The auth layer calls this when it puts a new session in place of the current one. A 401 to a call made under
+ * the old session says nothing about the new one, so it no longer signs the user out.
+ */
+export function markSessionReplaced() {
+  generation += 1;
+}
+
+/**
+ * Runs `work` with "your session has ended" replies held back until it is done. For a moment when the session is
+ * about to be replaced: after a trial student pays admission online the trial account closes (its calls start
+ * answering 401) and the server hands over a student session. A 401 that arrived meanwhile is acted on afterwards
+ * only if the session it refused is still the one in use.
+ */
+export async function withSessionEndHeld<T>(work: () => Promise<T>): Promise<T> {
+  holds += 1;
+  try {
+    return await work();
+  } finally {
+    holds -= 1;
+    if (holds === 0 && held) {
+      const refused = held;
+      held = null;
+      if (refused.generation === generation) onSessionEnded?.(refused.message);
+    }
+  }
 }
 
 /** The auth layer registers what to do when the server says a new password must be chosen first */
@@ -128,6 +164,7 @@ export async function apiRaw<T = any>(path: string, options: RequestOptions = {}
 
   const mode = Session.mode();
   const token = Session.token();
+  const sentUnder = generation;
   // Token mode: the app sends the cookie itself and keeps the system cookie store out of it,
   // so signing out is final even when the phone is offline.
   const useJar = Platform.OS === "web" || mode === "jar" || options.useCookieJar === true;
@@ -168,7 +205,15 @@ export async function apiRaw<T = any>(path: string, options: RequestOptions = {}
   }
 
   if (response.status === 401 && !keepSessionOn401 && (token || mode === "jar")) {
-    onSessionEnded?.();
+    const serverMessage = (data as { message?: unknown } | null)?.message;
+    const message = typeof serverMessage === "string" ? serverMessage.trim() : "";
+    if (sentUnder !== generation) {
+      // The session was replaced while this call was out: its refusal says nothing about the new one
+    } else if (holds > 0) {
+      held = { message, generation: sentUnder };
+    } else {
+      onSessionEnded?.(message);
+    }
   }
   // Signed in with the default password: the server answers every other call this way until a new one is chosen
   if (response.status === 403 && (data as { mustChangePassword?: unknown } | null)?.mustChangePassword === true) {

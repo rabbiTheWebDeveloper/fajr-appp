@@ -1,6 +1,6 @@
 # Fajr Academy app (Android, React Native)
 
-The phone app for **students** and **teachers** of Fajr Academy. It is a native React Native app (Expo SDK 58,
+The phone app for **students**, **teachers** and **trial students** of Fajr Academy. It is a native React Native app (Expo SDK 58,
 React Native 0.88) that signs in to the same server as the website, `https://app.fajracademy.io`, and uses the
 same `/api` routes, so it needs no server changes. Staff and admin accounts are told to use the website.
 
@@ -50,7 +50,7 @@ scripts/build-apk.bat   one-step release build
 src/
   api/                  client.ts (the one door to the server), session.ts (login token storage)
   auth/                 AuthContext: sign in / out, session restore, role check
-  navigation/           Root / Student / Teacher navigators, app bar, route names, website-path mapping
+  navigation/           Root / Student / Teacher / Trial navigators, app bar, route names, website-path mapping
   notifications/        bell inbox, on-phone class reminders
   theme/                colours (light + dark) and the theme switch
   ui/                   the UI kit every screen is built from
@@ -61,21 +61,28 @@ src/
   screens/student       Dashboard, My Classes, Islamic Tools, Schedule, Payments, Certificate, Feedback,
                         Leaderboard, Settings, More
   screens/teacher       Dashboard, My Classes, Monthly Report, My Students, Learning Materials, Salary,
-                        Schedule, Helpdesk, CEO Direct Line, Student Feedback, Leaderboard, Announcements,
-                        Settings, More
+                        Schedule, Trial Classes, Helpdesk, CEO Direct Line, Student Feedback, Leaderboard,
+                        Announcements, Settings, More
+  screens/trial         the trial portal: Home (next trial, admission and Pay Now), My Trials, Courses,
+                        Reviews, Profile
 ```
 
 ## How it relates to the website
 
-- Every screen is the phone version of a page under `/student` or `/teacher` on the website and calls the same
-  API route. When a page or route changes on the website, change the matching screen here.
+- Every screen is the phone version of a page under `/student`, `/teacher` or `/trial` on the website and calls
+  the same API route. When a page or route changes on the website, change the matching screen here.
 - These files are copies of website files and must be re-copied when the originals change:
   `src/lib/student-dashboard-shared.ts`, `src/lib/teacher-slot-shared.ts`, `src/lib/islamic-data.ts`,
   `src/lib/teacher-profile-helper.ts`, `src/lib/teacher-salary-calculator.ts`, `src/lib/teacher-salary-lock.ts`,
-  `src/lib/student-feedback.ts`, `src/config/teacher-onboarding.ts`.
+  `src/lib/student-feedback.ts`, `src/config/teacher-onboarding.ts`, `src/lib/trial-config.ts` (the website's
+  `lib/trial/config.ts`; when re-copying, keep the `typeof process` guard on `ADMISSION_WHATSAPP`).
 - Sign-in: the server sets an `auth_token` cookie valid for 7 days. The app stores it encrypted on the phone
   and sends it with each request. When it expires the app returns to the login screen.
 - Notifications: the bell shows the same inbox as the website. The website's browser push does not reach a
   phone app (that needs Google's push service); instead the app can set its own reminder 15 minutes before
   each class in the weekly routine (Settings → Notifications).
 - Class times, "today" and "this month" follow Bangladesh time (UTC+6) on every phone.
+- Trial students sign in with their Trial ID, phone number or email. Paying admission from the trial home screen
+  opens SSLCommerz in an in-app browser tab; back in the app, the payment is checked with
+  `/api/payment/admission/verify`. Once the student account exists, that reply carries the new student session
+  and the app switches straight to the student portal (no second sign-in).

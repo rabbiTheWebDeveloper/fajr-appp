@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/auth/AuthContext";
 import StudentNavigator from "@/navigation/StudentNavigator";
 import TeacherNavigator from "@/navigation/TeacherNavigator";
+import TrialNavigator from "@/navigation/TrialNavigator";
 import ChangeDefaultPasswordScreen from "@/screens/auth/ChangeDefaultPasswordScreen";
 import LoginScreen from "@/screens/auth/LoginScreen";
 import WelcomeScreen from "@/screens/auth/WelcomeScreen";
@@ -55,10 +56,11 @@ export default function RootNavigator() {
   // Signed in with the default password: a new password comes before the portal
   if (mustChangePassword) return <ChangeDefaultPasswordScreen />;
 
-  // A new container per account, so one person's screens never linger for the next
+  // A new container per account, so one person's screens never linger for the next (also when a trial student
+  // pays admission and the same person carries on as a student)
   return (
     <NavigationContainer key={`${user.role}:${user._id}`} theme={navTheme}>
-      {user.role === "teacher" ? <TeacherNavigator /> : <StudentNavigator />}
+      {user.role === "teacher" ? <TeacherNavigator /> : user.role === "trial" ? <TrialNavigator /> : <StudentNavigator />}
     </NavigationContainer>
   );
 }

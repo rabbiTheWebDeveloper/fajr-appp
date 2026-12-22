@@ -26,6 +26,7 @@ import SettingsScreen from "@/screens/teacher/SettingsScreen";
 import StudentsScreen from "@/screens/teacher/StudentsScreen";
 import { TeacherNoticeModal, TeacherPage, TeacherShellProvider } from "@/screens/teacher/shell/TeacherShell";
 import { TeacherProvider } from "@/screens/teacher/TeacherContext";
+import TrialsScreen from "@/screens/teacher/TrialsScreen";
 import { useTheme } from "@/theme/ThemeContext";
 
 const Tab = createBottomTabNavigator();
@@ -52,6 +53,7 @@ const TabMore = inTabs(MoreScreen);
 
 const MonthlyReport = page("TeacherMonthlyReport", MonthlyReportScreen);
 const Students = page("TeacherStudents", StudentsScreen);
+const Trials = page("TeacherTrials", TrialsScreen);
 const LearningMaterials = page("TeacherLearningMaterials", LearningMaterialsScreen);
 const Helpdesk = page("TeacherHelpdesk", HelpdeskScreen);
 const CeoRequest = page("TeacherCeoRequest", CeoRequestScreen);
@@ -88,6 +90,7 @@ export default function TeacherNavigator() {
             <Stack.Screen name={TEACHER_TABS_HOST} component={TeacherTabs} options={{ headerShown: false }} />
             <Stack.Screen name="TeacherMonthlyReport" component={MonthlyReport} options={pushed("TeacherMonthlyReport")} />
             <Stack.Screen name="TeacherStudents" component={Students} options={pushed("TeacherStudents")} />
+            <Stack.Screen name="TeacherTrials" component={Trials} options={pushed("TeacherTrials")} />
             <Stack.Screen name="TeacherLearningMaterials" component={LearningMaterials} options={pushed("TeacherLearningMaterials")} />
             <Stack.Screen name="TeacherHelpdesk" component={Helpdesk} options={pushed("TeacherHelpdesk")} />
             <Stack.Screen name="TeacherCeoRequest" component={CeoRequest} options={pushed("TeacherCeoRequest")} />

@@ -10,6 +10,7 @@ export const TEACHER_TABS = ["TeacherDashboard", "TeacherClasses", "TeacherSched
 export const TEACHER_PAGES = [
   "TeacherMonthlyReport",
   "TeacherStudents",
+  "TeacherTrials",
   "TeacherLearningMaterials",
   "TeacherHelpdesk",
   "TeacherCeoRequest",
@@ -19,23 +20,37 @@ export const TEACHER_PAGES = [
   "TeacherSettings",
 ] as const;
 
+/** The trial portal (people taking a free trial class): five tabs, no pages of their own */
+export const TRIAL_TABS = ["TrialHome", "TrialTrials", "TrialCourses", "TrialReviews", "TrialProfile"] as const;
+
 export type StudentTabName = (typeof STUDENT_TABS)[number];
 export type StudentPageName = (typeof STUDENT_PAGES)[number];
 export type TeacherTabName = (typeof TEACHER_TABS)[number];
 export type TeacherPageName = (typeof TEACHER_PAGES)[number];
+export type TrialTabName = (typeof TRIAL_TABS)[number];
 
 /** Any screen that can be opened with useNav().go(...) */
-export type RouteName = StudentTabName | StudentPageName | TeacherTabName | TeacherPageName | "Notifications";
+export type RouteName = StudentTabName | StudentPageName | TeacherTabName | TeacherPageName | TrialTabName | "Notifications";
 
 export type RouteParams = Record<string, unknown> | undefined;
 
 /** The navigator that holds the bottom tabs, inside each portal's stack */
 export const STUDENT_TABS_HOST = "StudentTabs";
 export const TEACHER_TABS_HOST = "TeacherTabs";
+export const TRIAL_TABS_HOST = "TrialTabs";
 
 export function tabsHostFor(name: RouteName): string | null {
   if ((STUDENT_TABS as readonly string[]).includes(name)) return STUDENT_TABS_HOST;
   if ((TEACHER_TABS as readonly string[]).includes(name)) return TEACHER_TABS_HOST;
+  if ((TRIAL_TABS as readonly string[]).includes(name)) return TRIAL_TABS_HOST;
+  return null;
+}
+
+/** Which kind of account a screen belongs to ("Notifications" is in every portal) */
+export function roleOfRoute(name: RouteName): "student" | "teacher" | "trial" | null {
+  if (name.startsWith("Student")) return "student";
+  if (name.startsWith("Teacher")) return "teacher";
+  if (name.startsWith("Trial")) return "trial";
   return null;
 }
 
@@ -57,6 +72,7 @@ export const ROUTE_TITLES: Record<RouteName, string> = {
   TeacherMore: "More",
   TeacherMonthlyReport: "Monthly Report",
   TeacherStudents: "My Students",
+  TeacherTrials: "Trial Classes",
   TeacherLearningMaterials: "Learning Materials",
   TeacherHelpdesk: "Teacher's Helpdesk",
   TeacherCeoRequest: "CEO Direct Line",
@@ -64,6 +80,11 @@ export const ROUTE_TITLES: Record<RouteName, string> = {
   TeacherLeaderboard: "Leaderboard",
   TeacherAnnouncements: "Announcements",
   TeacherSettings: "Settings",
+  TrialHome: "Home",
+  TrialTrials: "My Trials",
+  TrialCourses: "Courses",
+  TrialReviews: "Reviews",
+  TrialProfile: "Profile",
   Notifications: "Notifications",
 };
 
@@ -86,6 +107,7 @@ export const ROUTE_PATHS: Record<RouteName, string> = {
   TeacherMore: "/teacher",
   TeacherMonthlyReport: "/teacher/class/monthly",
   TeacherStudents: "/teacher/student",
+  TeacherTrials: "/teacher/trials",
   TeacherLearningMaterials: "/teacher/learning-materials",
   TeacherHelpdesk: "/teacher/teacher-helpdesk",
   TeacherCeoRequest: "/teacher/ceo-request",
@@ -93,6 +115,11 @@ export const ROUTE_PATHS: Record<RouteName, string> = {
   TeacherLeaderboard: "/teacher/leaderboard",
   TeacherAnnouncements: "/teacher/announcements",
   TeacherSettings: "/teacher/settings",
+  TrialHome: "/trial",
+  TrialTrials: "/trial/trials",
+  TrialCourses: "/trial/courses",
+  TrialReviews: "/trial/reviews",
+  TrialProfile: "/trial/profile",
   Notifications: "",
 };
 
@@ -118,9 +145,17 @@ const PATH_TABLE: [string, RouteName][] = [
   ["/teacher/feedback", "TeacherFeedback"],
   ["/teacher/tickets", "TeacherHelpdesk"],
   ["/teacher/student", "TeacherStudents"],
+  ["/teacher/trials", "TeacherTrials"],
   ["/teacher/salary", "TeacherSalary"],
   ["/teacher/class", "TeacherClasses"],
   ["/teacher", "TeacherDashboard"],
+  ["/trial/courses", "TrialCourses"],
+  ["/trial/reviews", "TrialReviews"],
+  ["/trial/profile", "TrialProfile"],
+  ["/trial/trials", "TrialTrials"],
+  ["/trial", "TrialHome"],
+  // The website's admission result page: in the app the home screen shows the payment's state
+  ["/payment/admission", "TrialHome"],
 ];
 
 /**

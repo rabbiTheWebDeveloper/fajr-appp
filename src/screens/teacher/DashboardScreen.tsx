@@ -12,9 +12,11 @@ import { ProfileCompletionCard } from "@/screens/teacher/dashboard/ProfileComple
 import { QuickLinks } from "@/screens/teacher/dashboard/QuickLinks";
 import { academyToday, classWindow, todayClasses, type TeacherSchedule } from "@/screens/teacher/dashboard/schedule-utils";
 import { TeacherOnboarding } from "@/screens/teacher/dashboard/TeacherOnboarding";
+import { TrialClassesCard } from "@/screens/teacher/dashboard/TrialClassesCard";
 import { NextSessionBanner, TodayScheduleCard } from "@/screens/teacher/dashboard/TodaySchedule";
 import { useOnboarding } from "@/screens/teacher/shell/onboarding";
 import { useTeacher } from "@/screens/teacher/TeacherContext";
+import type { TeacherTrialsData } from "@/screens/teacher/TrialsScreen";
 import { Screen, Segmented, T } from "@/ui";
 
 type MonthFilter = "current" | "previous";
@@ -40,6 +42,7 @@ export default function TeacherDashboardScreen() {
   const schedule = useFetch<{ success?: boolean; schedules?: TeacherSchedule[] }>("/api/teacher-portal/schedule");
   const announcements = useFetch<{ success?: boolean; announcements?: Announcement[] }>("/api/teacher-portal/announcements");
   const gems = useFetch<GemsReply>("/api/teacher-portal/gems");
+  const trials = useFetch<TeacherTrialsData>("/api/teacher-portal/trials", { view: "upcoming" });
 
   // Re-read the clock twice a minute so Live Now / Upcoming / Completed stay true while the screen is open
   const now = useNow(30_000);
@@ -59,7 +62,7 @@ export default function TeacherDashboardScreen() {
   const refresh = async () => {
     setRefreshing(true);
     onboarding.reload();
-    await Promise.all([stats.reload(), schedule.reload(), announcements.reload(), gems.reload(), refreshProfile(), refreshGems()]);
+    await Promise.all([stats.reload(), schedule.reload(), announcements.reload(), gems.reload(), trials.reload(), refreshProfile(), refreshGems()]);
     setRefreshing(false);
   };
 
@@ -95,6 +98,9 @@ export default function TeacherDashboardScreen() {
 
       {/* First-week checklist for new teachers; becomes the "all set" panel when finished */}
       <TeacherOnboarding onboarding={onboarding} />
+
+      {/* Trial classes the office assigned: the next few, and any waiting for a report */}
+      <TrialClassesCard data={trials.data?.success === false ? null : trials.data} now={now.getTime()} />
 
       <LiveClassCountdown schedules={classes} onOpenClasses={openClasses} />
 

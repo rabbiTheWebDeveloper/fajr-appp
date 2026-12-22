@@ -4,6 +4,7 @@ import { Pressable, View, useWindowDimensions } from "react-native";
 import { errorMessage } from "@/api/client";
 import { tapFeedback } from "@/lib/device";
 import { printHtml, shareHtmlAsPdf } from "@/lib/files";
+import { idCardPhotoForExport } from "@/lib/id-card-photo";
 import { IdCardBack, IdCardFront } from "@/screens/student/settings/IdCard";
 import { CARD_WIDTH, idCardFileName, idCardHtml, idCardModel, type CardSide } from "@/screens/student/settings/id-card";
 import type { StudentRecord } from "@/screens/student/settings/types";
@@ -32,8 +33,10 @@ export function IdCardTab({ profile }: { profile: StudentRecord }) {
     if (busy) return;
     setBusy(job);
     try {
-      if (job === "print") await printHtml(idCardHtml(model, ["front", "back"]));
-      else await shareHtmlAsPdf(idCardHtml(model, [job]), idCardFileName(model, job));
+      // The face-centred photo when it loads, otherwise the original (a PDF page cannot fall back by itself)
+      const card = { ...model, photoUrl: await idCardPhotoForExport(model.photoUrl) };
+      if (job === "print") await printHtml(idCardHtml(card, ["front", "back"]));
+      else await shareHtmlAsPdf(idCardHtml(card, [job]), idCardFileName(card, job));
     } catch (e) {
       toast.error(errorMessage(e, job === "print" ? "Failed to print ID card. Please try again." : "Failed to download ID card. Please try again."));
     } finally {

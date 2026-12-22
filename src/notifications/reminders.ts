@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 
-import { ACADEMY_UTC_OFFSET_MINUTES, academyDateKey, minutesToTime12, shiftDateKey, timeToMinutes } from "@/lib/format";
+import { ACADEMY_UTC_OFFSET_MINUTES, academyDateKey, formatClock, minutesToTime12, shiftDateKey, timeToMinutes } from "@/lib/format";
 import { calculatePrayerTimes } from "@/lib/islamic-data";
 import { loadSavedCity } from "@/screens/student/tools/prayer";
 
@@ -12,6 +12,7 @@ import { loadSavedCity } from "@/screens/student/tools/prayer";
  * - Teacher: a short overview of the day's classes 30 minutes after Fajr, and a reminder 30, 10 and 5 minutes before
  *   each class ("create the class"). A class the teacher has already created today gets no more reminders.
  * - Student: a notification with sound and vibration when each class starts.
+ * - Trial student: 10 minutes before each scheduled trial class and when it starts.
  *
  * They are set as dated notifications for the next week and re-made each time the app opens or comes back to the
  * front, so a routine change is picked up. Notifications that need live data (the 2 PM and 8 PM summaries, "your
@@ -34,12 +35,26 @@ export interface ClassSlot {
   endsOn?: string | null;
 }
 
+/** One trial class on a set date (a trial student's trials are one-off, not weekly) */
+export interface TrialSlot {
+  /** The real start instant (ISO) */
+  at: string;
+  /** The teacher's name, when one is assigned */
+  who: string;
+  course?: string;
+}
+
 export interface ReminderPlan {
-  role: "teacher" | "student";
+  role: "teacher" | "student" | "trial";
   slots: ClassSlot[];
   /** Keys of today's classes the teacher has already created or started: no "create the class" reminder for them */
   handledToday?: string[];
+  /** Trial student: the scheduled trial classes */
+  trials?: TrialSlot[];
 }
+
+/** Trial student: reminders this many minutes before a trial, and one when it starts */
+export const TRIAL_LEAD_MINUTES = [10, 0];
 
 export type ReminderPermission = "granted" | "denied" | "undetermined";
 
@@ -277,6 +292,33 @@ function planStudent(plan: ReminderPlan, now: Date): Planned[] {
   return out;
 }
 
+/**
+ * Trial student: 10 minutes before each scheduled trial and when it starts. (The server also sends a push 30
+ * minutes before, so the phone's own reminders come later and do not repeat it.)
+ */
+function planTrial(plan: ReminderPlan, now: Date): Planned[] {
+  const out: Planned[] = [];
+  const horizon = now.getTime() + DAYS_AHEAD * 24 * 60 * 60_000;
+  for (const trial of plan.trials ?? []) {
+    const start = new Date(trial.at);
+    if (Number.isNaN(start.getTime()) || start.getTime() > horizon) continue;
+    const dateKey = academyDateKey(start);
+    const what = `${trial.course || "Trial class"}${trial.who ? ` · ${trial.who}` : ""} · ${formatClock(start)}`;
+    for (const lead of TRIAL_LEAD_MINUTES) {
+      const at = new Date(start.getTime() - lead * 60_000);
+      if (at.getTime() <= now.getTime() + 5_000) continue;
+      out.push({
+        at,
+        title: lead > 0 ? `⏰ আপনার ট্রায়াল ক্লাস ${bn(lead)} মিনিট পর শুরু হবে` : "🔔 আপনার ট্রায়াল ক্লাসের সময় হয়েছে",
+        body: lead > 0 ? `${what}\nক্লাস লিংক অ্যাপে আছে।` : `${what}\nক্লাসে যোগ দিতে ট্যাপ করুন।`,
+        channelId: lead > 0 ? CHANNELS.reminders : CHANNELS.classStart,
+        data: { url: "/trial/trials", kind: lead > 0 ? "trial-reminder" : "trial-start", dateKey },
+      });
+    }
+  }
+  return out;
+}
+
 /* ───────────────────────── Setting them ───────────────────────── */
 
 let running: Promise<number> = Promise.resolve(0);
@@ -298,7 +340,7 @@ async function syncNow(plan: ReminderPlan): Promise<number> {
   await ensureChannels();
   const now = new Date();
   const city = plan.role === "teacher" ? await loadSavedCity() : { lat: 0, lng: 0 };
-  const planned = (plan.role === "teacher" ? planTeacher(plan, now, city) : planStudent(plan, now))
+  const planned = (plan.role === "teacher" ? planTeacher(plan, now, city) : plan.role === "trial" ? planTrial(plan, now) : planStudent(plan, now))
     .sort((a, b) => a.at.getTime() - b.at.getTime())
     .slice(0, MAX_SCHEDULED);
 

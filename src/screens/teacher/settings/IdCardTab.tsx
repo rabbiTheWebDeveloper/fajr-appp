@@ -1,13 +1,29 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Image, Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { openWhatsApp, tapFeedback } from "@/lib/device";
 import { shareHtmlAsPdf } from "@/lib/files";
+import { idCardPhotoForExport, idCardPhotoUrl } from "@/lib/id-card-photo";
 import { darkPalette } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeContext";
 import { Button, GradientCard, Icon, Row, Segmented, Sheet, T, toast } from "@/ui";
 
-import { CARD_BACKGROUND, CARD_BACK_URL, CARD_HEIGHT, CARD_TEMPLATE_URL, CARD_WIDTH, idCardFields, idCardFileName, idCardHtml, type CardSide } from "@/screens/teacher/settings/id-card";
+import {
+  ACCENT_GOLD,
+  CARD_BACKGROUND,
+  CARD_BACK_URL,
+  CARD_HEIGHT,
+  CARD_TEMPLATE_URL,
+  CARD_WIDTH,
+  DESIGNATION_COLOR,
+  DETAILS_BOTTOM,
+  DETAILS_PADDING,
+  DETAILS_TOP,
+  idCardFields,
+  idCardFileName,
+  idCardHtml,
+  type CardSide,
+} from "@/screens/teacher/settings/id-card";
 import { OnDarkPill } from "@/screens/teacher/settings/parts";
 import type { TeacherProfileData } from "@/screens/teacher/settings/types";
 
@@ -38,7 +54,9 @@ export function IdCardTab({ profile }: { profile: TeacherProfileData | null }) {
   const share = async (which: CardSide) => {
     setExporting(which);
     try {
-      await shareHtmlAsPdf(idCardHtml(profile, which), idCardFileName(profile, which));
+      // The face-centred photo when it loads, otherwise the original (a PDF page cannot fall back by itself)
+      const photo = which === "front" ? await idCardPhotoForExport(idCardFields(profile).photoUrl) : undefined;
+      await shareHtmlAsPdf(idCardHtml(profile, which, photo), idCardFileName(profile, which));
     } catch {
       toast.error("Could not prepare the ID card. Please try again.");
     } finally {
@@ -153,6 +171,15 @@ function IdCardView({ profile, side, width }: { profile: TeacherProfileData | nu
   const fields = idCardFields(profile);
   const [photoFailed, setPhotoFailed] = useState(false);
   const [photoAspect, setPhotoAspect] = useState<number | null>(null);
+  // A Cloudinary photo is first asked for as a crop centred on the face; if that cannot load, the original
+  const [cropFailed, setCropFailed] = useState(false);
+  const cropped = fields.photoUrl ? idCardPhotoUrl(fields.photoUrl) : "";
+  const photoSource = cropped && cropped !== fields.photoUrl && !cropFailed ? cropped : fields.photoUrl;
+  useEffect(() => {
+    setPhotoFailed(false);
+    setCropFailed(false);
+    setPhotoAspect(null);
+  }, [fields.photoUrl]);
   const frame = { width, height: CARD_HEIGHT * k, borderRadius: 24 * k, overflow: "hidden", backgroundColor: CARD_BACKGROUND } as const;
   const line = { color: "#ffffff", fontWeight: "700", textAlign: "center", textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 } as const;
 
@@ -172,8 +199,15 @@ function IdCardView({ profile, side, width }: { profile: TeacherProfileData | nu
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: PORTRAIT_HEIGHT * k, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "#f1f5f9" }}>
         {fields.photoUrl && !photoFailed ? (
           <Image
-            source={{ uri: fields.photoUrl }}
-            onError={() => setPhotoFailed(true)}
+            source={{ uri: photoSource }}
+            onError={() => {
+              if (photoSource !== fields.photoUrl) {
+                setPhotoAspect(null);
+                setCropFailed(true);
+              } else {
+                setPhotoFailed(true);
+              }
+            }}
             onLoad={(event) => {
               const { width: w, height: h } = event.nativeEvent.source;
               if (w > 0 && h > 0) setPhotoAspect(w / h);
@@ -188,15 +222,38 @@ function IdCardView({ profile, side, width }: { profile: TeacherProfileData | nu
         )}
       </View>
 
-      <View style={{ position: "absolute", top: 258 * k, left: 0, right: 0, bottom: 0, paddingHorizontal: 16 * k, alignItems: "center" }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[line, { fontWeight: "900", fontSize: fields.nameSize * k, letterSpacing: 0.4 * k, alignSelf: "stretch" }]}>
+      {/* The details start 22 below the photo and stop above the template's logo, as on the website */}
+      <View style={{ position: "absolute", top: DETAILS_TOP * k, left: 0, right: 0, bottom: DETAILS_BOTTOM * k, paddingHorizontal: DETAILS_PADDING * k, alignItems: "center" }}>
+        {/* Shorter names get bigger type; long names step down and wrap to a second line instead of running off */}
+        <Text
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          style={[line, { fontWeight: "900", fontSize: fields.nameSize * k, lineHeight: fields.nameSize * 1.15 * k, letterSpacing: fields.nameSize * 0.025 * k, alignSelf: "stretch" }]}
+        >
           {fields.fullName}
         </Text>
-        <Text numberOfLines={1} style={[line, { fontSize: 13 * k, letterSpacing: 1.3 * k, marginTop: 12 * k, alignSelf: "stretch" }]}>
+        {/* Gold accent between the name and the designation */}
+        <View style={{ width: 40 * k, height: 3 * k, borderRadius: 2 * k, backgroundColor: ACCENT_GOLD, marginTop: 10 * k }} />
+        {/* The full designation is always shown: long titles get smaller, tighter type and wrap */}
+        <Text
+          numberOfLines={2}
+          style={[
+            line,
+            {
+              color: DESIGNATION_COLOR,
+              fontSize: fields.designationSize * k,
+              lineHeight: fields.designationSize * 1.35 * k,
+              letterSpacing: fields.designationSize * fields.designationTracking * k,
+              marginTop: 10 * k,
+              alignSelf: "stretch",
+            },
+          ]}
+        >
           {fields.designation}
         </Text>
-        <Text style={[line, { fontSize: 14.5 * k, letterSpacing: 0.7 * k, marginTop: 16 * k }]}>ID: {fields.idNumber}</Text>
-        <Text style={[line, { fontSize: 14.5 * k, letterSpacing: 0.7 * k, marginTop: 4 * k }]}>Blood Group: {fields.bloodGroup}</Text>
+        <Text style={[line, { fontSize: 14 * k, letterSpacing: 0.7 * k, marginTop: 16 * k }]}>ID: {fields.idNumber}</Text>
+        <Text style={[line, { fontSize: 14 * k, letterSpacing: 0.7 * k, marginTop: 4 * k }]}>Blood Group: {fields.bloodGroup}</Text>
       </View>
     </View>
   );

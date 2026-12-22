@@ -14,20 +14,26 @@ import {
   CARD_WIDTH,
   type IdCardModel,
 } from "@/screens/student/settings/id-card";
+import { idCardPhotoUrl } from "@/lib/id-card-photo";
 import { Icon } from "@/ui";
 
 /**
  * The portrait fills its box and keeps the top of the picture (the face) in view, like the website's
  * `object-cover object-top`. React Native can only centre a cropped image, so once the picture's real
- * size is known it is laid out by hand.
+ * size is known it is laid out by hand. A Cloudinary photo is first asked for as a crop centred on the face
+ * (see lib/id-card-photo); if that cannot load, the original photo is shown.
  */
 function Portrait({ uri, width, height }: { uri: string; width: number; height: number }) {
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
   const [failed, setFailed] = useState(false);
+  const [cropFailed, setCropFailed] = useState(false);
+  const cropped = uri ? idCardPhotoUrl(uri) : "";
+  const source = cropped && cropped !== uri && !cropFailed ? cropped : uri;
 
   useEffect(() => {
     setNatural(null);
     setFailed(false);
+    setCropFailed(false);
   }, [uri]);
 
   if (!uri || failed) {
@@ -41,10 +47,17 @@ function Portrait({ uri, width, height }: { uri: string; width: number; height: 
   const scale = natural ? Math.max(width / natural.w, height / natural.h) : 0;
   return (
     <Image
-      source={{ uri }}
+      source={{ uri: source }}
       accessibilityLabel="Student photo"
       resizeMode="cover"
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (source !== uri) {
+          setNatural(null);
+          setCropFailed(true);
+        } else {
+          setFailed(true);
+        }
+      }}
       onLoad={(event) => {
         const { width: w, height: h } = event.nativeEvent.source;
         if (w > 0 && h > 0) setNatural((current) => (current && current.w === w && current.h === h ? current : { w, h }));

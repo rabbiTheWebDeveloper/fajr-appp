@@ -19,6 +19,7 @@ function performanceTone(score: number): { ring: string; text: string; pillBg: s
 const ITEMS: MoreItem[] = [
   { route: "TeacherMonthlyReport", label: "Monthly Report", icon: "bar-chart-2" },
   { route: "TeacherStudents", label: "My Students", icon: "users" },
+  { route: "TeacherTrials", label: "Trial Classes", icon: "zap" },
   { route: "TeacherLearningMaterials", label: "Learning Materials", icon: "bookmark" },
   { route: "TeacherHelpdesk", label: "Teacher's Helpdesk", icon: "life-buoy" },
   { route: "TeacherCeoRequest", label: "CEO Direct Line", icon: "send" },

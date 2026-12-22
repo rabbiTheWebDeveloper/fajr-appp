@@ -3,7 +3,7 @@ import { StackActions, useNavigation, useRoute } from "@react-navigation/native"
 
 import { useAuth } from "@/auth/AuthContext";
 import { openExternal } from "@/lib/device";
-import { routeForPath, tabsHostFor, type RouteName, type RouteParams } from "@/navigation/routes";
+import { roleOfRoute, routeForPath, tabsHostFor, type RouteName, type RouteParams } from "@/navigation/routes";
 
 interface Nav {
   /** Open a screen by name: go("StudentPayments") or go("StudentSettings", { tab: "notifications" }) */
@@ -42,8 +42,8 @@ export function useNav(): Nav {
     (url: string | null | undefined) => {
       const target = routeForPath(url);
       if (target) {
-        // A student's phone never opens teacher screens, and the other way round
-        const forRole = target.name.startsWith("Student") ? "student" : target.name.startsWith("Teacher") ? "teacher" : role;
+        // Each portal opens only its own screens (a student's phone never opens teacher or trial screens, …)
+        const forRole = roleOfRoute(target.name) ?? role;
         if (forRole !== role) return false;
         go(target.name, target.params);
         return true;

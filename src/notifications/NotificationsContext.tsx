@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState } from "react-native";
 
 import { apiRaw } from "@/api/client";
+import { useAuth } from "@/auth/AuthContext";
 
 export interface InboxItem {
   _id: string;
@@ -34,13 +35,17 @@ const NotificationsContext = createContext<NotificationsValue | null>(null);
 
 interface InboxReply {
   success?: boolean;
+  /** Whose inbox this is ("student", "teacher", "trial" or "office") */
+  role?: string;
   items?: InboxItem[];
   unread?: number;
   hasMore?: boolean;
 }
 
-/** The signed-in student's or teacher's own notification inbox, refreshed every minute while the app is open */
+/** The signed-in student's, teacher's or trial student's own notification inbox, refreshed every minute while the app is open */
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const role = user?.role;
   const [items, setItems] = useState<InboxItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -55,7 +60,8 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     try {
       const reply = await apiRaw<InboxReply>("/api/portal-notifications", { params: { limit: PAGE } });
       if (!alive.current) return;
-      if (reply.status === 403 || reply.status === 404) {
+      // No inbox for this account, or the inbox belongs to another kind of account than this portal's
+      if (reply.status === 403 || reply.status === 404 || (reply.ok && reply.data?.role && reply.data.role !== role)) {
         hiddenRef.current = true;
         setHidden(true);
         return;
@@ -70,7 +76,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     } finally {
       if (alive.current) setLoading(false);
     }
-  }, []);
+  }, [role]);
 
   const loadMore = useCallback(async () => {
     const last = items[items.length - 1];

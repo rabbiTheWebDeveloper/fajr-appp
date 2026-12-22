@@ -8,6 +8,7 @@ import { darkPalette, type Tone } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeContext";
 import { Avatar, Badge, Button, GradientCard, Icon, Row, Sheet, T, type IconName } from "@/ui";
 
+import { IdCardPhotoGuide } from "@/screens/shared/IdCardPhotoGuide";
 import { OnDarkPill } from "@/screens/teacher/settings/parts";
 import { getServiceDuration, parseTab, type SettingsTab, type TeacherProfileData } from "@/screens/teacher/settings/types";
 
@@ -104,6 +105,9 @@ export function ProfileHero({ profile, activeTab, uploadingImage, onChangePhoto,
           “{profile.portfolioHeadline}”
         </T>
       ) : null}
+
+      {/* For the camera button on the photo */}
+      <IdCardPhotoGuide tone="dark" />
 
       <Button title="View Portfolio" icon="eye" iconRight="external-link" variant="gold" size="sm" onPress={() => void openInApp("/teacher-portfolio")} />
 

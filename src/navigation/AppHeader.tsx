@@ -28,7 +28,10 @@ export function AppHeader({ title, canGoBack, hideBell }: AppHeaderProps) {
   const network = useNetworkState();
   // Only a definite "not connected" counts: the state is unknown for a moment at start-up
   const offline = network.isConnected === false || network.isInternetReachable === false;
-  const isStudent = user?.role === "student";
+  const role = user?.role;
+  const portal = role === "student" ? "Student Portal" : role === "trial" ? "Trial Portal" : "Teacher Portal";
+  // The picture opens the person's own profile and settings
+  const profileRoute = role === "student" ? "StudentSettings" : role === "trial" ? "TrialProfile" : "TeacherSettings";
 
   return (
     <View style={{ backgroundColor: NAVY, paddingTop: insets.top, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.10)" }}>
@@ -46,7 +49,7 @@ export function AppHeader({ title, canGoBack, hideBell }: AppHeaderProps) {
             {title}
           </Text>
           <Text numberOfLines={1} style={{ color: "rgba(191,219,254,0.7)", fontSize: 11, fontWeight: "500" }}>
-            {isStudent ? "Student Portal" : "Teacher Portal"}
+            {portal}
           </Text>
         </View>
 
@@ -68,7 +71,7 @@ export function AppHeader({ title, canGoBack, hideBell }: AppHeaderProps) {
         ) : null}
 
         {!canGoBack ? (
-          <Pressable onPress={() => nav.go(isStudent ? "StudentSettings" : "TeacherSettings")} hitSlop={6} accessibilityRole="button" accessibilityLabel="Profile and settings">
+          <Pressable onPress={() => nav.go(profileRoute)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Profile and settings">
             <Avatar uri={user?.avatar} name={user?.fullName} size={36} style={{ borderWidth: 2, borderColor: "rgba(255,255,255,0.25)" }} />
           </Pressable>
         ) : null}
