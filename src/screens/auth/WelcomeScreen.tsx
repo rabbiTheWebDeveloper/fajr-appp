@@ -5,13 +5,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
+import type { GuestLang as Lang } from "@/screens/guest/GuestLang";
+
 const GREEN = "#1FA85A";
 const NAVY = "#0B1A45";
 const GOLD = "#DFB76C";
 const AUTO_MS = 4500;
 const PHOTO_ASPECT = 1376 / 768; // Native 9:16 portrait aspect ratio of slide1 & slide2
-
-type Lang = "bn" | "en";
 
 interface Slide {
   kind: "photo" | "islamicArt";
@@ -70,9 +70,9 @@ const SLIDES: Slide[] = [
   },
 ];
 
-const COPY: Record<Lang, { login: string; version: string }> = {
-  bn: { login: "লগইন করুন", version: "ভার্সন" },
-  en: { login: "Sign In to Fajr Academy", version: "Version" },
+const COPY: Record<Lang, { login: string; trial: string; explore: string; version: string }> = {
+  bn: { login: "লগইন করুন", trial: "ফ্রি ট্রায়াল", explore: "লগইন ছাড়াই দেখুন", version: "ভার্সন" },
+  en: { login: "Sign In to Fajr Academy", trial: "Free Trial", explore: "Explore the App", version: "Version" },
 };
 
 /** Full-bleed Islamic arch, lanterns, crescent and open Qur'an on a Rehal for Slide 3 */
@@ -156,15 +156,23 @@ function IslamicStudiesArtwork({ width, height }: { width: number; height: numbe
   );
 }
 
+interface WelcomeProps {
+  lang: Lang;
+  onLang: (lang: Lang) => void;
+  onLogin: () => void;
+  onTrial: () => void;
+  onExplore: () => void;
+}
+
 /**
  * First landing experience for signed-out visitors: responsive full-bleed Fajr Academy slider
  * with top-anchored portrait framing (no cropped heads on any screen size), official logo,
- * Bangla/English switch, smooth dot indicators, and Sign In CTA.
+ * Bangla/English switch, smooth dot indicators, and the three ways on: sign in, book a free trial,
+ * or look around without an account.
  */
-export default function WelcomeScreen({ onLogin }: { onLogin: () => void }) {
+export default function WelcomeScreen({ lang, onLang, onLogin, onTrial, onExplore }: WelcomeProps) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const [lang, setLang] = useState<Lang>("bn");
   const [index, setIndex] = useState(0);
   const listRef = useRef<FlatList<Slide>>(null);
   const fade = useRef(new Animated.Value(0)).current;
@@ -202,8 +210,8 @@ export default function WelcomeScreen({ onLogin }: { onLogin: () => void }) {
   const headerTop = insets.top + 10;
   const headerBottom = headerTop + 56;
   const footerBottom = Math.max(insets.bottom, 14);
-  const footerHeight = footerBottom + (compact ? 116 : 126);
-  const heroHeight = Math.round(height * (compact ? 0.58 : 0.64));
+  const footerHeight = footerBottom + (compact ? 172 : 186);
+  const heroHeight = Math.round(height * (compact ? 0.52 : 0.58));
   // Full-bleed edge-to-edge width on phones; keep natural 9:16 portrait height anchored at top (no gaps, no head cropping)
   const photoWidth = width;
   const photoHeight = Math.max(heroHeight, Math.round(photoWidth * PHOTO_ASPECT));
@@ -304,7 +312,7 @@ export default function WelcomeScreen({ onLogin }: { onLogin: () => void }) {
           {(["bn", "en"] as Lang[]).map((l) => (
             <Pressable
               key={l}
-              onPress={() => setLang(l)}
+              onPress={() => onLang(l)}
               accessibilityRole="button"
               style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: lang === l ? "#FFFFFF" : "transparent" }}
             >
@@ -350,6 +358,34 @@ export default function WelcomeScreen({ onLogin }: { onLogin: () => void }) {
         >
           <Text style={{ color: "#FFFFFF", fontSize: 16.5, fontWeight: "700" }}>{t.login}</Text>
         </Pressable>
+        <View style={{ flexDirection: "row", gap: 10, width: Math.min(width - 40, 420), marginTop: 10 }}>
+          {[
+            { label: t.trial, onPress: onTrial, color: GOLD, flex: 2 },
+            { label: t.explore, onPress: onExplore, color: "#FFFFFF", flex: 3 },
+          ].map((action) => (
+            <Pressable
+              key={action.label}
+              accessibilityRole="button"
+              onPress={action.onPress}
+              style={({ pressed }) => ({
+                flex: action.flex,
+                height: compact ? 46 : 50,
+                paddingHorizontal: 8,
+                borderRadius: 25,
+                borderWidth: 1.2,
+                borderColor: action.color === GOLD ? GOLD : "rgba(255,255,255,0.45)",
+                backgroundColor: "rgba(0,0,0,0.35)",
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: action.color, fontSize: 14.5, fontWeight: "700" }}>
+                {action.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
         <Text style={{ color: "rgba(255,255,255,0.78)", fontSize: 13, marginTop: 12 }}>
           {t.version}: <Text style={{ fontWeight: "700", color: "#FFFFFF" }}>{version}</Text>
         </Text>

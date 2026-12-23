@@ -16,10 +16,10 @@ const SUPPORT_WHATSAPP = "8801641028312";
 const SUPPORT_PHONE = "01857381244";
 
 /**
- * Sign-in for students and teachers. The page is always the brand's navy (it does not follow the light/dark setting),
- * like the website's login page.
+ * Sign-in for students, teachers and trial students. The page is always the brand's navy (it does not follow the
+ * light/dark setting), like the website's login page.
  */
-export default function LoginScreen({ onBack }: { onBack?: () => void } = {}) {
+export default function LoginScreen({ onBack, onSignUp }: { onBack?: () => void; onSignUp?: () => void } = {}) {
   const insets = useSafeAreaInsets();
   const { signIn, endedNotice, clearEndedNotice } = useAuth();
 
@@ -194,9 +194,11 @@ export default function LoginScreen({ onBack }: { onBack?: () => void } = {}) {
             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, padding: 10, borderRadius: 11, backgroundColor: "#fffbeb", borderWidth: 1, borderColor: "#fde68a" }}>
               <Feather name="star" size={14} color="#b45309" style={{ marginTop: 1 }} />
               <Text style={{ flex: 1, color: "#92400e", fontSize: 12, lineHeight: 17 }}>
-                <Text style={{ fontWeight: "700" }}>Booked a free trial class?</Text> Sign in with your Trial ID, phone number or email and the password our team gave you.
+                <Text style={{ fontWeight: "700" }}>Booked a free trial class?</Text> Sign in with your Trial ID, phone number or email and your password.
               </Text>
             </View>
+
+            {onSignUp ? <Button title="New here? Create a trial account" icon="user-plus" variant="gold" block disabled={busy} onPress={onSignUp} /> : null}
 
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 12, borderTopWidth: 1, borderTopColor: "#e2e8f0" }}>
               <Text style={{ color: "#475569", fontSize: 12 }}>Verify Student or Teacher ID?</Text>
@@ -211,7 +213,7 @@ export default function LoginScreen({ onBack }: { onBack?: () => void } = {}) {
             </View>
           </View>
 
-          <Text style={{ marginTop: 18, color: "rgba(191,219,254,0.6)", fontSize: 11.5, textAlign: "center" }}>Your account is created by the academy. Staff and admins sign in on the website.</Text>
+          <Text style={{ marginTop: 18, color: "rgba(191,219,254,0.6)", fontSize: 11.5, textAlign: "center" }}>Student and teacher accounts are created by the academy. Staff and admins sign in on the website.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
 

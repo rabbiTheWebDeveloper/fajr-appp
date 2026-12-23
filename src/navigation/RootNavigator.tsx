@@ -1,16 +1,15 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { ActivityIndicator, Image, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { DarkTheme, DefaultTheme, NavigationContainer, type Theme } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/auth/AuthContext";
+import GuestNavigator from "@/navigation/GuestNavigator";
 import StudentNavigator from "@/navigation/StudentNavigator";
 import TeacherNavigator from "@/navigation/TeacherNavigator";
 import TrialNavigator from "@/navigation/TrialNavigator";
 import ChangeDefaultPasswordScreen from "@/screens/auth/ChangeDefaultPasswordScreen";
-import LoginScreen from "@/screens/auth/LoginScreen";
-import WelcomeScreen from "@/screens/auth/WelcomeScreen";
 import { useTheme } from "@/theme/ThemeContext";
 
 function Splash() {
@@ -35,15 +34,10 @@ function Splash() {
   );
 }
 
-/** Decides what the app shows: the splash while the saved session is read, the login screen, or the right portal */
+/** Decides what the app shows: the splash while the saved session is read, the pages open to everyone, or the right portal */
 export default function RootNavigator() {
   const { status, user, mustChangePassword } = useAuth();
   const { c, isDark } = useTheme();
-  // The welcome slider comes first; its button opens the sign-in page
-  const [showLogin, setShowLogin] = useState(false);
-  useEffect(() => {
-    if (status === "signedOut") setShowLogin(false);
-  }, [status]);
 
   const navTheme = useMemo<Theme>(() => {
     const base = isDark ? DarkTheme : DefaultTheme;
@@ -51,7 +45,13 @@ export default function RootNavigator() {
   }, [c, isDark]);
 
   if (status === "loading") return <Splash />;
-  if (status === "signedOut" || !user) return showLogin ? <LoginScreen onBack={() => setShowLogin(false)} /> : <WelcomeScreen onLogin={() => setShowLogin(true)} />;
+  if (status === "signedOut" || !user) {
+    return (
+      <NavigationContainer key="guest" theme={navTheme}>
+        <GuestNavigator />
+      </NavigationContainer>
+    );
+  }
 
   // Signed in with the default password: a new password comes before the portal
   if (mustChangePassword) return <ChangeDefaultPasswordScreen />;

@@ -23,14 +23,19 @@ export const TEACHER_PAGES = [
 /** The trial portal (people taking a free trial class): five tabs, no pages of their own */
 export const TRIAL_TABS = ["TrialHome", "TrialTrials", "TrialCourses", "TrialReviews", "TrialProfile"] as const;
 
+/** What anyone can use without signing in: four tabs, plus the welcome, trial sign-up and login pages */
+export const GUEST_TABS = ["GuestHome", "GuestPrayer", "GuestQuran", "GuestDuas"] as const;
+export const GUEST_PAGES = ["GuestWelcome", "GuestTrial", "GuestLogin"] as const;
+
 export type StudentTabName = (typeof STUDENT_TABS)[number];
 export type StudentPageName = (typeof STUDENT_PAGES)[number];
 export type TeacherTabName = (typeof TEACHER_TABS)[number];
 export type TeacherPageName = (typeof TEACHER_PAGES)[number];
 export type TrialTabName = (typeof TRIAL_TABS)[number];
+export type GuestRouteName = (typeof GUEST_TABS)[number] | (typeof GUEST_PAGES)[number];
 
 /** Any screen that can be opened with useNav().go(...) */
-export type RouteName = StudentTabName | StudentPageName | TeacherTabName | TeacherPageName | TrialTabName | "Notifications";
+export type RouteName = StudentTabName | StudentPageName | TeacherTabName | TeacherPageName | TrialTabName | GuestRouteName | "Notifications";
 
 export type RouteParams = Record<string, unknown> | undefined;
 
@@ -38,11 +43,13 @@ export type RouteParams = Record<string, unknown> | undefined;
 export const STUDENT_TABS_HOST = "StudentTabs";
 export const TEACHER_TABS_HOST = "TeacherTabs";
 export const TRIAL_TABS_HOST = "TrialTabs";
+export const GUEST_TABS_HOST = "GuestTabs";
 
 export function tabsHostFor(name: RouteName): string | null {
   if ((STUDENT_TABS as readonly string[]).includes(name)) return STUDENT_TABS_HOST;
   if ((TEACHER_TABS as readonly string[]).includes(name)) return TEACHER_TABS_HOST;
   if ((TRIAL_TABS as readonly string[]).includes(name)) return TRIAL_TABS_HOST;
+  if ((GUEST_TABS as readonly string[]).includes(name)) return GUEST_TABS_HOST;
   return null;
 }
 
@@ -85,6 +92,13 @@ export const ROUTE_TITLES: Record<RouteName, string> = {
   TrialCourses: "Courses",
   TrialReviews: "Reviews",
   TrialProfile: "Profile",
+  GuestHome: "Fajr Academy",
+  GuestPrayer: "Prayer Times",
+  GuestQuran: "Qur'an",
+  GuestDuas: "Du'a & Masala",
+  GuestWelcome: "Welcome",
+  GuestTrial: "Free Trial",
+  GuestLogin: "Sign In",
   Notifications: "Notifications",
 };
 
@@ -120,6 +134,14 @@ export const ROUTE_PATHS: Record<RouteName, string> = {
   TrialCourses: "/trial/courses",
   TrialReviews: "/trial/reviews",
   TrialProfile: "/trial/profile",
+  // Only in the app: the website has no pages for these
+  GuestHome: "",
+  GuestPrayer: "",
+  GuestQuran: "",
+  GuestDuas: "",
+  GuestWelcome: "",
+  GuestTrial: "",
+  GuestLogin: "",
   Notifications: "",
 };
 

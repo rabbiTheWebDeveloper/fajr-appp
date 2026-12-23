@@ -65,8 +65,8 @@ export function calculatePrayerTimes(lat: number, lng: number, date: Date = new 
     return (Math.acos(cosH) * 180) / Math.PI / 15;
   };
 
-  // Asr shadow (Shafi'i/Hanafi average shadow factor 1.5)
-  const asrAlt = (Math.atan(1 / (1.5 + Math.tan(Math.abs(latRad - decRad)))) * 180) / Math.PI;
+  // Asr by the Hanafi school: an object's shadow is twice its height, plus its shadow at noon.
+  const asrAlt = (Math.atan(1 / (2 + Math.tan(Math.abs(latRad - decRad)))) * 180) / Math.PI;
   const asrHA = calcHourAngle(asrAlt);
 
   const fajrHA = calcHourAngle(-18.0);

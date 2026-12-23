@@ -11,9 +11,9 @@ import { Banner, Button, DateField, Input, Row, Select, Sheet, StarRating, T, Ti
 const RATING_WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
 
 /** The earliest a trial can be asked for (the server's rule is one hour; a few minutes more for the form) */
-const LEAD_MINUTES = 65;
+export const LEAD_MINUTES = 65;
 /** And the latest: two months ahead */
-const MAX_DAYS_AHEAD = 60;
+export const MAX_DAYS_AHEAD = 60;
 
 /** Ask the office for a trial class: preferred day and time (Bangladesh time), course and a note */
 export function RequestTrialSheet({ visible, onClose, onSent, defaultCourseId }: { visible: boolean; onClose: () => void; onSent: (message: string) => void; defaultCourseId?: string | null }) {

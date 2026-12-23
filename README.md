@@ -50,14 +50,16 @@ scripts/build-apk.bat   one-step release build
 src/
   api/                  client.ts (the one door to the server), session.ts (login token storage)
   auth/                 AuthContext: sign in / out, session restore, role check
-  navigation/           Root / Student / Teacher / Trial navigators, app bar, route names, website-path mapping
+  navigation/           Root / Guest / Student / Teacher / Trial navigators, app bar, route names, website-path mapping
   notifications/        bell inbox, on-phone class reminders
   theme/                colours (light + dark) and the theme switch
   ui/                   the UI kit every screen is built from
   lib/                  formatting + academy-time helpers, files (pick / upload / PDF), device helpers,
                         and logic files copied unchanged from the website
   config/               teacher onboarding steps (copied from the website)
-  screens/auth          login, forgot password
+  screens/auth          welcome slider, login, forgot password
+  screens/guest         open to everyone, no sign-in: Home, Prayer Times, Qur'an, Du'a & Masala, and the free trial
+                        sign-up (needs one server route: docs/trial-signup-api.md)
   screens/student       Dashboard, My Classes, Islamic Tools, Schedule, Payments, Certificate, Feedback,
                         Leaderboard, Settings, More
   screens/teacher       Dashboard, My Classes, Monthly Report, My Students, Learning Materials, Salary,

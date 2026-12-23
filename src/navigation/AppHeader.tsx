@@ -17,7 +17,21 @@ interface AppHeaderProps {
   hideBell?: boolean;
 }
 
-const NAVY = "#0B1A45";
+export const HEADER_NAVY = "#0B1A45";
+const NAVY = HEADER_NAVY;
+
+/** The strip under the app bar while the phone has no internet */
+export function OfflineBar() {
+  const network = useNetworkState();
+  // Only a definite "not connected" counts: the state is unknown for a moment at start-up
+  if (network.isConnected !== false && network.isInternetReachable !== false) return null;
+  return (
+    <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 6, backgroundColor: "#b45309" }}>
+      <Feather name="wifi-off" size={13} color="#ffffff" />
+      <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "700" }}>No internet connection. Showing what was loaded before.</Text>
+    </View>
+  );
+}
 
 /** The navy app bar on top of every signed-in screen: brand mark or back arrow, page title, bell, profile picture */
 export function AppHeader({ title, canGoBack, hideBell }: AppHeaderProps) {
@@ -25,9 +39,6 @@ export function AppHeader({ title, canGoBack, hideBell }: AppHeaderProps) {
   const { user } = useAuth();
   const nav = useNav();
   const { unread, hidden } = useNotifications();
-  const network = useNetworkState();
-  // Only a definite "not connected" counts: the state is unknown for a moment at start-up
-  const offline = network.isConnected === false || network.isInternetReachable === false;
   const role = user?.role;
   const portal = role === "student" ? "Student Portal" : role === "trial" ? "Trial Portal" : "Teacher Portal";
   // The picture opens the person's own profile and settings
@@ -76,12 +87,7 @@ export function AppHeader({ title, canGoBack, hideBell }: AppHeaderProps) {
           </Pressable>
         ) : null}
       </View>
-      {offline ? (
-        <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 6, backgroundColor: "#b45309" }}>
-          <Feather name="wifi-off" size={13} color="#ffffff" />
-          <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "700" }}>No internet connection. Showing what was loaded before.</Text>
-        </View>
-      ) : null}
+      <OfflineBar />
     </View>
   );
 }
