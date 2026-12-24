@@ -9,7 +9,7 @@ import { IdCardBack, IdCardFront } from "@/screens/student/settings/IdCard";
 import { CARD_WIDTH, idCardFileName, idCardHtml, idCardModel, type CardSide } from "@/screens/student/settings/id-card";
 import type { StudentRecord } from "@/screens/student/settings/types";
 import { useTheme } from "@/theme/ThemeContext";
-import { Button, Card, Divider, T, toast } from "@/ui";
+import { Button, Card, Divider, SwitchView, T, toast } from "@/ui";
 
 type Job = "front" | "back" | "print";
 
@@ -57,7 +57,7 @@ export function IdCardTab({ profile }: { profile: StudentRecord }) {
       {/* The presentation stage is dark in both themes so the card reads as an object */}
       <View style={{ alignItems: "center", paddingVertical: 20, borderRadius: 20, backgroundColor: c.navyDeep, gap: 14 }}>
         <Pressable onPress={flip} accessibilityRole="button" accessibilityHint="Flips the card over">
-          {side === "front" ? <IdCardFront model={model} width={cardWidth} /> : <IdCardBack width={cardWidth} />}
+          <SwitchView index={side === "front" ? 0 : 1}>{side === "front" ? <IdCardFront model={model} width={cardWidth} /> : <IdCardBack width={cardWidth} />}</SwitchView>
         </Pressable>
         <T variant="small" color="onDarkMuted" center style={{ paddingHorizontal: 12 }}>
           Showing:{" "}

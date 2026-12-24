@@ -12,9 +12,9 @@ import { SaveBar } from "@/screens/teacher/settings/SaveBar";
 import { SecurityTab } from "@/screens/teacher/settings/SecurityTab";
 import { SettingsTabs } from "@/screens/teacher/settings/SettingsTabs";
 import { SlotsTab, useTeacherSlots } from "@/screens/teacher/settings/SlotsTab";
-import { parseTab, type SettingsTab } from "@/screens/teacher/settings/types";
+import { SETTINGS_TABS, parseTab, type SettingsTab } from "@/screens/teacher/settings/types";
 import { useSettingsProfile } from "@/screens/teacher/settings/useSettingsProfile";
-import { Banner, ErrorState, Screen, Skeleton, SkeletonList } from "@/ui";
+import { Banner, ErrorState, Screen, Skeleton, SkeletonList, SwitchView } from "@/ui";
 
 /**
  * Teacher settings: Personal & Contact, Portfolio & Career, My Slots, Notifications, Digital ID Card and
@@ -78,12 +78,14 @@ export default function TeacherSettingsScreen() {
 
       {settings.error ? <Banner tone="danger" message={settings.error} onClose={settings.clearError} /> : null}
 
-      {tab === "personal" ? <PersonalTab settings={settings} onSwitchTab={setTab} /> : null}
-      {tab === "portfolio" ? <PortfolioTab settings={settings} /> : null}
-      {tab === "slots" ? <SlotsTab slots={slots} /> : null}
-      {tab === "notifications" ? <RemindersCard loadPlan={loadTeacherReminderPlan} role="teacher" /> : null}
-      {tab === "idcard" ? <IdCardTab profile={profile} /> : null}
-      {tab === "security" ? <SecurityTab settings={settings} /> : null}
+      <SwitchView index={SETTINGS_TABS.indexOf(tab)}>
+        {tab === "personal" ? <PersonalTab settings={settings} onSwitchTab={setTab} /> : null}
+        {tab === "portfolio" ? <PortfolioTab settings={settings} /> : null}
+        {tab === "slots" ? <SlotsTab slots={slots} /> : null}
+        {tab === "notifications" ? <RemindersCard loadPlan={loadTeacherReminderPlan} role="teacher" /> : null}
+        {tab === "idcard" ? <IdCardTab profile={profile} /> : null}
+        {tab === "security" ? <SecurityTab settings={settings} /> : null}
+      </SwitchView>
     </Screen>
   );
 }

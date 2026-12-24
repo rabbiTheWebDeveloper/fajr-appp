@@ -14,7 +14,7 @@ import { SecurityTab } from "@/screens/student/settings/SecurityTab";
 import { TabStrip } from "@/screens/student/settings/TabStrip";
 import { EMPTY_FORM, SETTINGS_TABS, formFromStudent, isSettingsTab, type PageMessage, type ProfileForm, type ProfileReply, type SettingsTab, type StudentRecord } from "@/screens/student/settings/types";
 import { useTheme } from "@/theme/ThemeContext";
-import { Banner, Card, ErrorState, GradientCard, Icon, Row, Screen, Skeleton, SkeletonCard, T, toast } from "@/ui";
+import { Banner, Card, ErrorState, GradientCard, Icon, Row, Screen, Skeleton, SkeletonCard, SwitchView, T, toast } from "@/ui";
 
 function Hero({ studentId }: { studentId?: string }) {
   const { c } = useTheme();
@@ -195,32 +195,34 @@ export default function StudentSettingsScreen() {
       {/* A refresh that failed keeps the record on screen: say so instead of failing silently */}
       {error && profile && !waiting ? <Banner tone="warning" title="Could not refresh your profile" message={error} /> : null}
 
-      {activeTab === "profile" ? (
-        profile && !waiting ? (
-          <ProfileTab
-            profile={profile}
-            form={form}
-            errors={errors}
-            message={message}
-            saving={saving}
-            uploading={uploading}
-            onChange={(patch) => {
-              setForm((prev) => ({ ...prev, ...patch }));
-              if (patch.fullName !== undefined || patch.age !== undefined) setErrors({});
-            }}
-            onPickPhoto={() => void pickPhoto()}
-            onSave={() => void save()}
-          />
-        ) : (
-          recordFallback
-        )
-      ) : null}
+      <SwitchView index={SETTINGS_TABS.findIndex((item) => item.value === activeTab)}>
+        {activeTab === "profile" ? (
+          profile && !waiting ? (
+            <ProfileTab
+              profile={profile}
+              form={form}
+              errors={errors}
+              message={message}
+              saving={saving}
+              uploading={uploading}
+              onChange={(patch) => {
+                setForm((prev) => ({ ...prev, ...patch }));
+                if (patch.fullName !== undefined || patch.age !== undefined) setErrors({});
+              }}
+              onPickPhoto={() => void pickPhoto()}
+              onSave={() => void save()}
+            />
+          ) : (
+            recordFallback
+          )
+        ) : null}
 
-      {activeTab === "idcard" ? profile && !waiting ? <IdCardTab profile={profile} /> : recordFallback : null}
+        {activeTab === "idcard" ? profile && !waiting ? <IdCardTab profile={profile} /> : recordFallback : null}
 
-      {activeTab === "notifications" ? <NotificationsTab /> : null}
+        {activeTab === "notifications" ? <NotificationsTab /> : null}
 
-      {activeTab === "security" ? <SecurityTab /> : null}
+        {activeTab === "security" ? <SecurityTab /> : null}
+      </SwitchView>
     </Screen>
   );
 }

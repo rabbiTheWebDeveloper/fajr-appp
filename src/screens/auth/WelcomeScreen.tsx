@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import type { GuestLang as Lang } from "@/screens/guest/GuestLang";
+import { PressScale, isReduceMotion } from "@/ui";
 
 const GREEN = "#1FA85A";
 const NAVY = "#0B1A45";
@@ -186,7 +187,7 @@ export default function WelcomeScreen({ lang, onLang, onLogin, onTrial, onExplor
     const timer = setInterval(() => {
       if (Date.now() - idle.current < AUTO_MS) return;
       const next = (index + 1) % SLIDES.length;
-      listRef.current?.scrollToOffset({ offset: next * width, animated: true });
+      listRef.current?.scrollToOffset({ offset: next * width, animated: !isReduceMotion() });
       setIndex(next);
     }, AUTO_MS);
     return () => clearInterval(timer);
@@ -338,36 +339,35 @@ export default function WelcomeScreen({ lang, onLang, onLogin, onTrial, onExplor
             />
           ))}
         </View>
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           onPress={onLogin}
-          style={({ pressed }) => ({
+          style={{
             width: Math.min(width - 40, 420),
             height: compact ? 52 : 56,
             borderRadius: 28,
             backgroundColor: GREEN,
             alignItems: "center",
             justifyContent: "center",
-            opacity: pressed ? 0.88 : 1,
             shadowColor: GREEN,
             shadowOpacity: 0.45,
             shadowRadius: 14,
             shadowOffset: { width: 0, height: 6 },
             elevation: 8,
-          })}
+          }}
         >
           <Text style={{ color: "#FFFFFF", fontSize: 16.5, fontWeight: "700" }}>{t.login}</Text>
-        </Pressable>
+        </PressScale>
         <View style={{ flexDirection: "row", gap: 10, width: Math.min(width - 40, 420), marginTop: 10 }}>
           {[
             { label: t.trial, onPress: onTrial, color: GOLD, flex: 2 },
             { label: t.explore, onPress: onExplore, color: "#FFFFFF", flex: 3 },
           ].map((action) => (
-            <Pressable
+            <PressScale
               key={action.label}
               accessibilityRole="button"
               onPress={action.onPress}
-              style={({ pressed }) => ({
+              style={{
                 flex: action.flex,
                 height: compact ? 46 : 50,
                 paddingHorizontal: 8,
@@ -377,13 +377,12 @@ export default function WelcomeScreen({ lang, onLang, onLogin, onTrial, onExplor
                 backgroundColor: "rgba(0,0,0,0.35)",
                 alignItems: "center",
                 justifyContent: "center",
-                opacity: pressed ? 0.8 : 1,
-              })}
+              }}
             >
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: action.color, fontSize: 14.5, fontWeight: "700" }}>
                 {action.label}
               </Text>
-            </Pressable>
+            </PressScale>
           ))}
         </View>
         <Text style={{ color: "rgba(255,255,255,0.78)", fontSize: 13, marginTop: 12 }}>

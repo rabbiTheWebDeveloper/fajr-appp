@@ -1,30 +1,35 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { classWindow, formatClassTime, type TodayClass } from "@/screens/teacher/dashboard/schedule-utils";
+import type { RoutineClassState } from "@/lib/teacher-today";
+import { classTimeRange, type TodayClass } from "@/screens/teacher/dashboard/schedule-utils";
+import type { Tone } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeContext";
-import { Badge, Button, Card, EmptyState, ErrorState, GradientCard, Icon, IconChip, Row, Skeleton, T } from "@/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, GradientCard, Icon, IconChip, PressScale, Row, Skeleton, T } from "@/ui";
+
+const CLASS_BADGE: Record<RoutineClassState, { label: string; tone: Tone; solid?: boolean }> = {
+  live: { label: "LIVE NOW", tone: "danger", solid: true },
+  due: { label: "CLASS TIME NOW", tone: "danger" },
+  completed: { label: "COMPLETED", tone: "success" },
+  upcoming: { label: "UPCOMING", tone: "primary" },
+  overdue: { label: "NOT DONE", tone: "warning" },
+};
 
 /* ───────────────────────── Next / ongoing session banner ───────────────────────── */
 
 interface NextSessionBannerProps {
   classes: TodayClass[];
-  /** Minutes from midnight on the academy's clock */
-  currentMinutes: number;
   todayName: string;
   loading: boolean;
   onOpenClasses: () => void;
 }
 
-/** The class that is running now, else the next one today, else today's first: with a shortcut to My Classes */
-export function NextSessionBanner({ classes, currentMinutes, todayName, loading, onOpenClasses }: NextSessionBannerProps) {
+/** The class that is running (or should be) now, else the next one today, else today's first: with a shortcut to My Classes */
+export function NextSessionBanner({ classes, todayName, loading, onOpenClasses }: NextSessionBannerProps) {
   const { c } = useTheme();
 
-  const ongoing = classes.find((item) => {
-    const { start, end } = classWindow(item);
-    return currentMinutes >= start && currentMinutes < end;
-  });
-  const next = classes.find((item) => classWindow(item).start > currentMinutes);
+  const ongoing = classes.find((item) => item.state === "live") ?? classes.find((item) => item.state === "due");
+  const next = classes.find((item) => item.state === "upcoming");
   const featured = ongoing || next || classes[0];
 
   return (
@@ -32,7 +37,7 @@ export function NextSessionBanner({ classes, currentMinutes, todayName, loading,
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.15)" }}>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: ongoing ? c.danger : c.success }} />
-          <Text style={{ color: "#ffffff", fontSize: 11, fontWeight: "700" }}>{ongoing ? "Live Right Now" : next ? "Live Soon" : "Today's Routine"}</Text>
+          <Text style={{ color: "#ffffff", fontSize: 11, fontWeight: "700" }}>{ongoing ? (ongoing.state === "live" ? "Live Right Now" : "Class Time Now") : next ? "Live Soon" : "Today's Routine"}</Text>
         </View>
 
         {loading ? (
@@ -48,7 +53,7 @@ export function NextSessionBanner({ classes, currentMinutes, todayName, loading,
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <Icon name="clock" size={14} color={c.onDarkMuted} />
                   <Text style={{ color: c.onDarkMuted, fontSize: 14 }}>
-                    {formatClassTime(featured.startTime)} – {formatClassTime(featured.endTime)}
+                    {classTimeRange(featured)}
                   </Text>
                 </View>
                 {featured.student ? (
@@ -67,10 +72,10 @@ export function NextSessionBanner({ classes, currentMinutes, todayName, loading,
         )}
       </View>
 
-      <Pressable onPress={onOpenClasses} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 46, borderRadius: 12, backgroundColor: "#ffffff", opacity: pressed ? 0.88 : 1 })}>
+      <PressScale onPress={onOpenClasses} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 46, borderRadius: 12, backgroundColor: "#ffffff" }}>
         <Icon name="play-circle" size={17} color={c.navy} />
         <Text style={{ color: c.navy, fontSize: 14, fontWeight: "800" }}>Go to Classes</Text>
-      </Pressable>
+      </PressScale>
     </GradientCard>
   );
 }
@@ -79,7 +84,8 @@ export function NextSessionBanner({ classes, currentMinutes, todayName, loading,
 
 interface TodayScheduleCardProps {
   classes: TodayClass[];
-  currentMinutes: number;
+  /** Whether today's class sessions are loaded: until then a class whose time has passed is neither done nor not done */
+  sessionsKnown: boolean;
   todayName: string;
   loading: boolean;
   error: string;
@@ -88,8 +94,8 @@ interface TodayScheduleCardProps {
   onOpenClasses: () => void;
 }
 
-/** Every class scheduled for today, each marked Live Now, Upcoming or Completed from the academy's clock */
-export function TodayScheduleCard({ classes, currentMinutes, todayName, loading, error, onRetry, onOpenSchedule, onOpenClasses }: TodayScheduleCardProps) {
+/** Every class scheduled for today, each marked with where it stands. It is Completed only once its session was ended, never because its time has passed. */
+export function TodayScheduleCard({ classes, sessionsKnown, todayName, loading, error, onRetry, onOpenSchedule, onOpenClasses }: TodayScheduleCardProps) {
   const { c } = useTheme();
 
   return (
@@ -105,7 +111,7 @@ export function TodayScheduleCard({ classes, currentMinutes, todayName, loading,
               <Badge label={todayName} tone="primary" />
             </Row>
             <T variant="small" color="muted">
-              Your scheduled sessions for today ({classes.length} {classes.length === 1 ? "class" : "classes"})
+              Your scheduled sessions for today{loading || error ? "" : ` (${classes.length} ${classes.length === 1 ? "class" : "classes"})`}
             </T>
           </View>
         </Row>
@@ -134,10 +140,9 @@ export function TodayScheduleCard({ classes, currentMinutes, todayName, loading,
       ) : (
         <View style={{ gap: 10 }}>
           {classes.map((item, idx) => {
-            const { start, end } = classWindow(item);
-            const isOngoing = currentMinutes >= start && currentMinutes < end;
-            const isCompleted = currentMinutes >= end;
-            const isUpcoming = currentMinutes < start;
+            const isOngoing = item.state === "live" || item.state === "due";
+            const isCompleted = item.state === "completed";
+            const badge = item.state === "overdue" && !sessionsKnown ? { label: "TIME OVER", tone: "neutral" as const } : CLASS_BADGE[item.state];
 
             return (
               <View
@@ -150,9 +155,7 @@ export function TodayScheduleCard({ classes, currentMinutes, todayName, loading,
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
                     <Row gap={6} wrap>
-                      {isOngoing ? <Badge label="LIVE NOW" tone="danger" solid /> : null}
-                      {isCompleted ? <Badge label="COMPLETED" tone="neutral" /> : null}
-                      {isUpcoming ? <Badge label="UPCOMING" tone="primary" /> : null}
+                      <Badge {...badge} />
                       <Badge label={`${item.type || "Live"} Class`.toUpperCase()} tone="neutral" />
                     </Row>
                     <T variant="bodyStrong" weight="700" numberOfLines={2}>
@@ -173,7 +176,7 @@ export function TodayScheduleCard({ classes, currentMinutes, todayName, loading,
                   <Row gap={6} style={{ flexShrink: 1, paddingHorizontal: 10, minHeight: 34, borderRadius: 9, backgroundColor: isOngoing ? c.surface : c.surfaceAlt }}>
                     <Icon name="clock" size={13} color={c.primary} />
                     <T variant="smallStrong" weight="700" numberOfLines={1} style={{ flexShrink: 1 }}>
-                      {formatClassTime(item.startTime)} - {formatClassTime(item.endTime)}
+                      {classTimeRange(item)}
                     </T>
                   </Row>
                   <Button title={isOngoing ? "Join Now" : "Details"} iconRight="chevron-right" size="sm" variant={isOngoing ? "danger" : "secondary"} onPress={onOpenClasses} />

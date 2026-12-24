@@ -1,13 +1,12 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { openExternal } from "@/lib/device";
-import { formatTime12 } from "@/lib/format";
 import { useNow } from "@/lib/hooks";
-import { academyToday, parseTimeToMinutes, type TodayClass } from "@/screens/teacher/dashboard/schedule-utils";
+import { academyToday, classTimeRange, type TodayClass } from "@/screens/teacher/dashboard/schedule-utils";
 import { useTheme } from "@/theme/ThemeContext";
 import { gradients } from "@/theme/palette";
-import { GradientCard, Icon } from "@/ui";
+import { GradientCard, Icon, PressScale } from "@/ui";
 
 const pad2 = (n: number) => (n < 10 ? `0${n}` : String(n));
 
@@ -24,15 +23,8 @@ export function LiveClassCountdown({ schedules, onOpenClasses }: { schedules: To
   const now = useNow(1000);
   const { minutes: currentMinutes, seconds: currentSeconds } = academyToday(now);
 
-  const processed = schedules
-    .filter((s) => Boolean(s?.startTime))
-    .map((s) => {
-      const startMins = parseTimeToMinutes(s.startTime);
-      const duration = Number(s.duration) || 45;
-      const endMins = s.endTime ? parseTimeToMinutes(s.endTime) : startMins + duration;
-      return { ...s, startMins, endMins: endMins <= startMins ? startMins + duration : endMins };
-    })
-    .sort((a, b) => a.startMins - b.startMins);
+  // A class that is already done needs no countdown, even while its time is still running
+  const processed = schedules.flatMap((s) => (s.startMins === null || s.endMins === null || s.state === "completed" ? [] : [{ ...s, startMins: s.startMins, endMins: s.endMins }]));
 
   const activeSession = processed.find((s) => currentMinutes >= s.startMins && currentMinutes < s.endMins);
   const upcomingSession = processed.find((s) => s.startMins > currentMinutes);
@@ -82,8 +74,7 @@ export function LiveClassCountdown({ schedules, onOpenClasses }: { schedules: To
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <Icon name="clock" size={12} color={isLive ? "#ffffff" : c.gold} />
               <Text style={{ color: "rgba(255,255,255,0.9)", fontSize: 12, fontWeight: "600" }}>
-                {formatTime12(session.startTime)}
-                {session.endTime ? ` – ${formatTime12(session.endTime)}` : ""}
+                {classTimeRange(session)}
               </Text>
             </View>
             {session.student?.fullName ? (
@@ -103,15 +94,15 @@ export function LiveClassCountdown({ schedules, onOpenClasses }: { schedules: To
           </Text>
         </View>
 
-        <Pressable
+        <PressScale
           onPress={onAction}
           accessibilityRole="button"
           accessibilityLabel={actionLabel}
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 42, paddingHorizontal: 16, borderRadius: 12, backgroundColor: isLive ? "#ffffff" : c.gold, opacity: pressed ? 0.85 : 1 })}
+          style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 42, paddingHorizontal: 16, borderRadius: 12, backgroundColor: isLive ? "#ffffff" : c.gold }}
         >
           <Text style={{ color: isLive ? LIVE_TEXT : c.navy, fontSize: 13, fontWeight: "800" }}>{actionLabel}</Text>
           <Icon name="arrow-right" size={15} color={isLive ? LIVE_TEXT : c.navy} />
-        </Pressable>
+        </PressScale>
       </View>
     </GradientCard>
   );

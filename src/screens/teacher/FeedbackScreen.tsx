@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 
 import { MONTH_SHORT, formatMonthKey } from "@/lib/format";
-import { useFetch } from "@/lib/hooks";
+import { useFetch, useLoadedFor } from "@/lib/hooks";
 import { CRITERIA_SHORT, MIN_ANONYMOUS_REVIEWS, RATING_CRITERIA, SCALE_LABELS, type FeedbackSummary, type TeacherFeedbackSummary } from "@/lib/student-feedback";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
@@ -21,6 +21,7 @@ import {
   Segmented,
   SkeletonTiles,
   SkeletonList,
+  SwitchView,
   T,
   TileGrid,
   type IconName,
@@ -140,6 +141,8 @@ export default function TeacherFeedbackScreen() {
   const [range, setRange] = useState<RangeId>("6");
   const { data: reply, loading, refreshing, error, refresh, retry } = useFetch<FeedbackReply>("/api/teacher-portal/feedback", { range });
   const data = reply?.success ? (reply.data ?? null) : null;
+  // The numbers of the period left behind stay, dimmed, until the new ones arrive
+  const shownRange = useLoadedFor(reply, range);
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
@@ -169,83 +172,85 @@ export default function TeacherFeedbackScreen() {
         </T>
       </Row>
 
-      {loading && !data ? (
-        <View style={{ gap: 12 }} accessibilityLabel="Loading your feedback">
-          <SkeletonTiles count={4} />
-          <SkeletonList count={2} lines={4} />
-        </View>
-      ) : !data ? (
-        <Card padding={0}>
-          <ErrorState title="We could not load your feedback" message={error || reply?.message || "Please check your connection and try again."} onRetry={retry} />
-        </Card>
-      ) : !data.enough || !data.summary ? (
-        <Card>
-          <EmptyState
-            icon="heart"
-            title="Not enough evaluations yet"
-            message={`${
-              data.count === 0
-                ? `No student has rated you in ${rangeText(data.range.from, data.range.to)} yet.`
-                : `${data.count} of ${MIN_ANONYMOUS_REVIEWS} evaluations so far in ${rangeText(data.range.from, data.range.to)}.`
-            } Your summary appears once ${MIN_ANONYMOUS_REVIEWS} or more students have rated you, so their answers stay anonymous. Try a longer period above.`}
-          />
-        </Card>
-      ) : (
-        <View style={{ gap: 14, opacity: loading ? 0.6 : 1 }}>
-          <Kpis summary={data.summary} />
-
-          <ChartCard title="Overall rating by month" note="Average overall score (1–5)">
-            {data.trend.length === 0 ? (
-              <T variant="small" color="muted" center style={{ paddingVertical: 16 }}>
-                No month had {MIN_ANONYMOUS_REVIEWS} or more evaluations yet.
-              </T>
-            ) : data.trend.length === 1 ? (
-              <BarChart data={data.trend.map((p) => ({ label: axisMonth(p.period), value: Math.round(p.avgRating * 100) / 100 }))} formatValue={(v) => v.toFixed(2)} height={120} />
-            ) : (
-              <LineChart data={data.trend.map((p) => ({ label: axisMonth(p.period), value: p.avgRating }))} labelEvery={data.trend.length > 6 ? 2 : 1} />
-            )}
-            {data.trend.length > 0 ? (
-              <View style={{ gap: 4 }}>
-                {data.trend
-                  .slice()
-                  .reverse()
-                  .map((p) => (
-                    <Row key={p.period} justify="space-between">
-                      <T variant="caption" color="muted">
-                        {formatMonthKey(p.period)}
-                      </T>
-                      <T variant="caption" weight="700">
-                        {p.avgRating.toFixed(2)} / 5 · {p.count} evaluations · {p.recommendRate}% recommend
-                      </T>
-                    </Row>
-                  ))}
-              </View>
-            ) : null}
-          </ChartCard>
-
-          <ChartCard title="Average by area" note="Out of 5">
-            <HorizontalBars
-              max={5}
-              data={RATING_CRITERIA.map((criterion) => ({ label: criterion.key === "rating" ? criterion.label : CRITERIA_SHORT[criterion.key], value: data.summary?.averages[criterion.key] ?? 0 }))}
-              formatValue={(v) => v.toFixed(2)}
+      <SwitchView index={RANGES.findIndex((option) => option.value === shownRange)}>
+        {loading && !data ? (
+          <View style={{ gap: 12 }} accessibilityLabel="Loading your feedback">
+            <SkeletonTiles count={4} />
+            <SkeletonList count={2} lines={4} />
+          </View>
+        ) : !data ? (
+          <Card padding={0}>
+            <ErrorState title="We could not load your feedback" message={error || reply?.message || "Please check your connection and try again."} onRetry={retry} />
+          </Card>
+        ) : !data.enough || !data.summary ? (
+          <Card>
+            <EmptyState
+              icon="heart"
+              title="Not enough evaluations yet"
+              message={`${
+                data.count === 0
+                  ? `No student has rated you in ${rangeText(data.range.from, data.range.to)} yet.`
+                  : `${data.count} of ${MIN_ANONYMOUS_REVIEWS} evaluations so far in ${rangeText(data.range.from, data.range.to)}.`
+              } Your summary appears once ${MIN_ANONYMOUS_REVIEWS} or more students have rated you, so their answers stay anonymous. Try a longer period above.`}
             />
-          </ChartCard>
+          </Card>
+        ) : (
+          <View style={{ gap: 14, opacity: loading ? 0.6 : 1 }}>
+            <Kpis summary={data.summary} />
 
-          <ChartCard title="Score spread" note="Evaluations per overall score">
-            <HorizontalBars
-              color={c.warning}
-              data={[5, 4, 3, 2, 1].map((score) => ({ label: `${score}★  ${SCALE_LABELS[score]}`, value: data.distribution[score - 1] ?? 0 }))}
-            />
-          </ChartCard>
+            <ChartCard title="Overall rating by month" note="Average overall score (1–5)">
+              {data.trend.length === 0 ? (
+                <T variant="small" color="muted" center style={{ paddingVertical: 16 }}>
+                  No month had {MIN_ANONYMOUS_REVIEWS} or more evaluations yet.
+                </T>
+              ) : data.trend.length === 1 ? (
+                <BarChart data={data.trend.map((p) => ({ label: axisMonth(p.period), value: Math.round(p.avgRating * 100) / 100 }))} formatValue={(v) => v.toFixed(2)} height={120} />
+              ) : (
+                <LineChart data={data.trend.map((p) => ({ label: axisMonth(p.period), value: p.avgRating }))} labelEvery={data.trend.length > 6 ? 2 : 1} />
+              )}
+              {data.trend.length > 0 ? (
+                <View style={{ gap: 4 }}>
+                  {data.trend
+                    .slice()
+                    .reverse()
+                    .map((p) => (
+                      <Row key={p.period} justify="space-between">
+                        <T variant="caption" color="muted">
+                          {formatMonthKey(p.period)}
+                        </T>
+                        <T variant="caption" weight="700">
+                          {p.avgRating.toFixed(2)} / 5 · {p.count} evaluations · {p.recommendRate}% recommend
+                        </T>
+                      </Row>
+                    ))}
+                </View>
+              ) : null}
+            </ChartCard>
 
-          <T variant="caption" color="muted">
-            Covers {rangeText(data.range.from, data.range.to)}. Months with fewer than {MIN_ANONYMOUS_REVIEWS} evaluations are left out of the monthly chart.
-          </T>
+            <ChartCard title="Average by area" note="Out of 5">
+              <HorizontalBars
+                max={5}
+                data={RATING_CRITERIA.map((criterion) => ({ label: criterion.key === "rating" ? criterion.label : CRITERIA_SHORT[criterion.key], value: data.summary?.averages[criterion.key] ?? 0 }))}
+                formatValue={(v) => v.toFixed(2)}
+              />
+            </ChartCard>
 
-          <CommentList title="What students liked most" icon="thumbs-up" tone="success" items={data.comments.likeMost} />
-          <CommentList title="What could be improved" icon="zap" tone="warning" items={data.comments.couldImprove} />
-        </View>
-      )}
+            <ChartCard title="Score spread" note="Evaluations per overall score">
+              <HorizontalBars
+                color={c.warning}
+                data={[5, 4, 3, 2, 1].map((score) => ({ label: `${score}★  ${SCALE_LABELS[score]}`, value: data.distribution[score - 1] ?? 0 }))}
+              />
+            </ChartCard>
+
+            <T variant="caption" color="muted">
+              Covers {rangeText(data.range.from, data.range.to)}. Months with fewer than {MIN_ANONYMOUS_REVIEWS} evaluations are left out of the monthly chart.
+            </T>
+
+            <CommentList title="What students liked most" icon="thumbs-up" tone="success" items={data.comments.likeMost} />
+            <CommentList title="What could be improved" icon="zap" tone="warning" items={data.comments.couldImprove} />
+          </View>
+        )}
+      </SwitchView>
     </Screen>
   );
 }

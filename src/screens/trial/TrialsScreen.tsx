@@ -7,7 +7,7 @@ import { useRouteParams } from "@/navigation/nav";
 import { TrialCard } from "@/screens/trial/TrialCard";
 import { useTrial } from "@/screens/trial/TrialContext";
 import { RequestTrialSheet, ReviewSheet } from "@/screens/trial/TrialSheets";
-import { Button, Card, EmptyState, ErrorState, Screen, Segmented, SkeletonList, T, toast } from "@/ui";
+import { Button, Card, EmptyState, ErrorState, Screen, Segmented, SkeletonList, SwitchView, T, toast } from "@/ui";
 
 type Tab = "upcoming" | "history";
 
@@ -73,32 +73,34 @@ export default function TrialTrialsScreen() {
         ]}
       />
 
-      {!data && loading ? (
-        <SkeletonList count={3} lines={3} />
-      ) : !data && error ? (
-        <ErrorState message={error} onRetry={retry} />
-      ) : list.length === 0 ? (
-        <Card>
-          {tab === "upcoming" ? (
-            <EmptyState
-              compact
-              icon="calendar"
-              title="No upcoming trials"
-              message="Request a trial and we will arrange a teacher and time for you."
-              actionLabel={canRequest && me ? "Request a trial" : undefined}
-              onAction={canRequest && me ? () => setRequestOpen(true) : undefined}
-            />
-          ) : (
-            <EmptyState compact icon="clock" title="No past trials yet" message="Trials you have attended, missed or cancelled will show here." />
-          )}
-        </Card>
-      ) : (
-        <View style={{ gap: 14 }}>
-          {list.map((session) => (
-            <TrialCard key={session._id} session={session} onReview={setReviewing} onChanged={changed} />
-          ))}
-        </View>
-      )}
+      <SwitchView index={tab === "upcoming" ? 0 : 1}>
+        {!data && loading ? (
+          <SkeletonList count={3} lines={3} />
+        ) : !data && error ? (
+          <ErrorState message={error} onRetry={retry} />
+        ) : list.length === 0 ? (
+          <Card>
+            {tab === "upcoming" ? (
+              <EmptyState
+                compact
+                icon="calendar"
+                title="No upcoming trials"
+                message="Request a trial and we will arrange a teacher and time for you."
+                actionLabel={canRequest && me ? "Request a trial" : undefined}
+                onAction={canRequest && me ? () => setRequestOpen(true) : undefined}
+              />
+            ) : (
+              <EmptyState compact icon="clock" title="No past trials yet" message="Trials you have attended, missed or cancelled will show here." />
+            )}
+          </Card>
+        ) : (
+          <View style={{ gap: 14 }}>
+            {list.map((session) => (
+              <TrialCard key={session._id} session={session} onReview={setReviewing} onChanged={changed} />
+            ))}
+          </View>
+        )}
+      </SwitchView>
 
       <RequestTrialSheet visible={requestOpen} onClose={() => setRequestOpen(false)} onSent={changed} defaultCourseId={me?.profile.preferredCourse?._id} />
       <ReviewSheet session={reviewing} onClose={() => setReviewing(null)} onSaved={changed} />

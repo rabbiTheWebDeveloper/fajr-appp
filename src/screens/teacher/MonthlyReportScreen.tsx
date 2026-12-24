@@ -27,9 +27,11 @@ import {
   SkeletonList,
   SkeletonTiles,
   StatTile,
+  SwitchView,
   T,
   TileGrid,
   toast,
+  monthOrder,
   type ScrollViewRef,
 } from "@/ui";
 import { MonthCalendar } from "@/screens/teacher/monthly/MonthCalendar";
@@ -337,59 +339,62 @@ export default function TeacherMonthlyReportScreen() {
         ) : null}
       </Card>
 
-      {viewMode === "calendar" ? (
-        <>
-          {calendar.error && !calendar.loading ? (
-            <Banner tone="danger" title="Could not load the calendar" message={calendar.error}>
-              <Button title="Retry" icon="refresh-cw" size="sm" variant="dangerSoft" onPress={calendar.retry} />
-            </Banner>
-          ) : null}
-          <MonthCalendar sessions={allSessions} month={month} selectedDate={selectedDate} onSelectDate={pickDate} loading={calendar.loading} onOpenSession={setDetailId} />
-        </>
-      ) : failed ? null : (
-        <View
-          style={{ gap: 12 }}
-          onLayout={(e) => {
-            listY.current = e.nativeEvent.layout.y;
-          }}
-        >
-          <Row justify="space-between" gap={8}>
-            <T variant="bodyStrong" style={{ flex: 1 }}>
-              {list.loading ? "Loading…" : `${pagination.total} session${pagination.total !== 1 ? "s" : ""} ${selectedDate ? `on ${selectedDate}` : `in ${monthName}`}`}
-            </T>
-            <Row gap={4}>
-              <Icon name="award" size={13} color={c.warning} />
-              <T variant="caption" color="faint">
-                Page {pagination.page} of {pagination.totalPages}
+      {/* The calendar (which moves by month on its own), then the list, by month and page */}
+      <SwitchView
+        index={viewMode === "calendar" ? 0 : monthOrder(month) * 1000 + page}
+        onLayout={(e) => {
+          listY.current = e.nativeEvent.layout.y;
+        }}
+      >
+        {viewMode === "calendar" ? (
+          <>
+            {calendar.error && !calendar.loading ? (
+              <Banner tone="danger" title="Could not load the calendar" message={calendar.error}>
+                <Button title="Retry" icon="refresh-cw" size="sm" variant="dangerSoft" onPress={calendar.retry} />
+              </Banner>
+            ) : null}
+            <MonthCalendar sessions={allSessions} month={month} selectedDate={selectedDate} onSelectDate={pickDate} loading={calendar.loading} onOpenSession={setDetailId} />
+          </>
+        ) : failed ? null : (
+          <View style={{ gap: 12 }}>
+            <Row justify="space-between" gap={8}>
+              <T variant="bodyStrong" style={{ flex: 1 }}>
+                {list.loading ? "Loading…" : `${pagination.total} session${pagination.total !== 1 ? "s" : ""} ${selectedDate ? `on ${selectedDate}` : `in ${monthName}`}`}
               </T>
+              <Row gap={4}>
+                <Icon name="award" size={13} color={c.warning} />
+                <T variant="caption" color="faint">
+                  Page {pagination.page} of {pagination.totalPages}
+                </T>
+              </Row>
             </Row>
-          </Row>
 
-          {list.loading ? (
-            <SkeletonList count={5} />
-          ) : sessions.length === 0 ? (
-            <Card padding={0}>
-              <EmptyState icon="calendar" title="No sessions found" message="Try selecting another date or clearing your filters." actionLabel={hasFilters ? "Clear Filters" : undefined} onAction={hasFilters ? clearFilters : undefined} />
-            </Card>
-          ) : (
-            <>
-              {sessions.map((s, i) => (
-                <Card key={s._id}>
-                  <SessionDetails session={s} index={(pagination.page - 1) * pagination.limit + i + 1} busy={updatingId === s._id} onAttendance={(next) => void updateAttendance(s._id, next)} />
-                </Card>
-              ))}
-              {pagination.totalPages > 1 ? (
-                <View style={{ gap: 8 }}>
-                  <T variant="small" color="muted" center>
-                    Showing {(pagination.page - 1) * pagination.limit + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} sessions
-                  </T>
-                  <Pagination page={pagination.page} totalPages={pagination.totalPages} onChange={changePage} />
-                </View>
-              ) : null}
-            </>
-          )}
-        </View>
-      )}
+            {list.loading ? (
+              <SkeletonList count={5} />
+            ) : sessions.length === 0 ? (
+              <Card padding={0}>
+                <EmptyState icon="calendar" title="No sessions found" message="Try selecting another date or clearing your filters." actionLabel={hasFilters ? "Clear Filters" : undefined} onAction={hasFilters ? clearFilters : undefined} />
+              </Card>
+            ) : (
+              <>
+                {sessions.map((s, i) => (
+                  <Card key={s._id}>
+                    <SessionDetails session={s} index={(pagination.page - 1) * pagination.limit + i + 1} busy={updatingId === s._id} onAttendance={(next) => void updateAttendance(s._id, next)} />
+                  </Card>
+                ))}
+                {pagination.totalPages > 1 ? (
+                  <View style={{ gap: 8 }}>
+                    <T variant="small" color="muted" center>
+                      Showing {(pagination.page - 1) * pagination.limit + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} sessions
+                    </T>
+                    <Pagination page={pagination.page} totalPages={pagination.totalPages} onChange={changePage} />
+                  </View>
+                ) : null}
+              </>
+            )}
+          </View>
+        )}
+      </SwitchView>
 
       <Sheet visible={!!detail} onClose={() => setDetailId(null)} title="Class details">
         {detail ? <SessionDetails session={detail} busy={updatingId === detail._id} onAttendance={(next) => void updateAttendance(detail._id, next)} /> : null}

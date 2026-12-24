@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppHeader } from "@/navigation/AppHeader";
 import { ROUTE_TITLES, TEACHER_TABS_HOST, type RouteName } from "@/navigation/routes";
-import { inTabs, tabBarOptions, tabListeners, tabOptions } from "@/navigation/shared";
+import { inTabs, tabBarOptions, tabListeners, tabOptions, useStackOptions } from "@/navigation/shared";
 import { NotificationsProvider } from "@/notifications/NotificationsContext";
 import { useReminderSync } from "@/notifications/useReminderSync";
 import NotificationsScreen from "@/screens/shared/NotificationsScreen";
@@ -81,12 +81,12 @@ const pushed = (route: RouteName) => ({ header: () => <AppHeader title={ROUTE_TI
 
 /** The teacher portal: five tabs, plus the pages reached from More, the dashboard and notifications */
 export default function TeacherNavigator() {
-  const { c } = useTheme();
+  const stackOptions = useStackOptions();
   return (
     <TeacherProvider>
       <TeacherShellProvider>
         <NotificationsProvider>
-          <Stack.Navigator screenOptions={{ contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }}>
+          <Stack.Navigator screenOptions={stackOptions}>
             <Stack.Screen name={TEACHER_TABS_HOST} component={TeacherTabs} options={{ headerShown: false }} />
             <Stack.Screen name="TeacherMonthlyReport" component={MonthlyReport} options={pushed("TeacherMonthlyReport")} />
             <Stack.Screen name="TeacherStudents" component={Students} options={pushed("TeacherStudents")} />

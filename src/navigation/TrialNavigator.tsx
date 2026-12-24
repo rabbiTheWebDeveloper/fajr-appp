@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppHeader } from "@/navigation/AppHeader";
 import { ROUTE_TITLES, TRIAL_TABS_HOST } from "@/navigation/routes";
-import { inTabs, tabBarOptions, tabListeners, tabOptions } from "@/navigation/shared";
+import { inTabs, tabBarOptions, tabListeners, tabOptions, useStackOptions } from "@/navigation/shared";
 import { NotificationsProvider } from "@/notifications/NotificationsContext";
 import { useReminderSync } from "@/notifications/useReminderSync";
 import NotificationsScreen from "@/screens/shared/NotificationsScreen";
@@ -49,11 +49,11 @@ function TrialTabs() {
  * account, and the app switches to the student portal.
  */
 export default function TrialNavigator() {
-  const { c } = useTheme();
+  const stackOptions = useStackOptions();
   return (
     <TrialProvider>
       <NotificationsProvider>
-        <Stack.Navigator screenOptions={{ contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }}>
+        <Stack.Navigator screenOptions={stackOptions}>
           <Stack.Screen name={TRIAL_TABS_HOST} component={TrialTabs} options={{ headerShown: false }} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ header: () => <AppHeader title={ROUTE_TITLES.Notifications} canGoBack hideBell /> }} />
         </Stack.Navigator>

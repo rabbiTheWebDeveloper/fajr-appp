@@ -10,7 +10,7 @@ import { useTrial } from "@/screens/trial/TrialContext";
 import { RequestTrialSheet, ReviewSheet } from "@/screens/trial/TrialSheets";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Button, Card, EmptyState, ErrorState, GradientCard, Icon, IconChip, Row, Screen, SectionHeader, Skeleton, SkeletonList, StatTile, T, TileGrid, toast, type IconName } from "@/ui";
+import { Button, Card, EmptyState, ErrorState, GradientCard, Icon, IconChip, PressScale, Row, Screen, SectionHeader, Skeleton, SkeletonList, StatTile, T, TileGrid, toast, type IconName } from "@/ui";
 
 const WHY: { icon: IconName; title: string; text: string }[] = [
   { icon: "shield", title: "Qualified, vetted teachers", text: "Every teacher passes our training and review before teaching." },
@@ -104,26 +104,26 @@ export default function TrialHomeScreen() {
         </T>
         <Row gap={10} wrap style={{ marginTop: 16 }}>
           {canRequest ? <Button title="Request a trial" icon="calendar" variant="gold" onPress={() => setRequestOpen(true)} /> : null}
-          <Pressable
+          <PressScale
             onPress={() => nav.go("TrialCourses")}
             accessibilityRole="button"
-            style={({ pressed }) => ({
+            style={{
               height: 44,
               paddingHorizontal: 16,
               borderRadius: radius.md,
               borderWidth: 1,
               borderColor: "rgba(255,255,255,0.22)",
-              backgroundColor: pressed ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.08)",
+              backgroundColor: "rgba(255,255,255,0.08)",
               flexDirection: "row",
               alignItems: "center",
               gap: 8,
-            })}
+            }}
           >
             <Icon name="book-open" size={16} color="#ffffff" />
             <T variant="bodyStrong" color="onDark">
               Explore courses
             </T>
-          </Pressable>
+          </PressScale>
         </Row>
       </GradientCard>
 

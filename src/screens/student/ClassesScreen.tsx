@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { RefreshControl, ScrollView, View } from "react-native";
 
 import { openExternal } from "@/lib/device";
 import { useAppForeground, useFetch } from "@/lib/hooks";
@@ -8,7 +9,8 @@ import ClassHistory from "@/screens/student/classes/ClassHistory";
 import type { HistorySession } from "@/screens/student/classes/class-history-utils";
 import { dayName, timeRange, type ActiveSession, type ClassItem, type WeeklyClass } from "@/screens/student/classes/class-schedule-utils";
 import { JoinSheet, LiveClassBanner, type Meeting } from "@/screens/student/classes/LiveClassroom";
-import { ErrorState, Screen, Segmented, Skeleton, SkeletonList } from "@/ui";
+import { useTheme } from "@/theme/ThemeContext";
+import { ErrorState, Screen, Segmented, Skeleton, SkeletonList, SwitchView } from "@/ui";
 
 type Tab = "active" | "history";
 
@@ -26,6 +28,7 @@ interface ClassesReply {
 const isTab = (value: unknown): value is Tab => value === "active" || value === "history";
 
 export default function StudentClassesScreen() {
+  const { c } = useTheme();
   const params = useRouteParams<{ tab?: string }>();
   const { data, loading, refreshing, refresh, reload, retry } = useFetch<ClassesReply>("/api/student-portal/classes");
 
@@ -93,9 +96,10 @@ export default function StudentClassesScreen() {
     );
   }
 
-  const top = (
-    <>
-      {joined ? <LiveClassBanner meeting={joined.meeting} startedAt={joined.startedAt} onReturn={() => void openExternal(joined.meeting.meetLink)} onEnd={() => setJoined(null)} /> : null}
+  const liveBanner = joined ? <LiveClassBanner meeting={joined.meeting} startedAt={joined.startedAt} onReturn={() => void openExternal(joined.meeting.meetLink)} onEnd={() => setJoined(null)} /> : null;
+
+  const tabs = (
+    <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 2 }}>
       <Segmented<Tab>
         value={activeTab}
         onChange={(next) => {
@@ -107,23 +111,28 @@ export default function StudentClassesScreen() {
           { value: "history", label: "Class History", count: history.length },
         ]}
       />
-    </>
+    </View>
   );
 
   return (
-    <>
-      {activeTab === "active" ? (
-        <Screen onRefresh={refresh} refreshing={refreshing}>
-          {top}
-          <ActiveClasses courses={classes} history={history} weekly={weekly} sessions={activeSessions} onJoin={joinClass} onViewHistory={viewCourseHistory} />
-        </Screen>
-      ) : (
-        <Screen scroll={false} padded={false}>
-          <ClassHistory history={history} student={data.student ?? null} initialSearch={historySearch} top={top} refreshing={refreshing} onRefresh={refresh} />
-        </Screen>
-      )}
+    <Screen scroll={false} padded={false} header={tabs}>
+      <SwitchView index={activeTab === "active" ? 0 : 1} style={{ flex: 1, gap: 0 }}>
+        {activeTab === "active" ? (
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[c.primary]} tintColor={c.primary} progressBackgroundColor={c.surface} />}
+          >
+            {liveBanner}
+            <ActiveClasses courses={classes} history={history} weekly={weekly} sessions={activeSessions} onJoin={joinClass} onViewHistory={viewCourseHistory} />
+          </ScrollView>
+        ) : (
+          <ClassHistory history={history} student={data.student ?? null} initialSearch={historySearch} top={liveBanner} refreshing={refreshing} onRefresh={refresh} />
+        )}
+      </SwitchView>
 
       <JoinSheet meeting={selectedMeeting} onClose={() => setSelectedMeeting(null)} onJoin={(meeting) => void openClassroom(meeting)} />
-    </>
+    </Screen>
   );
 }

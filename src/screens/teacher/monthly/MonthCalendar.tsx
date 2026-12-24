@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 
 import { DAY_SHORT, academyDateKey, formatTime12 } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeContext";
-import { Avatar, Badge, Card, IconButton, Row, T } from "@/ui";
+import { Avatar, Badge, Card, IconButton, Row, SwitchView, T, monthOrder } from "@/ui";
 import { AttBadge, StatusBadge, avatarUri } from "@/screens/teacher/monthly/parts";
 import { sessionDateKey, sessionDotColor, weekdayDateLabel, type Session } from "@/screens/teacher/monthly/utils";
 
@@ -79,61 +79,63 @@ export function MonthCalendar({ sessions, month, selectedDate, onSelectDate, loa
         ))}
       </View>
 
-      {weeks.map((week, weekIndex) => (
-        <View key={weekIndex} style={{ flexDirection: "row" }}>
-          {week.map((dateKey, dayIndex) => {
-            if (!dateKey) {
-              return <View key={`blank-${dayIndex}`} style={{ flex: 1, minHeight: 66, backgroundColor: c.surfaceAlt, opacity: 0.5, borderBottomWidth: hair, borderRightWidth: hair, borderColor: c.border }} />;
-            }
-            const items = byDay[dateKey] ?? [];
-            const isToday = dateKey === today;
-            const isFilter = selectedDate === dateKey;
-            const isOpen = activeDay === dateKey;
-            const day = Number(dateKey.slice(8));
-            return (
-              <Pressable
-                key={dateKey}
-                onPress={() => {
-                  setActiveDay(isOpen ? null : dateKey);
-                  onSelectDate(isFilter ? "" : dateKey);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`${weekdayDateLabel(dateKey)}, ${items.length} ${items.length === 1 ? "class" : "classes"}`}
-                accessibilityState={{ selected: isFilter || isOpen }}
-                style={{
-                  flex: 1,
-                  minHeight: 66,
-                  paddingVertical: 5,
-                  paddingHorizontal: 1,
-                  alignItems: "center",
-                  backgroundColor: isFilter || isOpen ? c.primarySoft : "transparent",
-                  borderBottomWidth: hair,
-                  borderRightWidth: hair,
-                  borderColor: c.border,
-                }}
-              >
-                {isFilter || isOpen ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderWidth: 2, borderColor: c.primary, opacity: isFilter ? 1 : 0.55 }} /> : null}
-                <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 3, backgroundColor: isToday || isFilter ? c.primary : "transparent" }}>
-                  <Text style={{ color: isToday || isFilter ? "#ffffff" : isOpen ? c.primaryText : c.textMuted, fontSize: 12, fontWeight: "700" }}>{day}</Text>
-                </View>
-                {items.length > 0 ? (
-                  <>
-                    <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 2 }}>
-                      {items.slice(0, 4).map((s) => (
-                        <View key={s._id} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: sessionDotColor(s, c) }} />
-                      ))}
-                      {items.length > 4 ? <Text style={{ color: c.primaryText, fontSize: 8.5, fontWeight: "800" }}>+{items.length - 4}</Text> : null}
-                    </View>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: c.primaryText, fontSize: 8.5, fontWeight: "700", marginTop: 2 }}>
-                      {items.length} {items.length === 1 ? "class" : "classes"}
-                    </Text>
-                  </>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+      <SwitchView index={monthOrder(month)} style={{ gap: 0 }}>
+        {weeks.map((week, weekIndex) => (
+          <View key={weekIndex} style={{ flexDirection: "row" }}>
+            {week.map((dateKey, dayIndex) => {
+              if (!dateKey) {
+                return <View key={`blank-${dayIndex}`} style={{ flex: 1, minHeight: 66, backgroundColor: c.surfaceAlt, opacity: 0.5, borderBottomWidth: hair, borderRightWidth: hair, borderColor: c.border }} />;
+              }
+              const items = byDay[dateKey] ?? [];
+              const isToday = dateKey === today;
+              const isFilter = selectedDate === dateKey;
+              const isOpen = activeDay === dateKey;
+              const day = Number(dateKey.slice(8));
+              return (
+                <Pressable
+                  key={dateKey}
+                  onPress={() => {
+                    setActiveDay(isOpen ? null : dateKey);
+                    onSelectDate(isFilter ? "" : dateKey);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${weekdayDateLabel(dateKey)}, ${items.length} ${items.length === 1 ? "class" : "classes"}`}
+                  accessibilityState={{ selected: isFilter || isOpen }}
+                  style={{
+                    flex: 1,
+                    minHeight: 66,
+                    paddingVertical: 5,
+                    paddingHorizontal: 1,
+                    alignItems: "center",
+                    backgroundColor: isFilter || isOpen ? c.primarySoft : "transparent",
+                    borderBottomWidth: hair,
+                    borderRightWidth: hair,
+                    borderColor: c.border,
+                  }}
+                >
+                  {isFilter || isOpen ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderWidth: 2, borderColor: c.primary, opacity: isFilter ? 1 : 0.55 }} /> : null}
+                  <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 3, backgroundColor: isToday || isFilter ? c.primary : "transparent" }}>
+                    <Text style={{ color: isToday || isFilter ? "#ffffff" : isOpen ? c.primaryText : c.textMuted, fontSize: 12, fontWeight: "700" }}>{day}</Text>
+                  </View>
+                  {items.length > 0 ? (
+                    <>
+                      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 2 }}>
+                        {items.slice(0, 4).map((s) => (
+                          <View key={s._id} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: sessionDotColor(s, c) }} />
+                        ))}
+                        {items.length > 4 ? <Text style={{ color: c.primaryText, fontSize: 8.5, fontWeight: "800" }}>+{items.length - 4}</Text> : null}
+                      </View>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: c.primaryText, fontSize: 8.5, fontWeight: "700", marginTop: 2 }}>
+                        {items.length} {items.length === 1 ? "class" : "classes"}
+                      </Text>
+                    </>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </SwitchView>
 
       <Row gap={10} wrap style={{ paddingHorizontal: 14, paddingVertical: 10, backgroundColor: c.surfaceAlt }}>
         <T variant="label" color="faint">

@@ -7,7 +7,7 @@ import { useNow } from "@/lib/hooks";
 import { POPULAR_CITIES, calculatePrayerTimes, type CityPreset, type PrayerTimeSchedule } from "@/lib/islamic-data";
 import { onGradient } from "@/screens/student/dashboard/parts";
 import { useTheme } from "@/theme/ThemeContext";
-import { GradientCard, Icon, Row, Sheet, T } from "@/ui";
+import { GradientCard, Icon, PressScale, Row, Sheet, T } from "@/ui";
 
 interface Prayer {
   key: keyof PrayerTimeSchedule;
@@ -96,19 +96,19 @@ export default function PrayerTimesCompact() {
             </View>
           </Row>
 
-          <Pressable
+          <PressScale
             onPress={() => setOpen(true)}
             accessibilityRole="button"
             accessibilityLabel={`Prayer times city: ${city.name}. Change city`}
             hitSlop={6}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, minHeight: 36, paddingHorizontal: 10, borderRadius: 12, backgroundColor: onGradient.chip, opacity: pressed ? 0.8 : 1 })}
+            style={{ flexDirection: "row", alignItems: "center", gap: 5, minHeight: 36, paddingHorizontal: 10, borderRadius: 12, backgroundColor: onGradient.chip }}
           >
             <Icon name="map-pin" size={12} color={onGradient.text} />
             <T variant="smallStrong" color={onGradient.text} numberOfLines={1} style={{ maxWidth: 96 }}>
               {city.name}
             </T>
             <Icon name="chevron-down" size={13} color={onGradient.soft} />
-          </Pressable>
+          </PressScale>
         </Row>
       </GradientCard>
 

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import { Animated, FlatList, RefreshControl, Text, View } from "react-native";
 
 import { api, errorMessage } from "@/api/client";
 import { successFeedback } from "@/lib/device";
@@ -8,7 +8,7 @@ import { useAppForeground, useFetch, useNow } from "@/lib/hooks";
 import { useNav } from "@/navigation/nav";
 import { useTeacher } from "@/screens/teacher/TeacherContext";
 import { useTheme } from "@/theme/ThemeContext";
-import { Banner, Button, Card, Chip, EmptyState, ErrorState, Icon, Pagination, Row, Screen, Segmented, SkeletonList, T, confirmAsync, toast } from "@/ui";
+import { Banner, Button, Card, Chip, EmptyState, ErrorState, Icon, Pagination, PressScale, Row, Screen, Segmented, SkeletonList, T, confirmAsync, monthOrder, toast, useSlideIn } from "@/ui";
 
 import { AttendanceClassRow, AttendanceStudentRow, AttendanceSummary, type AttendanceTab } from "@/screens/teacher/classes/AttendanceView";
 import { ClassCard } from "@/screens/teacher/classes/ClassCard";
@@ -58,6 +58,9 @@ import { requestReminderSync } from "@/notifications/reminders";
 const CLASS_API = "/api/teacher-portal/class";
 const NO_CLASSES: ClassSession[] = [];
 const NO_STUDENTS: Student[] = [];
+/** In the order of their tabs on the page */
+const VIEWS: ViewMode[] = ["classes", "students", "attendance"];
+const TABS: Tab[] = ["scheduled", "in-progress", "completed"];
 
 /** The page is one scrolling list; what its rows are depends on the view on show */
 type RowItem =
@@ -165,6 +168,16 @@ export default function TeacherClassesScreen() {
     await Promise.all([studentsQ.reload(), coursesQ.reload(), stats.reload(), today.reload(), list.reload(), attendance.reload()]);
     setRefreshing(false);
   };
+
+  /* ── Motion ── */
+  // Each part of the page follows what it depends on: the controls of a view, the parts of a tab, the rows of a page
+  const viewIndex = VIEWS.indexOf(viewMode);
+  const tabIndex = viewIndex * 10 + (viewMode === "classes" ? TABS.indexOf(tab) : viewMode === "attendance" && attTab !== "classes" ? 1 : 0);
+  const viewSlide = useSlideIn(viewIndex);
+  const tabSlide = useSlideIn(tabIndex);
+  // Rows move for the month first (a later one lies forward), then the tab, then the page
+  const monthIndex = filterMonth ? monthOrder(filterMonth) : 0;
+  const rowSlide = useSlideIn((monthIndex * 100 + tabIndex) * 1000 + (viewMode === "classes" && !todayOnly ? page : 0));
 
   const setPage = (key: Tab, next: number) => setPages((prev) => ({ ...prev, [key]: next }));
   const resetPages = () => setPages({ scheduled: 1, "in-progress": 1, completed: 1 });
@@ -309,7 +322,7 @@ export default function TeacherClassesScreen() {
       } else if (action === "end") {
         setEndTarget(null);
         openTab("completed");
-        // Summed from the breakdown: the reply's own total counts a streak bonus twice
+        // Summed from the breakdown, which already holds the streak bonus
         const earned = json.gems?.breakdown?.reduce((sum, item) => sum + (Number(item.gems) || 0), 0);
         toastAfterSheet("success", typeof earned === "number" && earned !== 0 ? `Class ended & saved! ✅\n${earned > 0 ? `+${earned}` : earned} 💎 gems` : "Class ended & saved! ✅");
         successFeedback();
@@ -539,7 +552,7 @@ export default function TeacherClassesScreen() {
       />
 
       {viewMode === "classes" ? (
-        <>
+        <Animated.View style={[{ gap: 14 }, viewSlide]}>
           <Segmented<Tab>
             value={tab}
             onChange={setTab}
@@ -551,22 +564,24 @@ export default function TeacherClassesScreen() {
           />
 
           {monthFilter}
+        </Animated.View>
+      ) : null}
 
-          {tab === "scheduled" ? (
-            <Row gap={8} wrap>
-              {(["today", "all"] as const).map((filter) => (
-                <Chip
-                  key={filter}
-                  label={filter === "today" ? `Today (${todayDayKey})` : `All Scheduled (${scheduledCount})`}
-                  selected={scheduledFilter === filter}
-                  onPress={() => {
-                    setScheduledFilter(filter);
-                    setPage("scheduled", 1);
-                  }}
-                />
-              ))}
-            </Row>
-          ) : null}
+      {viewMode === "classes" && tab === "scheduled" ? (
+        <Animated.View style={[{ gap: 14 }, tabSlide]}>
+          <Row gap={8} wrap>
+            {(["today", "all"] as const).map((filter) => (
+              <Chip
+                key={filter}
+                label={filter === "today" ? `Today (${todayDayKey})` : `All Scheduled (${scheduledCount})`}
+                selected={scheduledFilter === filter}
+                onPress={() => {
+                  setScheduledFilter(filter);
+                  setPage("scheduled", 1);
+                }}
+              />
+            ))}
+          </Row>
 
           {todayOnly && todayItems.length > 0 ? (
             <TodayPanel
@@ -579,21 +594,55 @@ export default function TeacherClassesScreen() {
               onCreate={handleQuickCreate}
             />
           ) : null}
-
-          {tab === "in-progress" && total > 0 ? <Banner tone="warning" icon="clock" message="Live class in progress! Tap End Class when the session is over." /> : null}
-        </>
+        </Animated.View>
       ) : null}
 
-      {viewMode === "students" ? <StudentsToolbar shown={filteredStudents.length} total={students.length} loading={studentsQ.loading} search={search} onSearchChange={setSearch} /> : null}
+      {viewMode === "classes" && tab === "in-progress" && total > 0 ? (
+        <Animated.View style={tabSlide}>
+          <Banner tone="warning" icon="clock" message="Live class in progress! Tap End Class when the session is over." />
+        </Animated.View>
+      ) : null}
+
+      {viewMode === "students" ? (
+        <Animated.View style={viewSlide}>
+          <StudentsToolbar shown={filteredStudents.length} total={students.length} loading={studentsQ.loading} search={search} onSearchChange={setSearch} />
+        </Animated.View>
+      ) : null}
 
       {viewMode === "attendance" ? (
-        <>
+        <Animated.View style={[{ gap: 14 }, viewSlide]}>
           {monthFilter}
           {attendanceReady ? <AttendanceSummary totalDone={completed.length} totalPresent={totalPresent} totalAbsent={totalAbsent} attendancePct={attendancePct} tab={attTab} onTabChange={setAttTab} /> : null}
-        </>
+        </Animated.View>
       ) : null}
     </View>
   );
+
+  const renderRow = (item: RowItem) => {
+    switch (item.kind) {
+      case "class":
+        return (
+          <ClassCard
+            cls={item.cls}
+            busy={acting === item.cls._id}
+            onAction={(action) => void handleAction(item.cls._id, action)}
+            onEndRequest={() => {
+              setEndError("");
+              setEndTarget(item.cls);
+            }}
+            onDelete={() => void handleDelete(item.cls)}
+            onChangeType={() => setTypeTarget(item.cls)}
+            onEditLink={() => setLinkTarget(item.cls)}
+          />
+        );
+      case "student":
+        return <StudentRow student={item.student} index={item.index} />;
+      case "attClass":
+        return <AttendanceClassRow cls={item.cls} index={item.index} />;
+      default:
+        return <AttendanceStudentRow row={item.row} />;
+    }
+  };
 
   return (
     <Screen scroll={false} padded={false}>
@@ -605,7 +654,7 @@ export default function TeacherClassesScreen() {
         contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 104 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} colors={[c.primary]} tintColor={c.primary} progressBackgroundColor={c.surface} />}
         ListHeaderComponent={header}
-        ListEmptyComponent={emptyState}
+        ListEmptyComponent={<Animated.View style={rowSlide}>{emptyState}</Animated.View>}
         ListFooterComponent={
           showPagination ? (
             <View style={{ gap: 10, paddingTop: 4 }}>
@@ -616,39 +665,15 @@ export default function TeacherClassesScreen() {
             </View>
           ) : undefined
         }
-        renderItem={({ item }) => {
-          switch (item.kind) {
-            case "class":
-              return (
-                <ClassCard
-                  cls={item.cls}
-                  busy={acting === item.cls._id}
-                  onAction={(action) => void handleAction(item.cls._id, action)}
-                  onEndRequest={() => {
-                    setEndError("");
-                    setEndTarget(item.cls);
-                  }}
-                  onDelete={() => void handleDelete(item.cls)}
-                  onChangeType={() => setTypeTarget(item.cls)}
-                  onEditLink={() => setLinkTarget(item.cls)}
-                />
-              );
-            case "student":
-              return <StudentRow student={item.student} index={item.index} />;
-            case "attClass":
-              return <AttendanceClassRow cls={item.cls} index={item.index} />;
-            default:
-              return <AttendanceStudentRow row={item.row} />;
-          }
-        }}
+        renderItem={({ item }) => <Animated.View style={rowSlide}>{renderRow(item)}</Animated.View>}
       />
 
       {/* New Class: always within reach, above the tab bar */}
-      <Pressable
+      <PressScale
         onPress={openBlankForm}
         accessibilityRole="button"
         accessibilityLabel="New Class"
-        style={({ pressed }) => ({
+        style={{
           position: "absolute",
           right: 16,
           bottom: 16,
@@ -659,17 +684,16 @@ export default function TeacherClassesScreen() {
           alignItems: "center",
           gap: 8,
           backgroundColor: c.primary,
-          opacity: pressed ? 0.88 : 1,
           elevation: 6,
           shadowColor: c.shadow,
           shadowOpacity: 0.25,
           shadowRadius: 8,
           shadowOffset: { width: 0, height: 4 },
-        })}
+        }}
       >
         <Icon name="plus" size={20} color="#ffffff" />
         <Text style={{ color: "#ffffff", fontSize: 14, fontWeight: "700" }}>New Class</Text>
-      </Pressable>
+      </PressScale>
 
       <NewClassSheet
         visible={showForm}

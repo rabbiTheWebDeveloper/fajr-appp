@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GuestHeader } from "@/navigation/GuestHeader";
 import { useNav } from "@/navigation/nav";
 import { GUEST_TABS_HOST, type GuestRouteName } from "@/navigation/routes";
-import { inTabs, tabBarOptions, tabListeners, tabOptions } from "@/navigation/shared";
+import { inTabs, tabBarOptions, tabListeners, tabOptions, useStackOptions } from "@/navigation/shared";
 import LoginScreen from "@/screens/auth/LoginScreen";
 import WelcomeScreen from "@/screens/auth/WelcomeScreen";
 import GuestHomeScreen from "@/screens/guest/GuestHomeScreen";
@@ -76,10 +76,10 @@ function TrialHeader() {
  * masala), the trial sign-up and the login page. Nothing here needs an account.
  */
 export default function GuestNavigator() {
-  const { c } = useTheme();
+  const stackOptions = useStackOptions();
   return (
     <GuestLangProvider>
-      <Stack.Navigator initialRouteName="GuestWelcome" screenOptions={{ contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right", headerShown: false }}>
+      <Stack.Navigator initialRouteName="GuestWelcome" screenOptions={{ ...stackOptions, headerShown: false }}>
         <Stack.Screen name="GuestWelcome" component={Welcome} />
         <Stack.Screen name={GUEST_TABS_HOST} component={GuestTabs} />
         <Stack.Screen name="GuestTrial" component={TrialSignupScreen} options={{ headerShown: true, header: () => <TrialHeader /> }} />

@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { ID_CARD_PHOTO_GUIDE } from "@/lib/id-card-photo";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Icon, Row, Sheet, T } from "@/ui";
+import { Icon, PressScale, Row, Sheet, T } from "@/ui";
 
 /**
  * "ID Card Photo Guide": a small button next to a photo upload that opens the photo rules, as on the website.
@@ -18,12 +18,12 @@ export function IdCardPhotoGuide({ tone = "light" }: { tone?: "light" | "dark" }
 
   return (
     <>
-      <Pressable
+      <PressScale
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel="ID Card Photo Guide"
         hitSlop={6}
-        style={({ pressed }) => ({
+        style={{
           alignSelf: "flex-start",
           flexDirection: "row",
           alignItems: "center",
@@ -34,14 +34,13 @@ export function IdCardPhotoGuide({ tone = "light" }: { tone?: "light" | "dark" }
           borderWidth: 1,
           borderColor: onDark ? "rgba(255,255,255,0.2)" : isDark ? "rgba(99,102,241,0.35)" : "#c7d2fe",
           backgroundColor: onDark ? "rgba(255,255,255,0.1)" : isDark ? "rgba(49,46,129,0.35)" : "#eef2ff",
-          opacity: pressed ? 0.8 : 1,
-        })}
+        }}
       >
         <Icon name="info" size={13} color={fg} />
         <T variant="caption" color={fg} weight="700">
           ID Card Photo Guide
         </T>
-      </Pressable>
+      </PressScale>
 
       <Sheet visible={open} onClose={() => setOpen(false)} title="ID Card Photo Guide" subtitle="A photo that fits the ID card well">
         <View style={{ gap: 10 }}>

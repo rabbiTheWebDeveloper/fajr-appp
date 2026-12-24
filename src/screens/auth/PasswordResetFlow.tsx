@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Animated, View } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 
 import { ApiError, apiRaw } from "@/api/client";
 import { useTheme } from "@/theme/ThemeContext";
-import { Banner, Button, Input, Row, T } from "@/ui";
+import { Banner, Button, Input, Row, T, useSlideIn } from "@/ui";
 
 const OTP_LENGTH = 6;
 const MIN_PASSWORD_LENGTH = 6;
@@ -74,6 +74,9 @@ export default function PasswordResetFlow({ initialEmail = "", onDone }: Props) 
     const timer = setTimeout(() => setResendIn((seconds) => seconds - 1), 1000);
     return () => clearTimeout(timer);
   }, [resendIn]);
+
+  const currentIndex = step === "done" ? STEPS.length : STEPS.findIndex((s) => s.id === step);
+  const slide = useSlideIn(currentIndex);
 
   const clearMessages = () => {
     setError("");
@@ -176,7 +179,7 @@ export default function PasswordResetFlow({ initialEmail = "", onDone }: Props) 
 
   if (step === "done") {
     return (
-      <View style={{ alignItems: "center", gap: 14, paddingVertical: 8 }}>
+      <Animated.View style={[{ alignItems: "center", gap: 14, paddingVertical: 8 }, slide]}>
         <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: c.successSoft, alignItems: "center", justifyContent: "center" }}>
           <Feather name="check-circle" size={32} color={c.success} />
         </View>
@@ -189,11 +192,9 @@ export default function PasswordResetFlow({ initialEmail = "", onDone }: Props) 
           </T>
         </View>
         <Button title="Back to Login" icon="log-in" variant="navy" block onPress={() => onDone(email.trim())} />
-      </View>
+      </Animated.View>
     );
   }
-
-  const currentIndex = STEPS.findIndex((s) => s.id === step);
 
   return (
     <View style={{ gap: 16 }}>
@@ -225,71 +226,73 @@ export default function PasswordResetFlow({ initialEmail = "", onDone }: Props) 
       {error ? <Banner tone="danger" message={error} /> : null}
       {notice ? <Banner tone="success" message={notice} /> : null}
 
-      {step === "email" ? (
-        <>
-          <Input
-            label="Registered email address"
-            icon="mail"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            autoFocus
-            disabled={busy}
-            hint="We will email a 6-digit code to this address."
-            returnKeyType="send"
-            onSubmitEditing={() => void sendCode()}
-          />
-          <Button title={busy ? "Sending code…" : "Send verification code"} icon="send" variant="navy" block loading={busy} disabled={!email.trim()} onPress={() => void sendCode()} />
-        </>
-      ) : null}
+      <Animated.View style={[{ gap: 16 }, slide]}>
+        {step === "email" ? (
+          <>
+            <Input
+              label="Registered email address"
+              icon="mail"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              autoFocus
+              disabled={busy}
+              hint="We will email a 6-digit code to this address."
+              returnKeyType="send"
+              onSubmitEditing={() => void sendCode()}
+            />
+            <Button title={busy ? "Sending code…" : "Send verification code"} icon="send" variant="navy" block loading={busy} disabled={!email.trim()} onPress={() => void sendCode()} />
+          </>
+        ) : null}
 
-      {step === "code" ? (
-        <>
-          <Input
-            label={`Enter the code sent to ${email.trim()}`}
-            icon="key"
-            value={otp}
-            onChangeText={(text) => setOtp(text.replace(/\D/g, "").slice(0, OTP_LENGTH))}
-            placeholder={"0".repeat(OTP_LENGTH)}
-            keyboardType="number-pad"
-            autoComplete="one-time-code"
-            maxLength={OTP_LENGTH}
-            autoFocus
-            disabled={busy}
-            returnKeyType="done"
-            onSubmitEditing={() => void verifyCode()}
-          />
-          <Button title={busy ? "Verifying…" : "Verify code"} icon="check-circle" variant="navy" block loading={busy} disabled={otp.length !== OTP_LENGTH} onPress={() => void verifyCode()} />
-          <Row justify="space-between">
-            <Button title="Use a different email" icon="arrow-left" variant="ghost" size="sm" disabled={busy} onPress={changeEmail} />
-            <Button title={resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"} icon="refresh-cw" variant="ghost" size="sm" disabled={busy || resendIn > 0} onPress={() => void sendCode()} />
-          </Row>
-        </>
-      ) : null}
+        {step === "code" ? (
+          <>
+            <Input
+              label={`Enter the code sent to ${email.trim()}`}
+              icon="key"
+              value={otp}
+              onChangeText={(text) => setOtp(text.replace(/\D/g, "").slice(0, OTP_LENGTH))}
+              placeholder={"0".repeat(OTP_LENGTH)}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              maxLength={OTP_LENGTH}
+              autoFocus
+              disabled={busy}
+              returnKeyType="done"
+              onSubmitEditing={() => void verifyCode()}
+            />
+            <Button title={busy ? "Verifying…" : "Verify code"} icon="check-circle" variant="navy" block loading={busy} disabled={otp.length !== OTP_LENGTH} onPress={() => void verifyCode()} />
+            <Row justify="space-between">
+              <Button title="Use a different email" icon="arrow-left" variant="ghost" size="sm" disabled={busy} onPress={changeEmail} />
+              <Button title={resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"} icon="refresh-cw" variant="ghost" size="sm" disabled={busy || resendIn > 0} onPress={() => void sendCode()} />
+            </Row>
+          </>
+        ) : null}
 
-      {step === "password" ? (
-        <>
-          <Input label="New password" icon="lock" secure value={newPassword} onChangeText={setNewPassword} placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`} autoComplete="new-password" autoCapitalize="none" autoFocus disabled={busy} />
-          <Input
-            label="Confirm new password"
-            icon="lock"
-            secure
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            placeholder="Re-enter the new password"
-            autoComplete="new-password"
-            autoCapitalize="none"
-            disabled={busy}
-            returnKeyType="done"
-            onSubmitEditing={() => void resetPassword()}
-          />
-          <Button title={busy ? "Resetting password…" : "Reset password"} icon="lock" variant="navy" block loading={busy} disabled={!newPassword || !confirmPassword} onPress={() => void resetPassword()} />
-        </>
-      ) : null}
+        {step === "password" ? (
+          <>
+            <Input label="New password" icon="lock" secure value={newPassword} onChangeText={setNewPassword} placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`} autoComplete="new-password" autoCapitalize="none" autoFocus disabled={busy} />
+            <Input
+              label="Confirm new password"
+              icon="lock"
+              secure
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              placeholder="Re-enter the new password"
+              autoComplete="new-password"
+              autoCapitalize="none"
+              disabled={busy}
+              returnKeyType="done"
+              onSubmitEditing={() => void resetPassword()}
+            />
+            <Button title={busy ? "Resetting password…" : "Reset password"} icon="lock" variant="navy" block loading={busy} disabled={!newPassword || !confirmPassword} onPress={() => void resetPassword()} />
+          </>
+        ) : null}
+      </Animated.View>
     </View>
   );
 }

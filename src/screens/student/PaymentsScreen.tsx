@@ -14,7 +14,7 @@ import { loadReceiptSchedule, shareReceipt, type ReceiptSchedule } from "@/scree
 import { PAYMENTS_PATH, defaultPayAmount, type PaymentRecord, type PaymentsReply } from "@/screens/student/payments/types";
 import { useTheme } from "@/theme/ThemeContext";
 import { darkPalette, radius } from "@/theme/palette";
-import { Badge, Button, Card, EmptyState, ErrorState, GradientCard, Icon, IconChip, Row, Screen, SectionHeader, Segmented, Skeleton, SkeletonList, SkeletonTiles, StatTile, T, TileGrid, toast } from "@/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, GradientCard, Icon, IconChip, Row, Screen, SectionHeader, Segmented, Skeleton, SkeletonList, SkeletonTiles, StatTile, SwitchView, T, TileGrid, toast } from "@/ui";
 
 type PayTab = "online" | "manual";
 
@@ -226,20 +226,22 @@ export default function StudentPaymentsScreen() {
             ]}
           />
           {/* Both forms stay mounted so switching tabs keeps what was typed */}
-          <View style={tab === "online" ? undefined : { display: "none" }}>
-            <OnlinePaymentForm
-              info={info}
-              courses={courses}
-              amount={sslAmount}
-              onAmountChange={setSslAmount}
-              notice={gatewayNotice}
-              onDismissNotice={() => setGatewayNotice(null)}
-              onGatewayClosed={onGatewayClosed}
-            />
-          </View>
-          <View style={tab === "manual" ? undefined : { display: "none" }}>
-            <ManualPaymentForm courses={courses} onSubmitted={reload} />
-          </View>
+          <SwitchView index={tab === "online" ? 0 : 1} style={{ gap: 0 }}>
+            <View style={tab === "online" ? undefined : { display: "none" }}>
+              <OnlinePaymentForm
+                info={info}
+                courses={courses}
+                amount={sslAmount}
+                onAmountChange={setSslAmount}
+                notice={gatewayNotice}
+                onDismissNotice={() => setGatewayNotice(null)}
+                onGatewayClosed={onGatewayClosed}
+              />
+            </View>
+            <View style={tab === "manual" ? undefined : { display: "none" }}>
+              <ManualPaymentForm courses={courses} onSubmitted={reload} />
+            </View>
+          </SwitchView>
         </Card>
       </View>
 

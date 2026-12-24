@@ -1,12 +1,12 @@
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Animated, Pressable, View } from "react-native";
 
 import { successFeedback } from "@/lib/device";
 import { CATEGORIES, PRIORITIES, ticketCode, ticketMutation, type Priority, type TicketItem } from "@/screens/teacher/helpdesk/helpdesk-utils";
 import { CategoryTile } from "@/screens/teacher/helpdesk/parts";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius, toneColors } from "@/theme/palette";
-import { Banner, Button, Field, Icon, Input, ProgressBar, Row, Sheet, T } from "@/ui";
+import { Banner, Button, Field, Icon, Input, ProgressBar, Row, Sheet, T, useSlideIn } from "@/ui";
 
 const TIPS = ["Student name & batch", "Date / class time", "What you've already tried"];
 
@@ -36,6 +36,9 @@ export function CreateTicketSheet({ visible, onClose, initialCategory, hasActive
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const [created, setCreated] = useState<TicketItem | null>(null);
+
+  // The next step comes in from the leading side, going back from the other
+  const slide = useSlideIn(step);
 
   const selectedCat = CATEGORIES.find((cat) => cat.label === category);
 
@@ -79,7 +82,7 @@ export function CreateTicketSheet({ visible, onClose, initialCategory, hasActive
   if (step === 3) {
     return (
       <Sheet visible={visible} onClose={onClose}>
-        <View style={{ alignItems: "center", paddingVertical: 18, gap: 6 }}>
+        <Animated.View style={[{ alignItems: "center", paddingVertical: 18, gap: 6 }, slide]}>
           <View style={{ width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center", backgroundColor: c.success, marginBottom: 10 }}>
             <Icon name="check" size={38} color="#ffffff" />
           </View>
@@ -107,7 +110,7 @@ export function CreateTicketSheet({ visible, onClose, initialCategory, hasActive
               />
             ) : null}
           </Row>
-        </View>
+        </Animated.View>
       </Sheet>
     );
   }
@@ -135,7 +138,7 @@ export function CreateTicketSheet({ visible, onClose, initialCategory, hasActive
       <ProgressBar value={step === 1 ? 50 : 100} height={4} />
 
       {step === 1 ? (
-        <View accessibilityRole="radiogroup" accessibilityLabel="Ticket category" style={{ gap: 10 }}>
+        <Animated.View accessibilityRole="radiogroup" accessibilityLabel="Ticket category" style={[{ gap: 10 }, slide]}>
           {CATEGORIES.map((cat) => {
             const selected = category === cat.label;
             return (
@@ -159,9 +162,9 @@ export function CreateTicketSheet({ visible, onClose, initialCategory, hasActive
               </Pressable>
             );
           })}
-        </View>
+        </Animated.View>
       ) : (
-        <>
+        <Animated.View style={[{ gap: 14 }, slide]}>
           {formError ? <Banner tone="danger" message={formError} /> : null}
 
           {selectedCat ? (
@@ -234,7 +237,7 @@ export function CreateTicketSheet({ visible, onClose, initialCategory, hasActive
               ))}
             </Row>
           </View>
-        </>
+        </Animated.View>
       )}
     </Sheet>
   );

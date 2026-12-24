@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Pressable, View } from "react-native";
+import { Animated, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { useTheme } from "@/theme/ThemeContext";
 import { gradients, radius, type GradientName } from "@/theme/palette";
-import { Icon, MIcon, Row, T, type IconName, type MIconName } from "@/ui";
+import { Icon, MIcon, PressScale, Row, T, useReduceMotion, type IconName, type MIconName } from "@/ui";
 
 /** Whites for text and shapes that sit on a gradient (the same in light and dark) */
 export const onGradient = {
@@ -55,12 +55,12 @@ export function CardHeader({ icon, mIcon, gradient, title, subtitle, linkLabel, 
         </View>
       </Row>
       {linkLabel && onLink ? (
-        <Pressable onPress={onLink} hitSlop={8} accessibilityRole="link" accessibilityLabel={linkLabel} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 40, paddingLeft: 6, opacity: pressed ? 0.6 : 1 })}>
+        <PressScale onPress={onLink} hitSlop={8} accessibilityRole="link" accessibilityLabel={linkLabel} style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 40, paddingLeft: 6 }}>
           <T variant="smallStrong" color="primary">
             {linkLabel}
           </T>
           <Icon name="arrow-right" size={14} color={c.primaryText} />
-        </Pressable>
+        </PressScale>
       ) : null}
     </Row>
   );
@@ -69,11 +69,16 @@ export function CardHeader({ icon, mIcon, gradient, title, subtitle, linkLabel, 
 /** A dot that breathes, to mark something that is happening right now */
 export function PulseDot({ color = onGradient.text, size = 7 }: { color?: string; size?: number }) {
   const pulse = useRef(new Animated.Value(1)).current;
+  const reduced = useReduceMotion();
   useEffect(() => {
+    if (reduced) {
+      pulse.setValue(1);
+      return undefined;
+    }
     const loop = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 0.25, duration: 600, useNativeDriver: true }), Animated.timing(pulse, { toValue: 1, duration: 600, useNativeDriver: true })]));
     loop.start();
     return () => loop.stop();
-  }, [pulse]);
+  }, [pulse, reduced]);
   return <Animated.View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, opacity: pulse }} />;
 }
 
@@ -95,12 +100,12 @@ interface GradientButtonProps {
 export function GradientButton({ title, onPress, color, soft, background, icon, iconRight, disabled }: GradientButtonProps) {
   const fg = soft ? onGradient.text : (color ?? gradients.navy[0]);
   return (
-    <Pressable
+    <PressScale
       onPress={disabled ? undefined : onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => ({
+      style={{
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
@@ -110,14 +115,14 @@ export function GradientButton({ title, onPress, color, soft, background, icon, 
         borderRadius: radius.md,
         alignSelf: "flex-start",
         backgroundColor: soft ? onGradient.chip : (background ?? onGradient.text),
-        opacity: disabled ? 0.6 : pressed ? 0.85 : 1,
-      })}
+        opacity: disabled ? 0.6 : 1,
+      }}
     >
       {icon ? <Icon name={icon} size={14} color={fg} /> : null}
       <T variant="smallStrong" color={fg} weight="800" numberOfLines={1}>
         {title}
       </T>
       {iconRight ? <Icon name={iconRight} size={14} color={fg} /> : null}
-    </Pressable>
+    </PressScale>
   );
 }

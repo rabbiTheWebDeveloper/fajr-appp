@@ -1,11 +1,12 @@
 import React from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, type ImageStyle, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, Text, View, type ImageStyle, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { useTheme } from "@/theme/ThemeContext";
 import { gradients, radius, toneColors, type GradientName, type Palette, type Tone } from "@/theme/palette";
+import { PressScale } from "@/ui/motion";
 
 /* ───────────────────────── Icons ───────────────────────── */
 
@@ -147,9 +148,9 @@ export function Card({ children, style, padding = 16, onPress, tone }: CardProps
   };
   if (onPress) {
     return (
-      <Pressable onPress={onPress} android_ripple={{ color: c.border }} style={({ pressed }) => [base, pressed && { opacity: 0.92 }, style]}>
+      <PressScale onPress={onPress} scaleTo={0.985} android_ripple={{ color: c.border }} style={[base, style]}>
         {children}
-      </Pressable>
+      </PressScale>
     );
   }
   return <View style={[base, style]}>{children}</View>;
@@ -165,9 +166,9 @@ export function GradientCard({ gradient = "blue", children, style, padding = 16,
   );
   if (!onPress) return body;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => (pressed ? { opacity: 0.9 } : null)}>
+    <PressScale onPress={onPress} scaleTo={0.98}>
       {body}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -229,13 +230,13 @@ export function Button({ title, onPress, variant = "primary", size = "md", icon,
   const inactive = disabled || loading;
 
   return (
-    <Pressable
+    <PressScale
       onPress={inactive ? undefined : onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       android_ripple={inactive ? undefined : { color: "rgba(255,255,255,0.18)" }}
-      style={({ pressed }) => [
+      style={[
         {
           height: dims.h,
           paddingHorizontal: dims.px,
@@ -249,7 +250,7 @@ export function Button({ title, onPress, variant = "primary", size = "md", icon,
           gap: 8,
           overflow: "hidden",
           alignSelf: block ? "stretch" : "flex-start",
-          opacity: inactive ? 0.55 : pressed ? 0.85 : 1,
+          opacity: inactive ? 0.55 : 1,
         },
         style,
       ]}
@@ -259,7 +260,7 @@ export function Button({ title, onPress, variant = "primary", size = "md", icon,
         {title}
       </Text>
       {iconRight && !loading ? <Feather name={iconRight} size={dims.icon} color={fg} /> : null}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -278,15 +279,16 @@ interface IconButtonProps {
 export function IconButton({ icon, onPress, size = 38, color, background, disabled, accessibilityLabel, style }: IconButtonProps) {
   const { c } = useTheme();
   return (
-    <Pressable
+    <PressScale
       onPress={disabled ? undefined : onPress}
+      scaleTo={0.9}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: background, opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }, style]}
+      style={[{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: background, opacity: disabled ? 0.4 : 1 }, style]}
     >
       <Feather name={icon} size={Math.round(size * 0.5)} color={color ?? c.textMuted} />
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -311,8 +313,9 @@ export function Chip({ label, selected, onPress, icon, count, style }: { label: 
   const { c } = useTheme();
   const fg = selected ? "#ffffff" : c.textMuted;
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
+      scaleTo={0.95}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       style={[{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 34, borderRadius: radius.pill, backgroundColor: selected ? c.primary : c.surface, borderWidth: 1, borderColor: selected ? c.primary : c.border }, style]}
@@ -324,7 +327,7 @@ export function Chip({ label, selected, onPress, icon, count, style }: { label: 
           <Text style={{ color: fg, fontSize: 10.5, fontWeight: "700" }}>{count}</Text>
         </View>
       ) : null}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -427,8 +430,8 @@ export function ListItem({ title, subtitle, left, right, onPress, chevron, style
   const base: ViewStyle = { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 14 };
   if (!onPress) return <View style={[base, style]}>{body}</View>;
   return (
-    <Pressable onPress={onPress} android_ripple={{ color: c.border }} style={[base, style]}>
+    <PressScale onPress={onPress} scaleTo={0.985} android_ripple={{ color: c.border }} style={[base, style]}>
       {body}
-    </Pressable>
+    </PressScale>
   );
 }

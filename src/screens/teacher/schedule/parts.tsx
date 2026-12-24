@@ -1,9 +1,9 @@
 import React from "react";
-import { ActivityIndicator, Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/theme/ThemeContext";
 import { radius, toneColors, type Tone } from "@/theme/palette";
-import { Icon, type IconName } from "@/ui";
+import { Icon, PressScale, type IconName } from "@/ui";
 
 interface ActionButtonProps {
   title: string;
@@ -32,12 +32,12 @@ export function ActionButton({ title, onPress, icon, tone = "primary", look = "s
   const border = look === "solid" ? t.solid : look === "soft" ? `${t.solid}55` : "rgba(255,255,255,0.2)";
 
   return (
-    <Pressable
+    <PressScale
       onPress={inactive ? undefined : onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
-      style={({ pressed }) => [
+      style={[
         {
           flexDirection: "row",
           alignItems: "center",
@@ -51,14 +51,14 @@ export function ActionButton({ title, onPress, icon, tone = "primary", look = "s
           borderColor: border,
           backgroundColor: background,
           alignSelf: block ? "stretch" : "flex-start",
-          opacity: inactive ? 0.55 : pressed ? 0.85 : 1,
+          opacity: inactive ? 0.55 : 1,
         },
         style,
       ]}
     >
       {loading ? <ActivityIndicator size="small" color={fg} /> : icon ? <Icon name={icon} size={15} color={fg} /> : null}
       <Text style={{ color: fg, fontSize: 13, lineHeight: 18, fontWeight: "700", flexShrink: 1, textAlign: "center" }}>{title}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -95,12 +95,12 @@ export function Pill({ label, extra, icon, active, tone = "primary", strike, onP
   // A plain (neutral) choice turns the app's action blue when chosen
   const activeColor = tone === "neutral" ? c.primary : t.solid;
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected: !!active }}
-      style={({ pressed }) => ({
+      style={{
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
@@ -111,12 +111,11 @@ export function Pill({ label, extra, icon, active, tone = "primary", strike, onP
         borderWidth: 1,
         borderColor: active ? activeColor : tone === "neutral" ? c.borderStrong : `${t.solid}55`,
         backgroundColor: active ? activeColor : tone === "danger" ? t.bg : c.surface,
-        opacity: pressed ? 0.8 : 1,
-      })}
+      }}
     >
       {icon ? <Icon name={icon} size={13} color={fg} /> : null}
       <Text style={{ color: fg, fontSize: 12.5, fontWeight: "700", flexShrink: 1, textDecorationLine: strike ? "line-through" : "none" }}>{label}</Text>
       {extra ? <Text style={{ color: fg, fontSize: 11, fontWeight: "600", opacity: 0.8 }}>{extra}</Text> : null}
-    </Pressable>
+    </PressScale>
   );
 }

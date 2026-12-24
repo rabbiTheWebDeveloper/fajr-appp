@@ -1,10 +1,10 @@
 import React, { useRef } from "react";
-import { ActivityIndicator, Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { academyMonthKey } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Badge, Button, Icon, MonthPicker, Row, T, toast, type IconName } from "@/ui";
+import { Badge, Button, Icon, MonthPicker, PressScale, Row, T, toast, type IconName } from "@/ui";
 
 import { CLASS_TYPE_LABELS, classTypeTone } from "@/screens/teacher/classes/types";
 
@@ -36,13 +36,13 @@ interface ActionButtonProps {
 export function ActionButton({ title, icon, bg, fg = "#ffffff", onPress, loading, disabled, style }: ActionButtonProps) {
   const inactive = disabled || loading;
   return (
-    <Pressable
+    <PressScale
       onPress={inactive ? undefined : onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
-      style={({ pressed }) => [
-        { height: 40, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: bg, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: inactive ? 0.55 : pressed ? 0.85 : 1 },
+      style={[
+        { height: 40, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: bg, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: inactive ? 0.55 : 1 },
         style,
       ]}
     >
@@ -50,7 +50,7 @@ export function ActionButton({ title, icon, bg, fg = "#ffffff", onPress, loading
       <Text numberOfLines={1} style={{ color: fg, fontSize: 12.5, fontWeight: "700" }}>
         {title}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }
 

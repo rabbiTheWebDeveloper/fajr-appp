@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { academyDateKey, formatDate } from "@/lib/format";
-import { useFetch, useNow } from "@/lib/hooks";
+import { useFetch, useLoadedFor, useNow } from "@/lib/hooks";
 import { dhakaDayKey, type TrialSessionRow } from "@/lib/trial-config";
 import { ReportSheet, TrialRow, type ReportMode } from "@/screens/teacher/trials/TrialRow";
 import { useTheme } from "@/theme/ThemeContext";
-import { Card, DateField, EmptyState, ErrorState, Icon, Pagination, Row, Screen, Segmented, SkeletonList, SkeletonTiles, StatTile, T, TileGrid, toast, type ScrollViewRef } from "@/ui";
+import { Card, DateField, EmptyState, ErrorState, Icon, Pagination, Row, Screen, Segmented, SkeletonList, SkeletonTiles, StatTile, SwitchView, T, TileGrid, toast, type ScrollViewRef } from "@/ui";
 
 /** GET /api/teacher-portal/trials */
 export interface TeacherTrialsData {
@@ -37,6 +37,10 @@ export default function TeacherTrialsScreen() {
     from: range.from || undefined,
     to: range.to || undefined,
   });
+
+  // The rows of the tab (or page) left behind stay until the new ones arrive, and slide off with it
+  const shownView = useLoadedFor(data, view);
+  const shownPage = data?.pagination?.page ?? 1;
 
   // The last trial of the last page went away (e.g. it moved to Past): step back to the page that still exists
   const totalPages = data?.pagination?.totalPages ?? 1;
@@ -139,46 +143,48 @@ export default function TeacherTrialsScreen() {
         ) : null}
       </View>
 
-      {!data && loading ? (
-        <SkeletonList count={3} lines={3} />
-      ) : !data && error ? (
-        <ErrorState message={error} onRetry={retry} />
-      ) : groups.length === 0 ? (
-        <Card>
-          {filtered ? (
-            <EmptyState
-              compact
-              icon="calendar"
-              title={view === "upcoming" ? "No upcoming trials on these dates" : "No past trials on these dates"}
-              message={`Nothing ${view === "upcoming" ? "coming up" : "found"} for ${rangeText}. Try other dates${view === "upcoming" ? " or the Past tab" : " or the Upcoming tab"}.`}
-              actionLabel="Clear dates"
-              onAction={() => changeRange("", "")}
-            />
-          ) : (
-            <EmptyState
-              compact
-              icon="zap"
-              title={view === "upcoming" ? "No trial classes assigned" : "No past trial classes"}
-              message={view === "upcoming" ? "When the office assigns you a trial, it appears here and you get a notification." : "Trials you have taken will show here with your reports."}
-            />
-          )}
-        </Card>
-      ) : (
-        <View style={{ gap: 18, opacity: loading ? 0.6 : 1 }}>
-          {error ? <ErrorState compact message={error} onRetry={retry} /> : null}
-          {groups.map(([key, items]) => (
-            <View key={key} style={{ gap: 10 }}>
-              <T variant="label" color="muted">
-                {dayLabel(key, items[0])}
-              </T>
-              {items.map((session) => (
-                <TrialRow key={session._id} session={session} now={now} onReport={(s, mode) => setReport({ session: s, mode })} onSaved={saved} />
-              ))}
-            </View>
-          ))}
-          {data ? <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onChange={goToPage} /> : null}
-        </View>
-      )}
+      <SwitchView index={(shownView === "past" ? 1000 : 0) + shownPage}>
+        {!data && loading ? (
+          <SkeletonList count={3} lines={3} />
+        ) : !data && error ? (
+          <ErrorState message={error} onRetry={retry} />
+        ) : groups.length === 0 ? (
+          <Card>
+            {filtered ? (
+              <EmptyState
+                compact
+                icon="calendar"
+                title={view === "upcoming" ? "No upcoming trials on these dates" : "No past trials on these dates"}
+                message={`Nothing ${view === "upcoming" ? "coming up" : "found"} for ${rangeText}. Try other dates${view === "upcoming" ? " or the Past tab" : " or the Upcoming tab"}.`}
+                actionLabel="Clear dates"
+                onAction={() => changeRange("", "")}
+              />
+            ) : (
+              <EmptyState
+                compact
+                icon="zap"
+                title={view === "upcoming" ? "No trial classes assigned" : "No past trial classes"}
+                message={view === "upcoming" ? "When the office assigns you a trial, it appears here and you get a notification." : "Trials you have taken will show here with your reports."}
+              />
+            )}
+          </Card>
+        ) : (
+          <View style={{ gap: 18, opacity: loading ? 0.6 : 1 }}>
+            {error ? <ErrorState compact message={error} onRetry={retry} /> : null}
+            {groups.map(([key, items]) => (
+              <View key={key} style={{ gap: 10 }}>
+                <T variant="label" color="muted">
+                  {dayLabel(key, items[0])}
+                </T>
+                {items.map((session) => (
+                  <TrialRow key={session._id} session={session} now={now} onReport={(s, mode) => setReport({ session: s, mode })} onSaved={saved} />
+                ))}
+              </View>
+            ))}
+            {data ? <Pagination page={data.pagination.page} totalPages={data.pagination.totalPages} total={data.pagination.total} onChange={goToPage} /> : null}
+          </View>
+        )}
+      </SwitchView>
 
       <ReportSheet session={report?.session ?? null} mode={report?.mode ?? "complete"} onClose={() => setReport(null)} onSaved={saved} />
     </Screen>

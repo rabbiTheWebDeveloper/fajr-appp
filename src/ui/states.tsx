@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Text, View, type DimensionValue, type StyleProp, type ViewStyle } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -6,6 +6,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius, toneColors, type GradientName, type Tone } from "@/theme/palette";
 import { Button, GradientCard, T, type IconName, type MIconName } from "@/ui/core";
+import { FORWARD, Reveal, useGlide, useReduceMotion } from "@/ui/motion";
 
 /* ───────────────────────── Banner ───────────────────────── */
 
@@ -124,13 +125,18 @@ export function LoadingView({ label, style }: { label?: string; style?: StylePro
 export function Skeleton({ width = "100%", height = 14, rounded = 8, style }: { width?: DimensionValue; height?: DimensionValue; rounded?: number; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   const pulse = useRef(new Animated.Value(0.55)).current;
+  const reduced = useReduceMotion();
   useEffect(() => {
+    if (reduced) {
+      pulse.setValue(0.8);
+      return undefined;
+    }
     const loop = Animated.loop(
       Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 650, useNativeDriver: true }), Animated.timing(pulse, { toValue: 0.55, duration: 650, useNativeDriver: true })])
     );
     loop.start();
     return () => loop.stop();
-  }, [pulse]);
+  }, [pulse, reduced]);
   return <Animated.View style={[{ width, height, borderRadius: rounded, backgroundColor: c.skeleton, opacity: pulse }, style]} />;
 }
 
@@ -174,12 +180,18 @@ export function SkeletonTiles({ count = 4 }: { count?: number }) {
 
 /* ───────────────────────── Progress ───────────────────────── */
 
+/** The fill glides to its new place when the value changes */
 export function ProgressBar({ value, max = 100, tone = "primary", height = 8, color, style }: { value: number; max?: number; tone?: Tone; height?: number; color?: string; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  const [trackWidth, setTrackWidth] = useState(0);
+  const filled = useGlide(pct / 100);
+  // The fill is as wide as the track and pushed back out of it, so that only its position changes
+  const translateX = useMemo(() => filled.interpolate({ inputRange: [0, 1], outputRange: [-FORWARD * trackWidth, 0] }), [filled, trackWidth]);
+  const fill: ViewStyle = { height: "100%", borderRadius: height / 2, backgroundColor: color ?? toneColors(c, tone).solid };
   return (
-    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }} style={[{ height, borderRadius: height / 2, backgroundColor: c.surfaceAlt, overflow: "hidden" }, style]}>
-      <View style={{ width: `${pct}%`, height: "100%", borderRadius: height / 2, backgroundColor: color ?? toneColors(c, tone).solid }} />
+    <View onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }} style={[{ height, borderRadius: height / 2, backgroundColor: c.surfaceAlt, overflow: "hidden" }, style]}>
+      {trackWidth > 0 ? <Animated.View style={[fill, { width: "100%", transform: [{ translateX }] }]} /> : <View style={[fill, { width: `${pct}%` }]} />}
     </View>
   );
 }
@@ -226,8 +238,17 @@ export function StatTile({ label, value, sub, icon, mIcon, gradient = "blue", on
   );
 }
 
+interface TileGridProps {
+  children: React.ReactNode;
+  columns?: number;
+  gap?: number;
+  /** The tiles rise into place one after the other when the grid appears */
+  reveal?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
 /** Lays children out in equal columns (2 by default) that wrap */
-export function TileGrid({ children, columns = 2, gap = 12, style }: { children: React.ReactNode; columns?: number; gap?: number; style?: StyleProp<ViewStyle> }) {
+export function TileGrid({ children, columns = 2, gap = 12, reveal, style }: TileGridProps) {
   const items = React.Children.toArray(children).filter(Boolean);
   const rows: React.ReactNode[][] = [];
   for (let i = 0; i < items.length; i += columns) rows.push(items.slice(i, i + columns));
@@ -235,11 +256,17 @@ export function TileGrid({ children, columns = 2, gap = 12, style }: { children:
     <View style={[{ gap }, style]}>
       {rows.map((row, rowIndex) => (
         <View key={rowIndex} style={{ flexDirection: "row", gap }}>
-          {row.map((item, index) => (
-            <View key={index} style={{ flex: 1 }}>
-              {item}
-            </View>
-          ))}
+          {row.map((item, index) =>
+            reveal ? (
+              <Reveal key={index} index={rowIndex * columns + index} style={{ flex: 1 }}>
+                {item}
+              </Reveal>
+            ) : (
+              <View key={index} style={{ flex: 1 }}>
+                {item}
+              </View>
+            )
+          )}
           {row.length < columns ? Array.from({ length: columns - row.length }, (_, i) => <View key={`pad-${i}`} style={{ flex: 1 }} />) : null}
         </View>
       ))}

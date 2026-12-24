@@ -7,7 +7,7 @@ import { DAY_LABELS, SLOT_DAYS, durationLabel, minsToDisplay, type SlotDay } fro
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
 import { ActionButton, Pill } from "@/screens/teacher/schedule/parts";
-import { Banner, Button, Icon, Input, Row, Sheet, Skeleton, T, TimeField } from "@/ui";
+import { Banner, Button, Icon, Input, Row, Sheet, Skeleton, T, TimeField, useSheetPresence } from "@/ui";
 
 interface Range {
   startMins: number;
@@ -112,12 +112,12 @@ const sortDays = (list: SlotDay[]) => SLOT_DAYS.filter((d) => list.includes(d));
 
 /** The "add teaching slots" form: pick days, pick a time, submit one slot or a whole list of them. */
 export default function AddTeachingSlotSheet(props: AddTeachingSlotSheetProps) {
-  // Mounting the body only while open gives every opening a fresh form for the day and time that was tapped
-  if (!props.visible) return null;
+  // Mounting the body only while open (or still sliding off) gives every opening a fresh form for the day and time that was tapped
+  if (!useSheetPresence(props.visible)) return null;
   return <SlotSheetBody {...props} />;
 }
 
-function SlotSheetBody({ onClose, onSuccess, initialDay = "saturday", initialStartMins, initialEndMins }: AddTeachingSlotSheetProps) {
+function SlotSheetBody({ visible, onClose, onSuccess, initialDay = "saturday", initialStartMins, initialEndMins }: AddTeachingSlotSheetProps) {
   const { c } = useTheme();
   const firstStart = initialStartMins ?? 20 * 60;
   const firstEnd = initialEndMins && initialEndMins > firstStart ? initialEndMins : firstStart + 60;
@@ -288,7 +288,7 @@ function SlotSheetBody({ onClose, onSuccess, initialDay = "saturday", initialSta
 
   return (
     <Sheet
-      visible
+      visible={visible}
       full
       // The sheet stays up while the slots are being saved
       onClose={submitting ? () => {} : onClose}

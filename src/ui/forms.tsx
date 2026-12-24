@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { FlatList, Pressable, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
+import { Animated, FlatList, Pressable, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
 import { Button, Row, T, type IconName } from "@/ui/core";
+import { FORWARD, useGlide } from "@/ui/motion";
 import { Sheet } from "@/ui/Sheet";
 
 /* ───────────────────────── Field wrapper ───────────────────────── */
@@ -288,11 +289,46 @@ interface SegmentedProps<V extends string> {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Equal-width tabs in one rounded track: for 2–4 choices (page tabs, Light/Dark/Auto…) */
+/** The space around and between the options of a Segmented */
+const TRACK_GAP = 4;
+
+/**
+ * The highlight of a row of equal options with a gap of 4 around and between them. It lies under the chosen
+ * option and slides when the choice changes. `index` is -1 while nothing is chosen.
+ */
+export function SlidingThumb({ index, count, trackWidth }: { index: number; count: number; trackWidth: number }) {
+  const { c, isDark } = useTheme();
+  const width = (trackWidth - TRACK_GAP * (count + 1)) / count;
+  const place = useGlide(index);
+  const translateX = useMemo(() => place.interpolate({ inputRange: [0, 1], outputRange: [0, FORWARD * (width + TRACK_GAP)] }), [place, width]);
+  if (index < 0 || width <= 0) return null;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        top: TRACK_GAP,
+        bottom: TRACK_GAP,
+        start: TRACK_GAP,
+        width,
+        borderRadius: radius.sm + 2,
+        backgroundColor: isDark ? c.navy : c.surface,
+        // Not `elevation`: on Android that would lift the thumb above the labels
+        boxShadow: isDark ? undefined : "0px 1px 3px rgba(15, 23, 42, 0.12)",
+        transform: [{ translateX }],
+      }}
+    />
+  );
+}
+
+/** Equal-width tabs in one rounded track: for 2–4 choices (page tabs, Light/Dark/Auto…). The highlight slides to the chosen one. */
 export function Segmented<V extends string>({ value, onChange, options, style }: SegmentedProps<V>) {
   const { c, isDark } = useTheme();
+  const [trackWidth, setTrackWidth] = useState(0);
+
   return (
-    <View accessibilityRole="tablist" style={[{ flexDirection: "row", backgroundColor: c.surfaceAlt, borderRadius: radius.md, padding: 4, gap: 4 }, style]}>
+    <View accessibilityRole="tablist" onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)} style={[{ flexDirection: "row", backgroundColor: c.surfaceAlt, borderRadius: radius.md, padding: TRACK_GAP, gap: TRACK_GAP }, style]}>
+      <SlidingThumb index={options.findIndex((option) => option.value === value)} count={options.length} trackWidth={trackWidth} />
       {options.map((option) => {
         const active = option.value === value;
         const fg = active ? (isDark ? c.gold : c.navy) : c.textMuted;
@@ -311,8 +347,8 @@ export function Segmented<V extends string>({ value, onChange, options, style }:
               minHeight: 38,
               paddingHorizontal: 6,
               borderRadius: radius.sm + 2,
-              backgroundColor: active ? (isDark ? c.navy : c.surface) : "transparent",
-              ...(active && !isDark ? { shadowColor: c.shadow, shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 } : null),
+              // Until the track has been measured the chosen option carries the highlight itself
+              backgroundColor: active && trackWidth === 0 ? (isDark ? c.navy : c.surface) : "transparent",
             }}
           >
             {option.icon ? <Feather name={option.icon} size={14} color={fg} /> : null}

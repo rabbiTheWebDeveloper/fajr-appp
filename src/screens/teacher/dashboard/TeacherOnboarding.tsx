@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format";
 import { useNav } from "@/navigation/nav";
 import type { OnboardingStepState, TeacherOnboardingController } from "@/screens/teacher/shell/onboarding";
 import { useTheme } from "@/theme/ThemeContext";
-import { Badge, Banner, Button, Card, GradientCard, Icon, MIcon, ProgressBar, Row, Sheet, Skeleton, T, type IconName } from "@/ui";
+import { Badge, Banner, Button, Card, GradientCard, Icon, MIcon, PressScale, ProgressBar, Row, Sheet, Skeleton, T, type IconName } from "@/ui";
 
 /** "5 Nov", or nothing for a missing date */
 const shortDate = (value: string | null) => formatDate(value, "dayMonth", "");
@@ -48,18 +48,18 @@ function VideoSheet({ step, busy, error, onClose, onMarkWatched }: VideoSheetPro
       {video ? <T variant="title">{video.title}</T> : null}
 
       {video ? (
-        <Pressable
+        <PressScale
           onPress={() => void openExternal(youtubeWatchUrl(video.id))}
           accessibilityRole="button"
           accessibilityLabel={`Play video: ${video.title}`}
-          style={({ pressed }) => ({ borderRadius: 14, overflow: "hidden", backgroundColor: c.navyDeep, aspectRatio: 16 / 9, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.9 : 1 })}
+          style={{ borderRadius: 14, overflow: "hidden", backgroundColor: c.navyDeep, aspectRatio: 16 / 9, alignItems: "center", justifyContent: "center" }}
         >
           <Image source={{ uri: `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg` }} resizeMode="cover" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" }} />
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(6,13,32,0.35)" }} />
           <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
             <Icon name="play" size={28} color="#ffffff" style={{ marginLeft: 4 }} />
           </View>
-        </Pressable>
+        </PressScale>
       ) : null}
 
       {video ? (
@@ -85,10 +85,10 @@ function VideoSheet({ step, busy, error, onClose, onMarkWatched }: VideoSheetPro
 /** A text link with an icon, for the secondary actions of a step */
 function TextAction({ label, icon, color, onPress, busy }: { label: string; icon: IconName; color: string; onPress: () => void; busy?: boolean }) {
   return (
-    <Pressable onPress={busy ? undefined : onPress} hitSlop={6} accessibilityRole="button" accessibilityState={{ busy: !!busy }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, minHeight: 34, opacity: busy ? 0.6 : pressed ? 0.7 : 1 })}>
+    <PressScale onPress={busy ? undefined : onPress} hitSlop={6} accessibilityRole="button" accessibilityState={{ busy: !!busy }} style={{ flexDirection: "row", alignItems: "center", gap: 5, minHeight: 34, opacity: busy ? 0.6 : 1 }}>
       {busy ? <ActivityIndicator size="small" color={color} /> : <Icon name={icon} size={14} color={color} />}
       <Text style={{ color, fontSize: 12.5, fontWeight: "700" }}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -196,19 +196,19 @@ export function TeacherOnboarding({ onboarding }: { onboarding: TeacherOnboardin
           </View>
 
           <View style={{ gap: 8 }}>
-            <Pressable onPress={() => nav.go("TeacherClasses")} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 44, borderRadius: 12, backgroundColor: "#ffffff", opacity: pressed ? 0.85 : 1 })}>
+            <PressScale onPress={() => nav.go("TeacherClasses")} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 44, borderRadius: 12, backgroundColor: "#ffffff" }}>
               <Text style={{ color: c.navy, fontSize: 13, fontWeight: "800" }}>Go to my classes</Text>
               <Icon name="arrow-right" size={15} color={c.navy} />
-            </Pressable>
-            <Pressable
+            </PressScale>
+            <PressScale
               onPress={busyKey === "dismiss" ? undefined : () => void dismiss()}
               accessibilityRole="button"
               accessibilityState={{ busy: busyKey === "dismiss" }}
-              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 44, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.14)", opacity: busyKey === "dismiss" ? 0.6 : pressed ? 0.8 : 1 })}
+              style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 44, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.14)", opacity: busyKey === "dismiss" ? 0.6 : 1 }}
             >
               {busyKey === "dismiss" ? <ActivityIndicator size="small" color="#ffffff" /> : null}
               <Text style={{ color: "#ffffff", fontSize: 13, fontWeight: "800" }}>Hide this panel</Text>
-            </Pressable>
+            </PressScale>
           </View>
 
           {actionError && !watching ? (

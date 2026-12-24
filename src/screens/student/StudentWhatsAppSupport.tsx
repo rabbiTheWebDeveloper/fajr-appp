@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Keyboard, Pressable, View } from "react-native";
+import { Keyboard, View } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
 import { callPhone, openWhatsApp, tapFeedback } from "@/lib/device";
 import { useTheme } from "@/theme/ThemeContext";
-import { Badge, Icon, IconButton, Row, Sheet, T } from "@/ui";
+import { Badge, Icon, IconButton, PressScale, Row, Sheet, T } from "@/ui";
 
 interface SupportContact {
   id: string;
@@ -50,14 +50,14 @@ export function StudentWhatsAppSupport({ studentName, studentId, bottom }: { stu
   return (
     <>
       {keyboardOpen ? null : (
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           accessibilityLabel="Open WhatsApp Support"
           onPress={() => {
             tapFeedback();
             setOpen(true);
           }}
-          style={({ pressed }) => ({
+          style={{
             position: "absolute",
             right: 14,
             bottom,
@@ -66,17 +66,16 @@ export function StudentWhatsAppSupport({ studentName, studentId, bottom }: { stu
             borderRadius: 26,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: pressed ? "#1EBE5D" : WHATSAPP_GREEN,
+            backgroundColor: WHATSAPP_GREEN,
             elevation: 8,
             shadowColor: "#059669",
             shadowOpacity: 0.35,
             shadowRadius: 10,
             shadowOffset: { width: 0, height: 4 },
-            transform: [{ scale: pressed ? 0.95 : 1 }],
-          })}
+          }}
         >
           <MaterialCommunityIcons name="whatsapp" size={28} color="#ffffff" />
-        </Pressable>
+        </PressScale>
       )}
 
       <Sheet visible={open} onClose={() => setOpen(false)} title="Student Support Desk" subtitle="Ask anything on WhatsApp — we're here to help">
@@ -102,21 +101,21 @@ export function StudentWhatsAppSupport({ studentName, studentId, bottom }: { stu
               </T>
             </View>
             <Row gap={8}>
-              <Pressable
+              <PressScale
                 accessibilityRole="button"
                 accessibilityLabel={`WhatsApp ${contact.label}, ${contact.display}`}
                 onPress={() => {
                   tapFeedback();
                   void openWhatsApp(contact.waDigits, message);
                 }}
-                style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, borderRadius: 10, backgroundColor: pressed ? "#1EBE5D" : WHATSAPP_GREEN })}
+                style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, borderRadius: 10, backgroundColor: WHATSAPP_GREEN }}
               >
                 <MaterialCommunityIcons name="whatsapp" size={17} color="#ffffff" />
                 <T variant="mono" color="#ffffff" weight="800">
                   {contact.display}
                 </T>
                 <Icon name="external-link" size={12} color="rgba(255,255,255,0.85)" />
-              </Pressable>
+              </PressScale>
               <IconButton
                 icon="phone"
                 accessibilityLabel={`Call ${contact.display}`}

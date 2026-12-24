@@ -13,7 +13,7 @@ import { StudentCard } from "@/screens/teacher/students/StudentCard";
 import { ConfirmUnassignSheet, UnassignStatementSheet } from "@/screens/teacher/students/UnassignSheets";
 import { courseTitle, sendJson, todayLongDate, type StudentsReply, type TeacherStudent, type UnassignStatement, type UnassignTarget } from "@/screens/teacher/students/shared";
 import { useTheme } from "@/theme/ThemeContext";
-import { Banner, Button, Card, EmptyState, ErrorState, Icon, IconButton, Row, Screen, SearchBar, Segmented, SkeletonList, T, toast } from "@/ui";
+import { Banner, Button, Card, EmptyState, ErrorState, Icon, IconButton, Row, Screen, SearchBar, Segmented, SkeletonList, SwitchView, T, toast } from "@/ui";
 
 type Tab = "students" | "history";
 
@@ -106,83 +106,85 @@ export default function TeacherStudentsScreen() {
 
   return (
     <Screen scroll={false} padded={false} header={header}>
-      {tab === "students" ? (
-        <FlatList
-          ref={listRef}
-          data={students}
-          keyExtractor={(item) => String(item._id)}
-          renderItem={({ item }) => (
-            <StudentCard
-              student={item}
-              onEdit={() => setEditing(item)}
-              onUnassign={() =>
-                setConfirmUnassign({ _id: item._id, fullName: item.fullName ?? "", studentId: item.studentId ?? "", phone: item.phone, course: courseTitle(item.course) || undefined })
-              }
-            />
-          )}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          style={{ opacity: loading && !firstLoad ? 0.55 : 1 }}
-          contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 12, paddingBottom: 24 + insets.bottom }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[c.primary]} tintColor={c.primary} progressBackgroundColor={c.surface} />}
-          ListHeaderComponent={
-            <View style={{ gap: 8 }}>
-              <SearchBar
-                value={search}
-                onChangeText={(text) => {
-                  setSearch(text);
-                  setPage(1);
-                }}
-                placeholder="Search by name, ID, email, or phone..."
+      <SwitchView index={tab === "students" ? 0 : 1} style={{ flex: 1, gap: 0 }}>
+        {tab === "students" ? (
+          <FlatList
+            ref={listRef}
+            data={students}
+            keyExtractor={(item) => String(item._id)}
+            renderItem={({ item }) => (
+              <StudentCard
+                student={item}
+                onEdit={() => setEditing(item)}
+                onUnassign={() =>
+                  setConfirmUnassign({ _id: item._id, fullName: item.fullName ?? "", studentId: item.studentId ?? "", phone: item.phone, course: courseTitle(item.course) || undefined })
+                }
               />
-              {!firstLoad && !failed ? (
-                <Row justify="space-between">
-                  <T variant="small" color="muted" weight="500" style={{ flex: 1 }}>
-                    {search ? `${total} result${plural} found` : `Showing ${students.length} of ${total} student${plural}`}
-                  </T>
-                  <IconButton icon="refresh-cw" size={40} accessibilityLabel="Refresh" disabled={loading || refreshing} onPress={() => void refresh()} />
-                </Row>
-              ) : null}
-              {actionError ? <Banner tone="danger" message={actionError} onClose={() => setActionError("")} /> : null}
-            </View>
-          }
-          ListEmptyComponent={
-            firstLoad ? (
-              <SkeletonList count={4} lines={4} />
-            ) : failed ? (
-              <ErrorState message={error || data?.message || "Failed to load students."} onRetry={retry} />
-            ) : (
-              <Card>
-                <EmptyState
-                  icon="users"
-                  title={search ? "No students match your search" : "No students yet"}
-                  message={search ? "Try a different keyword." : "Tap 'Add Student' to register your first student."}
-                  actionLabel={search ? undefined : "Add First Student"}
-                  onAction={search ? undefined : () => setShowAssign(true)}
+            )}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            style={{ opacity: loading && !firstLoad ? 0.55 : 1 }}
+            contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 12, paddingBottom: 24 + insets.bottom }}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[c.primary]} tintColor={c.primary} progressBackgroundColor={c.surface} />}
+            ListHeaderComponent={
+              <View style={{ gap: 8 }}>
+                <SearchBar
+                  value={search}
+                  onChangeText={(text) => {
+                    setSearch(text);
+                    setPage(1);
+                  }}
+                  placeholder="Search by name, ID, email, or phone..."
                 />
-              </Card>
-            )
-          }
-          ListFooterComponent={
-            students.length > 0 ? (
-              <PaginationBar
-                page={data?.pagination?.page ?? page}
-                totalPages={totalPages}
-                total={total}
-                limit={data?.pagination?.limit ?? limit}
-                loading={loading}
-                onPageChange={goToPage}
-                onLimitChange={(next) => {
-                  setLimit(next);
-                  goToPage(1);
-                }}
-              />
-            ) : undefined
-          }
-        />
-      ) : (
-        <HistoryTab />
-      )}
+                {!firstLoad && !failed ? (
+                  <Row justify="space-between">
+                    <T variant="small" color="muted" weight="500" style={{ flex: 1 }}>
+                      {search ? `${total} result${plural} found` : `Showing ${students.length} of ${total} student${plural}`}
+                    </T>
+                    <IconButton icon="refresh-cw" size={40} accessibilityLabel="Refresh" disabled={loading || refreshing} onPress={() => void refresh()} />
+                  </Row>
+                ) : null}
+                {actionError ? <Banner tone="danger" message={actionError} onClose={() => setActionError("")} /> : null}
+              </View>
+            }
+            ListEmptyComponent={
+              firstLoad ? (
+                <SkeletonList count={4} lines={4} />
+              ) : failed ? (
+                <ErrorState message={error || data?.message || "Failed to load students."} onRetry={retry} />
+              ) : (
+                <Card>
+                  <EmptyState
+                    icon="users"
+                    title={search ? "No students match your search" : "No students yet"}
+                    message={search ? "Try a different keyword." : "Tap 'Add Student' to register your first student."}
+                    actionLabel={search ? undefined : "Add First Student"}
+                    onAction={search ? undefined : () => setShowAssign(true)}
+                  />
+                </Card>
+              )
+            }
+            ListFooterComponent={
+              students.length > 0 ? (
+                <PaginationBar
+                  page={data?.pagination?.page ?? page}
+                  totalPages={totalPages}
+                  total={total}
+                  limit={data?.pagination?.limit ?? limit}
+                  loading={loading}
+                  onPageChange={goToPage}
+                  onLimitChange={(next) => {
+                    setLimit(next);
+                    goToPage(1);
+                  }}
+                />
+              ) : undefined
+            }
+          />
+        ) : (
+          <HistoryTab />
+        )}
+      </SwitchView>
 
       <AssignStudentSheet visible={showAssign} onClose={() => setShowAssign(false)} onAssigned={() => void reload()} />
 

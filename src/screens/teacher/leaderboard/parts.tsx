@@ -85,6 +85,7 @@ const TABS: { key: Timeframe; label: string; bangla: string; icon: MIconName; to
   { key: "7days", label: "Last 7 Days", bangla: "গত ৭ দিন", icon: "fire", tone: "warning" },
   { key: "previousMonth", label: "Previous Month", bangla: "পূর্ববর্তী মাস", icon: "trophy", tone: "primary" },
 ];
+export const TIMEFRAME_ORDER = TABS.map((tab) => tab.key);
 
 export function TimeframeTabs({ value, onChange }: { value: Timeframe; onChange: (next: Timeframe) => void }) {
   const { c } = useTheme();

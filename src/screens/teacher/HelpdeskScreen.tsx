@@ -31,33 +31,7 @@ import {
 import { CategoryTile, NewReplyBadge, StaffAvatar, StatusChip, Stepper, TicketRow } from "@/screens/teacher/helpdesk/parts";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius, toneColors } from "@/theme/palette";
-import {
-  Banner,
-  Button,
-  Card,
-  Chip,
-  Divider,
-  EmptyState,
-  ErrorState,
-  GradientCard,
-  Icon,
-  IconChip,
-  MIcon,
-  Pagination,
-  Row,
-  Screen,
-  SearchBar,
-  SectionHeader,
-  Select,
-  Skeleton,
-  StatTile,
-  T,
-  TileGrid,
-  toast,
-  type IconName,
-  type MIconName,
-  type ScrollViewRef,
-} from "@/ui";
+import { Banner, Button, Card, Chip, Divider, EmptyState, ErrorState, GradientCard, Icon, IconChip, MIcon, Pagination, PressScale, Row, Screen, SearchBar, SectionHeader, Select, Skeleton, StatTile, SwitchView, T, TileGrid, toast, type IconName, type MIconName, type ScrollViewRef } from "@/ui";
 
 const CATEGORY_FILTER_OPTIONS = [{ value: "all", label: "All topics" }, ...CATEGORIES.map((cat) => ({ value: cat.label, label: cat.short }))];
 
@@ -312,14 +286,14 @@ export default function TeacherHelpdeskScreen() {
             block
             onPress={() => (hasActiveTicket && activeTicket ? openDetail(activeTicket) : openCreate())}
           />
-          <Pressable
+          <PressScale
             onPress={() => scrollRef.current?.scrollTo({ y: Math.max(0, faqY.current - 8), animated: true })}
             accessibilityRole="button"
-            style={({ pressed }) => ({ height: 44, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", opacity: pressed ? 0.8 : 1 })}
+            style={{ height: 44, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)" }}
           >
             <Icon name="help-circle" size={16} color={c.gold} />
             <Text style={{ color: "#ffffff", fontSize: 14, fontWeight: "700" }}>Browse FAQs</Text>
-          </Pressable>
+          </PressScale>
         </View>
 
         <View style={{ gap: 6 }}>
@@ -442,60 +416,62 @@ export default function TeacherHelpdeskScreen() {
           ))}
         </ScrollView>
 
-        <Card padding={0} style={{ overflow: "hidden" }}>
-          {loading ? (
-            <View accessibilityLabel="Loading tickets">
-              {Array.from({ length: 5 }, (_, i) => (
-                <View key={i}>
-                  {i > 0 ? <Divider /> : null}
-                  <Row gap={12} align="flex-start" style={{ padding: 14 }}>
-                    <Skeleton width={40} height={40} rounded={12} />
-                    <View style={{ flex: 1, gap: 8 }}>
-                      <Skeleton width={90} height={11} />
-                      <Skeleton width="66%" height={13} />
-                      <Skeleton width="50%" height={11} />
-                    </View>
-                  </Row>
-                </View>
-              ))}
-            </View>
-          ) : list.error ? (
-            <ErrorState title="Couldn't load tickets" message={list.error} onRetry={list.retry} />
-          ) : tickets.length === 0 ? (
-            <View style={{ paddingBottom: 24 }}>
-              <EmptyState
-                icon={filtersActive ? "search" : "inbox"}
-                title={filtersActive ? "No matching tickets" : "No tickets yet"}
-                message={filtersActive ? "Try a different search term or clear your filters." : "Whenever you need help, raise a ticket — it will appear here with the full conversation."}
-                style={{ paddingBottom: 14 }}
-              />
-              <Row gap={8} justify="center" wrap>
-                {filtersActive ? <Button title="Clear filters" icon="x" variant="outline" size="sm" onPress={resetFilters} /> : null}
-                {!hasActiveTicket ? <Button title="Raise a ticket" icon="plus" size="sm" onPress={() => openCreate()} /> : null}
-              </Row>
-            </View>
-          ) : (
-            tickets.map((ticket, index) => (
-              <View key={ticket._id}>
-                {index > 0 ? <Divider /> : null}
-                <TicketRow ticket={ticket} onPress={() => openDetail(ticket)} />
+        <SwitchView index={STATUS_TABS.findIndex((t) => t.key === statusTab) * 1000 + page}>
+          <Card padding={0} style={{ overflow: "hidden" }}>
+            {loading ? (
+              <View accessibilityLabel="Loading tickets">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <View key={i}>
+                    {i > 0 ? <Divider /> : null}
+                    <Row gap={12} align="flex-start" style={{ padding: 14 }}>
+                      <Skeleton width={40} height={40} rounded={12} />
+                      <View style={{ flex: 1, gap: 8 }}>
+                        <Skeleton width={90} height={11} />
+                        <Skeleton width="66%" height={13} />
+                        <Skeleton width="50%" height={11} />
+                      </View>
+                    </Row>
+                  </View>
+                ))}
               </View>
-            ))
-          )}
+            ) : list.error ? (
+              <ErrorState title="Couldn't load tickets" message={list.error} onRetry={list.retry} />
+            ) : tickets.length === 0 ? (
+              <View style={{ paddingBottom: 24 }}>
+                <EmptyState
+                  icon={filtersActive ? "search" : "inbox"}
+                  title={filtersActive ? "No matching tickets" : "No tickets yet"}
+                  message={filtersActive ? "Try a different search term or clear your filters." : "Whenever you need help, raise a ticket — it will appear here with the full conversation."}
+                  style={{ paddingBottom: 14 }}
+                />
+                <Row gap={8} justify="center" wrap>
+                  {filtersActive ? <Button title="Clear filters" icon="x" variant="outline" size="sm" onPress={resetFilters} /> : null}
+                  {!hasActiveTicket ? <Button title="Raise a ticket" icon="plus" size="sm" onPress={() => openCreate()} /> : null}
+                </Row>
+              </View>
+            ) : (
+              tickets.map((ticket, index) => (
+                <View key={ticket._id}>
+                  {index > 0 ? <Divider /> : null}
+                  <TicketRow ticket={ticket} onPress={() => openDetail(ticket)} />
+                </View>
+              ))
+            )}
 
-          {!loading && !list.error && totalPages > 1 ? (
-            <View style={{ padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: c.border }}>
-              <T variant="small" color="muted" center>
-                Showing{" "}
-                <T variant="smallStrong">
-                  {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalTickets)}
-                </T>{" "}
-                of {totalTickets}
-              </T>
-              <Pagination page={page} totalPages={totalPages} onChange={setPage} />
-            </View>
-          ) : null}
-        </Card>
+            {!loading && !list.error && totalPages > 1 ? (
+              <View style={{ padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: c.border }}>
+                <T variant="small" color="muted" center>
+                  Showing{" "}
+                  <T variant="smallStrong">
+                    {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalTickets)}
+                  </T>{" "}
+                  of {totalTickets}
+                </T>
+                <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+              </View>
+            ) : null}
+          </Card>
+        </SwitchView>
       </View>
 
       {/* ───────────── START A REQUEST ───────────── */}
@@ -632,10 +608,10 @@ function HeroPill({ children }: { children: React.ReactNode }) {
 function EscalationLink({ mIcon, title, text, onPress }: { mIcon: MIconName; title: string; text: string; onPress: () => void }) {
   const { c } = useTheme();
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: radius.lg, backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", opacity: pressed ? 0.8 : 1 })}
+      style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: radius.lg, backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" }}
     >
       <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(223,183,108,0.15)" }}>
         <MIcon name={mIcon} size={17} color={c.gold} />
@@ -649,6 +625,6 @@ function EscalationLink({ mIcon, title, text, onPress }: { mIcon: MIconName; tit
         </T>
       </View>
       <Icon name="arrow-right" size={16} color={c.onDarkMuted} />
-    </Pressable>
+    </PressScale>
   );
 }

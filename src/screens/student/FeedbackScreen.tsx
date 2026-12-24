@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { ApiError, api, errorMessage } from "@/api/client";
 import { successFeedback, tapFeedback, warningFeedback } from "@/lib/device";
@@ -20,29 +20,7 @@ import { HistoryCard } from "@/screens/student/feedback/HistoryCard";
 import { ScoreButtons } from "@/screens/student/feedback/ScoreButtons";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import {
-  Avatar,
-  Badge,
-  Banner,
-  Button,
-  Card,
-  Divider,
-  EmptyState,
-  ErrorState,
-  GradientCard,
-  Icon,
-  IconChip,
-  Input,
-  ProgressBar,
-  Row,
-  Screen,
-  SectionHeader,
-  Skeleton,
-  SkeletonList,
-  T,
-  type IconName,
-  type ScrollViewRef,
-} from "@/ui";
+import { Avatar, Badge, Banner, Button, Card, Divider, EmptyState, ErrorState, GradientCard, Icon, IconChip, Input, PressScale, ProgressBar, Row, Screen, SectionHeader, Skeleton, SkeletonList, T, type IconName, type ScrollViewRef } from "@/ui";
 
 /** GET /api/student-portal/feedback */
 interface FeedbackReply {
@@ -122,13 +100,13 @@ function RecommendButton({ label, icon, selected, tone, invalid, disabled, onPre
   const { c } = useTheme();
   const fg = selected ? (tone === "success" ? c.successText : c.dangerText) : c.textMuted;
   return (
-    <Pressable
+    <PressScale
       disabled={disabled}
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ selected, disabled }}
-      style={({ pressed }) => ({
+      style={{
         flex: 1,
         height: 48,
         flexDirection: "row",
@@ -139,14 +117,13 @@ function RecommendButton({ label, icon, selected, tone, invalid, disabled, onPre
         borderWidth: 1,
         borderColor: selected ? (tone === "success" ? c.success : c.danger) : invalid ? c.danger : c.borderStrong,
         backgroundColor: selected ? (tone === "success" ? c.successSoft : c.dangerSoft) : c.surface,
-        opacity: pressed ? 0.8 : 1,
-      })}
+      }}
     >
       <Icon name={icon} size={16} color={fg} />
       <T variant="bodyStrong" color={fg}>
         {label}
       </T>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -300,7 +277,7 @@ export default function StudentFeedbackScreen() {
                   const done = submittedCourseIds.includes(course._id);
                   const selected = course._id === courseId;
                   return (
-                    <Pressable
+                    <PressScale
                       key={course._id}
                       disabled={done}
                       onPress={() => {
@@ -312,7 +289,7 @@ export default function StudentFeedbackScreen() {
                       accessibilityRole="radio"
                       accessibilityLabel={`${course.title}, ${done ? "submitted" : "to review"}`}
                       accessibilityState={{ selected, disabled: done }}
-                      style={({ pressed }) => ({
+                      style={{
                         flexDirection: "row",
                         alignItems: "center",
                         gap: 10,
@@ -321,15 +298,15 @@ export default function StudentFeedbackScreen() {
                         borderWidth: selected ? 2 : 1,
                         borderColor: selected ? c.primary : c.border,
                         backgroundColor: selected ? c.primarySoft : c.surface,
-                        opacity: done ? 0.7 : pressed ? 0.85 : 1,
-                      })}
+                        opacity: done ? 0.7 : 1,
+                      }}
                     >
                       <Icon name="book-open" size={16} color={c.primaryText} />
                       <T variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>
                         {course.title}
                       </T>
                       <Badge label={done ? "Submitted" : "To review"} tone={done ? "success" : "warning"} />
-                    </Pressable>
+                    </PressScale>
                   );
                 })}
               </View>

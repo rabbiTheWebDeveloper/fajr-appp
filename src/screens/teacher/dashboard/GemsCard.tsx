@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { formatNumber } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeContext";
 import { darkPalette, gradients, type GradientName } from "@/theme/palette";
-import { Button, Card, ErrorState, GradientCard, MIcon, Sheet, Skeleton, T } from "@/ui";
+import { Button, Card, ErrorState, GradientCard, MIcon, PressScale, Sheet, Skeleton, T } from "@/ui";
 
 /** GET /api/teacher-portal/gems: the teacher's gems, monthly gain, streak and tier */
 export interface GemsReply {
@@ -138,17 +138,17 @@ export function GemsCard({ gems, loading, error, onRetry, onLeaderboard }: GemsC
           </View>
           <Text style={{ color: ON_CARD.onDarkMuted, fontSize: 10.5, fontWeight: "600" }}>Day Streak</Text>
         </View>
-        <Pressable
+        <PressScale
           onPress={onLeaderboard}
           accessibilityRole="button"
           accessibilityLabel="Leaderboard"
-          style={({ pressed }) => ({ flex: 1.15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "stretch", minHeight: 44, borderRadius: 12, backgroundColor: ON_CARD.primary, opacity: pressed ? 0.85 : 1 })}
+          style={{ flex: 1.15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "stretch", minHeight: 44, borderRadius: 12, backgroundColor: ON_CARD.primary }}
         >
           <MIcon name="trophy" size={15} color="#ffffff" />
           <Text numberOfLines={1} style={{ color: "#ffffff", fontSize: 12, fontWeight: "800" }}>
             Leaderboard
           </Text>
-        </Pressable>
+        </PressScale>
       </View>
 
       {/* Progress to next tier (absent on the last tier) */}
@@ -169,22 +169,22 @@ export function GemsCard({ gems, loading, error, onRetry, onLeaderboard }: GemsC
       ) : null}
 
       <View style={{ flexDirection: "row", gap: 10 }}>
-        <Pressable onPress={() => setEarnOpen(true)} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, paddingHorizontal: 8, borderRadius: 12, backgroundColor: ON_CARD.primary, opacity: pressed ? 0.85 : 1 })}>
+        <PressScale onPress={() => setEarnOpen(true)} accessibilityRole="button" style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, paddingHorizontal: 8, borderRadius: 12, backgroundColor: ON_CARD.primary }}>
           <MIcon name="star-four-points" size={14} color="#ffffff" />
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: "#ffffff", fontSize: 12, fontWeight: "800", flexShrink: 1 }}>
             How you earn gem
           </Text>
-        </Pressable>
-        <Pressable
+        </PressScale>
+        <PressScale
           onPress={() => setUseOpen(true)}
           accessibilityRole="button"
-          style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, paddingHorizontal: 8, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", opacity: pressed ? 0.85 : 1 })}
+          style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, paddingHorizontal: 8, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)" }}
         >
           <MIcon name="fire" size={15} color={ON_CARD.warning} />
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: "#ffffff", fontSize: 12, fontWeight: "800", flexShrink: 1 }}>
             How you use gems
           </Text>
-        </Pressable>
+        </PressScale>
       </View>
 
       {/* Quick rules */}

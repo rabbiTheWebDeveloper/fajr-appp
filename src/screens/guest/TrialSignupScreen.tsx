@@ -15,7 +15,7 @@ import { POLICY_URLS, TRIAL_WHATSAPP, WEBSITE_BOOKING_URL, openCourses, signUp, 
 import { localPreview } from "@/screens/trial/shared";
 import { LEAD_MINUTES, MAX_DAYS_AHEAD } from "@/screens/trial/TrialSheets";
 import { useTheme } from "@/theme/ThemeContext";
-import { Banner, Button, Card, Checkbox, DateField, ErrorState, Field, IconChip, Input, LoadingView, Row, Screen, Segmented, Select, T, TimeField, toast } from "@/ui";
+import { Banner, Button, Card, Checkbox, DateField, ErrorState, FadeIn, Field, IconChip, Input, LoadingView, Row, Screen, Segmented, Select, T, TimeField, toast } from "@/ui";
 
 const MIN_PASSWORD = 6;
 const AGE_MIN = 3;
@@ -219,7 +219,13 @@ function SignupForm({ initialMode, initialCourse }: { initialMode: SignupMode; i
     void openWhatsApp(TRIAL_WHATSAPP, lines.filter(Boolean).join("\n"));
   };
 
-  if (result) return <AccountReady result={result} booked={booking} />;
+  if (result) {
+    return (
+      <FadeIn style={{ flex: 1 }}>
+        <AccountReady result={result} booked={booking} />
+      </FadeIn>
+    );
+  }
 
   return (
     <Screen>

@@ -9,7 +9,7 @@ import MasalaList from "@/screens/guest/MasalaList";
 import DailyDuaCard from "@/screens/student/tools/DailyDuaCard";
 import PrayerTimesCard from "@/screens/student/tools/PrayerTimesCard";
 import QuranPracticePlayer from "@/screens/student/tools/QuranPracticePlayer";
-import { Screen, Segmented } from "@/ui";
+import { Screen, Segmented, SwitchView } from "@/ui";
 
 /** The student portal's Islamic tools, one to a tab, open to everyone */
 
@@ -61,7 +61,7 @@ export function GuestDuasScreen() {
           { value: "masala", label: tr("মাসলা", "Masala"), icon: "help-circle" },
         ]}
       />
-      {tab === "duas" ? <DailyDuaCard dayIndex={today} /> : <MasalaList />}
+      <SwitchView index={tab === "duas" ? 0 : 1}>{tab === "duas" ? <DailyDuaCard dayIndex={today} /> : <MasalaList />}</SwitchView>
     </Screen>
   );
 }

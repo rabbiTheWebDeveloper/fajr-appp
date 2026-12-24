@@ -6,7 +6,7 @@ import { shareHtmlAsPdf } from "@/lib/files";
 import { idCardPhotoForExport, idCardPhotoUrl } from "@/lib/id-card-photo";
 import { darkPalette } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeContext";
-import { Button, GradientCard, Icon, Row, Segmented, Sheet, T, toast } from "@/ui";
+import { Button, GradientCard, Icon, Row, Segmented, Sheet, SwitchView, T, toast } from "@/ui";
 
 import {
   ACCENT_GOLD,
@@ -120,7 +120,9 @@ export function IdCardTab({ profile }: { profile: TeacherProfileData | null }) {
         <Segmented value={side} onChange={setSide} options={SIDE_OPTIONS} />
 
         <Pressable onPress={flip} accessibilityRole="button" accessibilityLabel={`ID card, ${side} side. Tap to flip`} style={{ alignSelf: "center" }}>
-          <IdCardView profile={profile} side={side} width={cardWidth} />
+          <SwitchView index={side === "front" ? 0 : 1}>
+            <IdCardView profile={profile} side={side} width={cardWidth} />
+          </SwitchView>
         </Pressable>
         <T variant="caption" color="onDarkMuted" center>
           Tap the card to flip side

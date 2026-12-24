@@ -4,6 +4,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/theme/ThemeContext";
+import { EASE, isReduceMotion } from "@/ui/motion";
 
 type ToastKind = "success" | "error" | "info";
 
@@ -47,10 +48,10 @@ export function ToastHost() {
       if (timer.current) clearTimeout(timer.current);
       setItem(next);
       opacity.setValue(0);
-      Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: true }).start();
+      Animated.timing(opacity, { toValue: 1, duration: 220, easing: EASE.out, useNativeDriver: true }).start();
       timer.current = setTimeout(
         () => {
-          Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(({ finished }) => {
+          Animated.timing(opacity, { toValue: 0, duration: 150, easing: EASE.in, useNativeDriver: true }).start(({ finished }) => {
             if (finished) setItem((current) => (current?.id === next.id ? null : current));
           });
         },
@@ -75,7 +76,7 @@ export function ToastHost() {
 
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: insets.top + 10, alignItems: "center", zIndex: 9999, elevation: 30 }}>
-      <Animated.View style={{ opacity, transform: [{ translateY: opacity.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }], maxWidth: 520, marginHorizontal: 16 }}>
+      <Animated.View style={{ opacity, transform: [{ translateY: opacity.interpolate({ inputRange: [0, 1], outputRange: [isReduceMotion() ? 0 : -16, 0] }) }], maxWidth: 520, marginHorizontal: 16 }}>
         <Pressable
           onPress={() => setItem(null)}
           accessibilityRole="alert"

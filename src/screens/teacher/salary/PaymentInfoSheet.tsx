@@ -20,7 +20,7 @@ import {
   type SavedPaymentInfo,
 } from "@/screens/teacher/salary/payment-info";
 import { CompletionBar } from "@/screens/teacher/salary/parts";
-import { Badge, Banner, Button, Input, Select, Sheet, T } from "@/ui";
+import { Badge, Banner, Button, Input, Select, Sheet, T, useSheetPresence } from "@/ui";
 
 interface PaymentInfoSheetProps {
   visible: boolean;
@@ -38,12 +38,12 @@ const REQUIRED = "Please fill out this field.";
 
 /** The payout account form: bank or mobile wallet details the salary is sent to */
 export default function PaymentInfoSheet(props: PaymentInfoSheetProps) {
-  // Mounted only while open, so each opening starts from the saved details
-  if (!props.visible) return null;
+  // Mounted only while open (or still sliding off), so each opening starts from the saved details
+  if (!useSheetPresence(props.visible)) return null;
   return <PaymentInfoForm {...props} />;
 }
 
-function PaymentInfoForm({ onClose, initial, updateCount, onSaved }: PaymentInfoSheetProps) {
+function PaymentInfoForm({ visible, onClose, initial, updateCount, onSaved }: PaymentInfoSheetProps) {
   const [form, setForm] = useState<PaymentForm>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
@@ -101,7 +101,7 @@ function PaymentInfoForm({ onClose, initial, updateCount, onSaved }: PaymentInfo
 
   return (
     <Sheet
-      visible
+      visible={visible}
       full
       onClose={saving ? () => {} : onClose}
       title="Payment Information"

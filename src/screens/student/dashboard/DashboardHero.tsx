@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { tapFeedback } from "@/lib/device";
 import { greetingFor } from "@/lib/student-dashboard-shared";
@@ -8,7 +8,7 @@ import { classWord, deviceDateText } from "@/screens/student/dashboard/utils";
 import type { StudentProfile } from "@/screens/student/StudentContext";
 import { useTheme } from "@/theme/ThemeContext";
 import { gradients } from "@/theme/palette";
-import { Avatar, GradientCard, Icon, MIcon, Row, T } from "@/ui";
+import { Avatar, GradientCard, Icon, MIcon, PressScale, Row, T } from "@/ui";
 
 interface DashboardHeroProps {
   student: StudentProfile | null;
@@ -80,20 +80,20 @@ export default function DashboardHero({ student, loading, now, streak, onOpenOve
                 </Row>
               ) : null}
               {showOverview ? (
-                <Pressable
+                <PressScale
                   accessibilityRole="button"
                   accessibilityLabel="Open your full overview: student ID, info and classes"
                   onPress={() => {
                     tapFeedback();
                     onOpenOverview?.();
                   }}
-                  style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, backgroundColor: pressed ? `${c.gold}55` : `${c.gold}33`, borderWidth: 1, borderColor: `${c.gold}73` })}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, backgroundColor: `${c.gold}33`, borderWidth: 1, borderColor: `${c.gold}73` }}
                 >
                   <Icon name="grid" size={13} color="#F6E05E" />
                   <T variant="smallStrong" color="#F6E05E" weight="800">
                     Full Overview
                   </T>
-                </Pressable>
+                </PressScale>
               ) : null}
             </Row>
           ) : null}

@@ -11,12 +11,15 @@ import TeacherNavigator from "@/navigation/TeacherNavigator";
 import TrialNavigator from "@/navigation/TrialNavigator";
 import ChangeDefaultPasswordScreen from "@/screens/auth/ChangeDefaultPasswordScreen";
 import { useTheme } from "@/theme/ThemeContext";
+import { FadeIn } from "@/ui";
+
+const NAVY = "#0B1A45";
 
 function Splash() {
   const insets = useSafeAreaInsets();
   const version = Constants.expoConfig?.version ?? "2.0.0";
   return (
-    <View style={{ flex: 1, backgroundColor: "#0B1A45", alignItems: "center", justifyContent: "space-between", paddingTop: insets.top + 48, paddingBottom: Math.max(insets.bottom, 24), paddingHorizontal: 28 }}>
+    <View style={{ flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "space-between", paddingTop: insets.top + 48, paddingBottom: Math.max(insets.bottom, 24), paddingHorizontal: 28 }}>
       <View />
       <View style={{ alignItems: "center", gap: 18 }}>
         <Image source={require("../../assets/logo.png")} resizeMode="contain" style={{ width: 156, height: 156, borderRadius: 28 }} />
@@ -34,6 +37,15 @@ function Splash() {
   );
 }
 
+/** A whole part of the app (before sign-in, a portal) fading in over the splash's navy, instead of a hard cut */
+function Part({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: NAVY }}>
+      <FadeIn style={{ flex: 1 }}>{children}</FadeIn>
+    </View>
+  );
+}
+
 /** Decides what the app shows: the splash while the saved session is read, the pages open to everyone, or the right portal */
 export default function RootNavigator() {
   const { status, user, mustChangePassword } = useAuth();
@@ -47,20 +59,28 @@ export default function RootNavigator() {
   if (status === "loading") return <Splash />;
   if (status === "signedOut" || !user) {
     return (
-      <NavigationContainer key="guest" theme={navTheme}>
-        <GuestNavigator />
-      </NavigationContainer>
+      <Part key="guest">
+        <NavigationContainer theme={navTheme}>
+          <GuestNavigator />
+        </NavigationContainer>
+      </Part>
     );
   }
 
   // Signed in with the default password: a new password comes before the portal
-  if (mustChangePassword) return <ChangeDefaultPasswordScreen />;
+  if (mustChangePassword) {
+    return (
+      <Part key="new-password">
+        <ChangeDefaultPasswordScreen />
+      </Part>
+    );
+  }
 
   // A new container per account, so one person's screens never linger for the next (also when a trial student
   // pays admission and the same person carries on as a student)
   return (
-    <NavigationContainer key={`${user.role}:${user._id}`} theme={navTheme}>
-      {user.role === "teacher" ? <TeacherNavigator /> : user.role === "trial" ? <TrialNavigator /> : <StudentNavigator />}
-    </NavigationContainer>
+    <Part key={`${user.role}:${user._id}`}>
+      <NavigationContainer theme={navTheme}>{user.role === "teacher" ? <TeacherNavigator /> : user.role === "trial" ? <TrialNavigator /> : <StudentNavigator />}</NavigationContainer>
+    </Part>
   );
 }

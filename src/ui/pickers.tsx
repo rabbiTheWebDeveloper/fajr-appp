@@ -7,9 +7,13 @@ import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
 import { Button, IconButton, Row, T, type IconName } from "@/ui/core";
 import { Field } from "@/ui/forms";
+import { SwitchView } from "@/ui/motion";
 import { Sheet } from "@/ui/Sheet";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** The place of a "YYYY-MM" month in time, for content that slides forward to a later month and back to an earlier one */
+export const monthOrder = (monthKey: string) => Number(monthKey.slice(0, 4)) * 12 + Number(monthKey.slice(5, 7));
 
 /* ───────────────────────── Month stepper ───────────────────────── */
 
@@ -47,7 +51,9 @@ export function MonthPicker({ value, onChange, max, min, style }: MonthPickerPro
           style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: "100%" }}
         >
           <Feather name="calendar" size={15} color={c.primary} />
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: "700" }}>{formatMonthKey(value)}</Text>
+          <SwitchView index={monthOrder(value)}>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: "700" }}>{formatMonthKey(value)}</Text>
+          </SwitchView>
         </Pressable>
         <IconButton icon="chevron-right" accessibilityLabel="Next month" disabled={!canNext} onPress={() => onChange(next)} />
       </View>
@@ -58,7 +64,7 @@ export function MonthPicker({ value, onChange, max, min, style }: MonthPickerPro
           <T variant="h2">{year}</T>
           <IconButton icon="chevron-right" accessibilityLabel="Next year" onPress={() => setYear((y) => y + 1)} disabled={!!max && `${year + 1}-01` > max} />
         </Row>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <SwitchView index={year} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {MONTH_SHORT.map((name, index) => {
             const key = `${year}-${pad2(index + 1)}`;
             const disabled = (!!max && key > max) || (!!min && key < min);
@@ -77,7 +83,7 @@ export function MonthPicker({ value, onChange, max, min, style }: MonthPickerPro
               </Pressable>
             );
           })}
-        </View>
+        </SwitchView>
         <Button
           title="This month"
           variant="secondary"
@@ -149,7 +155,7 @@ export function Calendar({ value, onSelect, min, max, marks, month, onMonthChang
           </View>
         ))}
       </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+      <SwitchView index={monthOrder(shown)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 0 }}>
         {cells.map((key, index) => {
           if (!key) return <View key={`blank-${index}`} style={{ width: `${100 / 7}%`, height: 44 }} />;
           const disabled = (!!min && key < min) || (!!max && key > max);
@@ -165,7 +171,7 @@ export function Calendar({ value, onSelect, min, max, marks, month, onMonthChang
             </Pressable>
           );
         })}
-      </View>
+      </SwitchView>
     </View>
   );
 }

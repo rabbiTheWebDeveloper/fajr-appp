@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 
 import { formatTaka, salaryEarnedExplanation, type SalaryEarned } from "@/lib/teacher-salary-calculator";
+import type { TodaySession } from "@/lib/teacher-today";
 import { useNav } from "@/navigation/nav";
 import type { RouteName } from "@/navigation/routes";
 import { useTheme } from "@/theme/ThemeContext";
@@ -10,23 +11,33 @@ import { Button, Card, ErrorState, GradientCard, Icon, IconChip, Row, SectionHea
 
 /** The numbers GET /api/teacher-portal/dashboard?month=current|previous returns in `stats` */
 export interface DashboardStats {
-  totalClassCount?: number;
-  scheduleMonthlyTotal?: number;
+  /** Assigned right now, whichever month is asked for */
   totalStudents?: number;
+  /** With the teacher in the month, the ones who have left since included. This and the class counts are null when the server could not work them out. */
+  studentsInMonth?: number | null;
+  /** The month's routine classes: all, done and still left */
+  classesTotal?: number | null;
+  classesDone?: number | null;
+  classesRemaining?: number | null;
+  /** Of the classes done, the ones outside the routine (extra or substitute classes) */
+  classesExtra?: number | null;
   statusScheduled?: number;
   statusInProgress?: number;
-  statusCompleted?: number;
-  statusCancelled?: number;
-  studentPresent?: number;
-  studentAbsent?: number;
-  currentMonthPresent?: number;
-  currentMonthAbsent?: number;
-  todayTotalClassSchedule?: number;
-  todayInProgress?: number;
-  todayClassDone?: number;
   /** What the classes done in the month have earned so far; null when the server could not work it out */
   salaryEarned?: SalaryEarned | null;
+  /** Always today (Bangladesh time), whichever month is asked for */
+  today?: TodayStats;
 }
+
+export interface TodayStats {
+  total: number;
+  done: number;
+  sessions: TodaySession[];
+}
+
+export type MonthFilter = "current" | "previous";
+
+const UNKNOWN = "—";
 
 interface KpiCard {
   title: string;
@@ -88,16 +99,17 @@ function KpiTile({ card, onPress }: { card: KpiCard; onPress: () => void }) {
 
 interface KpiSectionProps {
   stats: DashboardStats | null;
+  /** The month `stats` is for */
+  month: MonthFilter;
+  /** Today's classes; null while they are not known */
+  today: TodayStats | null;
   loading: boolean;
   error: string;
   onRetry: () => void;
-  /** Today's classes done and expected, already reconciled with the weekly schedule */
-  todayDone: number;
-  todayTotal: number;
 }
 
 /** The eight number tiles of the dashboard. Each opens the page it summarises; "Calculation Logic" explains each number. */
-export function KpiSection({ stats, loading, error, onRetry, todayDone, todayTotal }: KpiSectionProps) {
+export function KpiSection({ stats, month, today, loading, error, onRetry }: KpiSectionProps) {
   const { c } = useTheme();
   const nav = useNav();
   const [infoOpen, setInfoOpen] = useState(false);
@@ -112,82 +124,97 @@ export function KpiSection({ stats, loading, error, onRetry, todayDone, todayTot
     );
   }
 
+  const todayTotal = today?.total ?? 0;
+  const todayDone = today?.done ?? 0;
   const progressPct = todayTotal > 0 ? Math.min(100, Math.round((todayDone / todayTotal) * 100)) : 0;
-  const monthlyTotal = stats.scheduleMonthlyTotal ?? 0;
-  const monthlyDone = stats.statusCompleted ?? 0;
   const salaryEarned = stats.salaryEarned ?? null;
+  const classesExtra = stats.classesExtra ?? 0;
+
+  // This month: the students assigned now (the My Students page). Last month: the students of that month.
+  const isPrevious = month === "previous";
+  const monthLabel = isPrevious ? "last month" : "this month";
+  const studentCount = isPrevious ? stats.studentsInMonth : stats.totalStudents;
+  const studentsLeft = isPrevious ? 0 : Math.max(0, (stats.studentsInMonth ?? 0) - (stats.totalStudents ?? 0));
 
   const cards: KpiCard[] = [
     {
       title: "Total Students",
-      value: stats.totalStudents ?? 0,
-      subtitle: "Assigned students",
+      value: studentCount ?? UNKNOWN,
+      subtitle: isPrevious ? "With you last month" : studentsLeft > 0 ? `Now, ${studentsLeft} left this month` : "Assigned students",
       icon: "users",
       gradient: "emerald",
       route: "TeacherStudents",
-      info: "Calculated from distinct students enrolled in your assigned courses or schedule rosters.",
+      info: isPrevious
+        ? "Every student who was with you last month, even if they have left since."
+        : `Students assigned to you right now, the same as your My Students page.${
+            studentsLeft > 0 ? ` ${studentsLeft} more ${studentsLeft === 1 ? "was" : "were"} with you earlier this month: their classes still count in the class and salary numbers.` : ""
+          }`,
     },
     {
       title: "Monthly Total Classes",
-      value: monthlyTotal,
-      subtitle: "This month total",
+      value: stats.classesTotal ?? UNKNOWN,
+      subtitle: `Routine ${monthLabel}`,
       icon: "book-open",
       gradient: "blue",
       route: "TeacherClasses",
-      info: "Theoretical total class sessions expected based on students' active schedules in the selected month.",
+      info: "Classes your students' weekly routines give in the selected month, counted only on the days each student was with you. Salary Earned uses the same number.",
     },
     {
       title: "Monthly Class Done",
-      value: monthlyDone,
-      subtitle: "Done this month",
+      value: stats.classesDone ?? UNKNOWN,
+      subtitle: `Done ${monthLabel}`,
       icon: "check-circle",
       gradient: "emerald",
       route: "TeacherClasses",
-      info: "Total class sessions successfully completed in the selected month.",
+      info: `Every class you held and completed in the selected month.${
+        classesExtra > 0 ? ` ${classesExtra} of them ${classesExtra === 1 ? "is" : "are"} outside the monthly routine (extra or substitute classes).` : ""
+      }`,
     },
     {
       title: "Monthly Remaining",
-      value: Math.max(0, monthlyTotal - monthlyDone),
-      subtitle: "Left this month",
+      value: stats.classesRemaining ?? UNKNOWN,
+      subtitle: isPrevious ? "Not done last month" : "Left this month",
       icon: "clock",
       gradient: "amber",
       route: "TeacherClasses",
-      info: "Expected remaining class sessions for the selected month (Expected Total - Completed).",
+      info: "Routine classes of the selected month not done yet, counted student by student: an extra class with one student does not reduce what is left with another.",
     },
     {
       title: "Scheduled",
-      value: stats.statusScheduled ?? 0,
+      value: stats.statusScheduled ?? UNKNOWN,
       subtitle: "Waiting to start",
       icon: "calendar",
       gradient: "sky",
       route: "TeacherClasses",
-      info: "Total count of upcoming class sessions with status set to 'scheduled'.",
+      info: "Class sessions created in the selected month that have not been started.",
     },
     {
       title: "In Progress",
-      value: stats.statusInProgress ?? 0,
+      value: stats.statusInProgress ?? UNKNOWN,
       subtitle: "Currently running",
       icon: "clock",
       gradient: "amber",
       route: "TeacherClasses",
       trendUp: true,
-      info: "Number of live class sessions that are currently running/active right now.",
+      info: "Class sessions of the selected month that were started and not ended yet, paused ones included.",
     },
     {
       title: "Today Progress",
-      value: `${todayDone}/${todayTotal}`,
+      value: today ? `${todayDone}/${todayTotal}` : UNKNOWN,
       subtitle: "Done today",
       icon: "zap",
       gradient: "violet",
       route: "TeacherSchedule",
-      progressPct,
-      info: `Formula: (${todayDone} completed / ${todayTotal} total scheduled today) × 100% = ${progressPct}%.`,
+      progressPct: today ? progressPct : undefined,
+      info: today
+        ? `Formula: (${todayDone} completed / ${todayTotal} classes today) × 100% = ${progressPct}%. A class counts as completed only after you end it.`
+        : "Today's classes could not be counted right now. A class counts as completed only after you end it.",
     },
   ];
 
   const salaryCard: KpiCard = {
     title: "Salary Earned",
-    value: salaryEarned ? formatTaka(salaryEarned.earned) : "—",
+    value: salaryEarned ? formatTaka(salaryEarned.earned) : UNKNOWN,
     subtitle: salaryEarned ? `From ${salaryEarned.countedClasses} of ${salaryEarned.totalClasses} classes done` : "From classes done",
     icon: "dollar-sign",
     gradient: "emerald",
@@ -206,7 +233,7 @@ export function KpiSection({ stats, loading, error, onRetry, todayDone, todayTot
     <View style={{ gap: 12 }}>
       <SectionHeader title="Overview" action={<Button title="Calculation Logic" icon="info" variant="ghost" size="sm" onPress={() => setInfoOpen(true)} />} />
 
-      <TileGrid>
+      <TileGrid reveal>
         {pairs.map((card) => (
           <KpiTile key={card.title} card={card} onPress={() => nav.go(card.route)} />
         ))}

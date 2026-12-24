@@ -12,7 +12,7 @@ import { buildTimelineForDay, formatTime, parseTimeToMinutes, schedulesForDay, t
 import TeachingSlotsHub, { type SlotsReply } from "@/screens/teacher/schedule/TeachingSlotsHub";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Card, Chip, ErrorState, GradientCard, Icon, Row, Screen, Skeleton, SkeletonList, SkeletonTiles, StatTile, T, TileGrid, toast, type ScrollViewRef } from "@/ui";
+import { Card, Chip, ErrorState, GradientCard, Icon, Row, Screen, Skeleton, SkeletonList, SkeletonTiles, SlidingThumb, StatTile, SwitchView, T, TileGrid, toast, type ScrollViewRef } from "@/ui";
 
 /** "today", the whole week, the teaching slots hub, or one weekday picked from the day row */
 type ScheduleTab = "today" | "weekly" | "interested-slots" | SlotDay;
@@ -75,6 +75,9 @@ export default function TeacherScheduleScreen() {
     () => todayItems.filter((s) => parseTimeToMinutes(s.startTime) > currentMinutes).sort((a, b) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime))[0],
     [todayItems, currentMinutes]
   );
+
+  // Their order on the page: the seven days ("today" is one of them), then the whole week, then the hub
+  const viewIndex = hubOpen ? SLOT_DAYS.length + 1 : activeTab === "weekly" ? SLOT_DAYS.length : SLOT_DAYS.indexOf(isSlotDay(activeTab) ? activeTab : todayKey);
 
   const activeDayKey: SlotDay = isSlotDay(activeTab) ? activeTab : todayKey;
   const activeTimelineSlots = useMemo(() => buildTimelineForDay(schedules, activeDayKey, todayKey, currentMinutes), [schedules, activeDayKey, todayKey, currentMinutes]);
@@ -203,24 +206,26 @@ export default function TeacherScheduleScreen() {
       {hubOpen ? null : <DayRow selected={isSlotDay(activeTab) ? activeTab : null} todayKey={todayKey} onSelect={setActiveTab} />}
 
       {/* ── Content ── */}
-      {hubOpen ? (
-        <TeachingSlotsHub slots={slots} initialDay={todayKey} onAdd={(day) => openSlotSheet(day)} onChanged={() => void schedule.reload()} />
-      ) : scheduleLoading ? (
-        <SkeletonList count={4} />
-      ) : scheduleFailed ? (
-        <Card padding={0}>
-          <ErrorState title="Could not load your schedule" message={schedule.error} onRetry={schedule.retry} />
-        </Card>
-      ) : activeTab === "weekly" ? (
-        <WeeklyRoutine schedules={schedules} todayKey={todayKey} onAddSlot={(day) => openSlotSheet(day)} />
-      ) : (
-        <DayTimeline
-          slots={activeTimelineSlots}
-          dayLabel={activeDayKey === todayKey ? `Today (${todayName})` : titleCase(activeDayKey)}
-          onAddSlot={(range) => openSlotSheet(undefined, range)}
-          onJoinLive={() => nav.go("TeacherClasses")}
-        />
-      )}
+      <SwitchView index={viewIndex}>
+        {hubOpen ? (
+          <TeachingSlotsHub slots={slots} initialDay={todayKey} onAdd={(day) => openSlotSheet(day)} onChanged={() => void schedule.reload()} />
+        ) : scheduleLoading ? (
+          <SkeletonList count={4} />
+        ) : scheduleFailed ? (
+          <Card padding={0}>
+            <ErrorState title="Could not load your schedule" message={schedule.error} onRetry={schedule.retry} />
+          </Card>
+        ) : activeTab === "weekly" ? (
+          <WeeklyRoutine schedules={schedules} todayKey={todayKey} onAddSlot={(day) => openSlotSheet(day)} />
+        ) : (
+          <DayTimeline
+            slots={activeTimelineSlots}
+            dayLabel={activeDayKey === todayKey ? `Today (${todayName})` : titleCase(activeDayKey)}
+            onAddSlot={(range) => openSlotSheet(undefined, range)}
+            onJoinLive={() => nav.go("TeacherClasses")}
+          />
+        )}
+      </SwitchView>
 
       <AddTeachingSlotSheet
         visible={slotSheet.open}
@@ -241,8 +246,10 @@ export default function TeacherScheduleScreen() {
 /** Mon … Sun pills; today carries a dot and the brand colour */
 function DayRow({ selected, todayKey, onSelect }: { selected: SlotDay | null; todayKey: SlotDay; onSelect: (day: SlotDay) => void }) {
   const { c, isDark } = useTheme();
+  const [trackWidth, setTrackWidth] = useState(0);
   return (
-    <View style={{ flexDirection: "row", gap: 4, padding: 4, borderRadius: radius.md, backgroundColor: c.surfaceAlt }}>
+    <View onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)} style={{ flexDirection: "row", gap: 4, padding: 4, borderRadius: radius.md, backgroundColor: c.surfaceAlt }}>
+      <SlidingThumb index={selected ? SLOT_DAYS.indexOf(selected) : -1} count={SLOT_DAYS.length} trackWidth={trackWidth} />
       {SLOT_DAYS.map((day) => {
         const isToday = day === todayKey;
         const isSelected = day === selected;
@@ -254,7 +261,7 @@ function DayRow({ selected, todayKey, onSelect }: { selected: SlotDay | null; to
             accessibilityRole="button"
             accessibilityLabel={isToday ? `${DAY_LABELS[day]}, today` : DAY_LABELS[day]}
             accessibilityState={{ selected: isSelected }}
-            style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", gap: 3, borderRadius: radius.sm + 2, backgroundColor: isSelected ? (isDark ? c.navy : c.surface) : "transparent" }}
+            style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", gap: 3, borderRadius: radius.sm + 2, backgroundColor: isSelected && trackWidth === 0 ? (isDark ? c.navy : c.surface) : "transparent" }}
           >
             <Text style={{ color: fg, fontSize: 12.5, fontWeight: isSelected || isToday ? "800" : "600" }}>{DAY_LABELS[day].slice(0, 3)}</Text>
             <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: isToday ? fg : "transparent" }} />

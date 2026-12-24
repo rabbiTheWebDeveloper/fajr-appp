@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { humanizeMins, type DashboardStats } from "@/lib/student-dashboard-shared";
@@ -7,7 +7,7 @@ import { useNav } from "@/navigation/nav";
 import { onGradient } from "@/screens/student/dashboard/parts";
 import { classWord } from "@/screens/student/dashboard/utils";
 import { gradients, radius, type GradientName } from "@/theme/palette";
-import { Icon, MIcon, T, type IconName, type MIconName } from "@/ui";
+import { Icon, MIcon, PressScale, Reveal, T, type IconName, type MIconName } from "@/ui";
 
 interface Tile {
   key: string;
@@ -70,7 +70,7 @@ function KpiTile({ tile, onPress }: { tile: Tile; onPress: () => void }) {
   const hasBar = typeof tile.progress === "number";
   const percent = hasBar ? Math.min(100, Math.max(0, tile.progress as number)) : 0;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${tile.label}: ${tile.value}. ${tile.sub}`} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.9 : 1 })}>
+    <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={`${tile.label}: ${tile.value}. ${tile.sub}`} style={{ flex: 1 }}>
       <LinearGradient colors={[colors[0], colors[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, minHeight: 132, borderRadius: radius.lg, padding: 14, justifyContent: "space-between", overflow: "hidden" }}>
         <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: onGradient.chip }}>
           {tile.mIcon ? <MIcon name={tile.mIcon} size={19} color={onGradient.text} /> : <Icon name={tile.icon ?? "circle"} size={17} color={onGradient.text} />}
@@ -106,7 +106,7 @@ function KpiTile({ tile, onPress }: { tile: Tile; onPress: () => void }) {
           ) : null}
         </View>
       </LinearGradient>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -118,8 +118,10 @@ export default function KpiTiles({ stats }: { stats: DashboardStats }) {
     <View accessibilityLabel="Your learning overview" style={{ gap: 12 }}>
       {[tiles.slice(0, 2), tiles.slice(2, 4)].map((row, index) => (
         <View key={index} style={{ flexDirection: "row", gap: 12 }}>
-          {row.map((tile) => (
-            <KpiTile key={tile.key} tile={tile} onPress={() => nav.go("StudentClasses")} />
+          {row.map((tile, column) => (
+            <Reveal key={tile.key} index={index * 2 + column} style={{ flex: 1 }}>
+              <KpiTile tile={tile} onPress={() => nav.go("StudentClasses")} />
+            </Reveal>
           ))}
         </View>
       ))}

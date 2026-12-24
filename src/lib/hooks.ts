@@ -127,6 +127,19 @@ export function useFetch<T = any>(path: string | null, params?: Params, options:
   return { data, loading, refreshing, error, refresh, reload, retry, setData };
 }
 
+/**
+ * What the data in hand was loaded for (a tab, a period). It lags behind the choice while the new data is on its
+ * way, so a page that keeps the old rows on show until then can tell which choice they belong to.
+ */
+export function useLoadedFor<K>(data: unknown, choice: K): K {
+  const [loaded, setLoaded] = useState({ data, choice });
+  if (data !== loaded.data) {
+    setLoaded({ data, choice });
+    return choice;
+  }
+  return data === null ? choice : loaded.choice;
+}
+
 /** A value that only changes after the person stops typing: for search boxes */
 export function useDebounced<T>(value: T, delayMs = 350): T {
   const [debounced, setDebounced] = useState(value);

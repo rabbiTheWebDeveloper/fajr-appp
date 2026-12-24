@@ -53,7 +53,8 @@ src/
   navigation/           Root / Guest / Student / Teacher / Trial navigators, app bar, route names, website-path mapping
   notifications/        bell inbox, on-phone class reminders
   theme/                colours (light + dark) and the theme switch
-  ui/                   the UI kit every screen is built from
+  ui/                   the UI kit every screen is built from; motion.tsx holds the app's one set of timings and
+                        transitions (forward slides in from the leading side, back from the other)
   lib/                  formatting + academy-time helpers, files (pick / upload / PDF), device helpers,
                         and logic files copied unchanged from the website
   config/               teacher onboarding steps (copied from the website)
@@ -76,6 +77,7 @@ src/
 - These files are copies of website files and must be re-copied when the originals change:
   `src/lib/student-dashboard-shared.ts`, `src/lib/teacher-slot-shared.ts`, `src/lib/islamic-data.ts`,
   `src/lib/teacher-profile-helper.ts`, `src/lib/teacher-salary-calculator.ts`, `src/lib/teacher-salary-lock.ts`,
+  `src/lib/teacher-assignment-periods.ts`, `src/lib/teacher-today.ts`,
   `src/lib/student-feedback.ts`, `src/config/teacher-onboarding.ts`, `src/lib/trial-config.ts` (the website's
   `lib/trial/config.ts`; when re-copying, keep the `typeof process` guard on `ADMISSION_WHATSAPP`).
 - Sign-in: the server sets an `auth_token` cookie valid for 7 days. The app stores it encrypted on the phone

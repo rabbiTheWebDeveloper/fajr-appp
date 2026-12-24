@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, View } from "react-native";
+import { Animated, FlatList, Pressable, RefreshControl, View } from "react-native";
 
 import { copyText, openExternal } from "@/lib/device";
 import {
@@ -22,7 +22,7 @@ import {
 import { shareLessonSummaryPdf } from "@/screens/student/classes/lesson-summary-pdf";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Badge, Banner, Button, Card, EmptyState, Icon, IconButton, IconChip, MIcon, Row, SearchBar, Select, StatTile, T, TileGrid, type Option } from "@/ui";
+import { Badge, Banner, Button, Card, EmptyState, Icon, IconButton, IconChip, MIcon, Row, SearchBar, Select, StatTile, T, TileGrid, monthOrder, useSlideIn, type Option } from "@/ui";
 
 const ALL = "all";
 
@@ -278,7 +278,7 @@ interface ClassHistoryProps {
   student?: { fullName?: string; studentId?: string } | null;
   /** Opens already searching for this text (a course card's "Class history" button), across all months */
   initialSearch?: string;
-  /** What sits above the history on the page (the live-class banner, the tabs) */
+  /** What sits above the history on the page (the live-class banner) */
   top?: React.ReactNode;
   refreshing: boolean;
   onRefresh: () => void | Promise<void>;
@@ -369,6 +369,9 @@ export default function ClassHistory({ history, student = null, initialSearch = 
     []
   );
 
+  // The classes of a later month come in from the leading side, those of an earlier one from the other
+  const slide = useSlideIn(month === ALL ? 0 : monthOrder(month));
+
   const monthTitle = month === ALL ? "All months" : monthLabel(month);
   const showYear = month === ALL;
 
@@ -453,34 +456,36 @@ export default function ClassHistory({ history, student = null, initialSearch = 
 
         {/* ── Nothing to list ── */}
         {visible.length === 0 ? (
-          <Card style={{ alignItems: "center", gap: 6, paddingVertical: 28 }}>
-            {search.trim() ? (
-              <>
-                <T variant="bodyStrong" center>
-                  No classes found
-                </T>
-                <T variant="small" color="faint" center>
-                  Nothing in {monthTitle.toLowerCase()} matches &quot;{search}&quot;.
-                </T>
-                <Button title="Clear search" variant="secondary" size="sm" style={{ height: 40, alignSelf: "center", marginTop: 8 }} onPress={() => setSearch("")} />
-              </>
-            ) : (
-              <>
-                <T variant="bodyStrong" center>
-                  No classes in {monthTitle}
-                </T>
-                <T variant="small" color="faint" center>
-                  No completed class was recorded in this period.
-                </T>
-                <Row gap={8} wrap justify="center" style={{ marginTop: 8 }}>
-                  {latestWithClasses && latestWithClasses.key !== month ? (
-                    <Button title={`Go to ${latestWithClasses.label}`} size="sm" style={{ height: 40 }} onPress={() => setMonth(latestWithClasses.key)} />
-                  ) : null}
-                  <Button title="Show all months" variant="secondary" size="sm" style={{ height: 40 }} onPress={() => setMonth(ALL)} />
-                </Row>
-              </>
-            )}
-          </Card>
+          <Animated.View style={slide}>
+            <Card style={{ alignItems: "center", gap: 6, paddingVertical: 28 }}>
+              {search.trim() ? (
+                <>
+                  <T variant="bodyStrong" center>
+                    No classes found
+                  </T>
+                  <T variant="small" color="faint" center>
+                    Nothing in {monthTitle.toLowerCase()} matches &quot;{search}&quot;.
+                  </T>
+                  <Button title="Clear search" variant="secondary" size="sm" style={{ height: 40, alignSelf: "center", marginTop: 8 }} onPress={() => setSearch("")} />
+                </>
+              ) : (
+                <>
+                  <T variant="bodyStrong" center>
+                    No classes in {monthTitle}
+                  </T>
+                  <T variant="small" color="faint" center>
+                    No completed class was recorded in this period.
+                  </T>
+                  <Row gap={8} wrap justify="center" style={{ marginTop: 8 }}>
+                    {latestWithClasses && latestWithClasses.key !== month ? (
+                      <Button title={`Go to ${latestWithClasses.label}`} size="sm" style={{ height: 40 }} onPress={() => setMonth(latestWithClasses.key)} />
+                    ) : null}
+                    <Button title="Show all months" variant="secondary" size="sm" style={{ height: 40 }} onPress={() => setMonth(ALL)} />
+                  </Row>
+                </>
+              )}
+            </Card>
+          </Animated.View>
         ) : null}
       </View>
     );
@@ -491,18 +496,20 @@ export default function ClassHistory({ history, student = null, initialSearch = 
       keyExtractor={(item) => (item.kind === "month" ? `month-${item.key}` : item.session._id)}
       extraData={expanded}
       ListHeaderComponent={header}
-      renderItem={({ item }) =>
-        item.kind === "month" ? (
-          <Row gap={8} style={{ paddingHorizontal: 4, paddingTop: 6 }}>
-            <T variant="bodyStrong" weight="800" color="primary">
-              {item.label}
-            </T>
-            <Badge label={`${item.count} class${item.count === 1 ? "" : "es"}`} tone="primary" />
-          </Row>
-        ) : (
-          <SessionCard session={item.session} open={expanded.has(item.session._id)} showYear={showYear} onToggle={toggle} />
-        )
-      }
+      renderItem={({ item }) => (
+        <Animated.View style={slide}>
+          {item.kind === "month" ? (
+            <Row gap={8} style={{ paddingHorizontal: 4, paddingTop: 6 }}>
+              <T variant="bodyStrong" weight="800" color="primary">
+                {item.label}
+              </T>
+              <Badge label={`${item.count} class${item.count === 1 ? "" : "es"}`} tone="primary" />
+            </Row>
+          ) : (
+            <SessionCard session={item.session} open={expanded.has(item.session._id)} showYear={showYear} onToggle={toggle} />
+          )}
+        </Animated.View>
+      )}
       contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
