@@ -65,9 +65,20 @@ export async function pickDocument(types: string[] = ["image/*", "application/pd
   return { uri: asset.uri, name: asset.name || `file-${Date.now()}`, mimeType: asset.mimeType || "application/octet-stream", size: asset.size ?? undefined };
 }
 
-/** Appends a picked file to FormData the way React Native expects it */
-export function appendFile(form: FormData, field: string, file: PickedFile): void {
-  form.append(field, { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+/**
+ * Appends a picked file to FormData the way Expo's fetch expects it: a part that hands over its own bytes.
+ * React Native's older { uri, name, type } part is refused by that fetch before anything is sent.
+ * The name and type come from the picker, as the phone cannot always tell the type from the cached copy.
+ */
+export async function appendFile(form: FormData, field: string, file: PickedFile): Promise<void> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await new File(file.uri).bytes();
+  } catch {
+    const message = "This file could not be read from your phone. Please choose it again.";
+    throw new ApiError(message, 400, { message });
+  }
+  form.append(field, { name: file.name, type: file.mimeType, bytes: async () => bytes } as unknown as Blob);
 }
 
 /**
@@ -81,7 +92,7 @@ export async function uploadFile(file: PickedFile): Promise<string> {
     throw new ApiError(message, 413, { message });
   }
   const form = new FormData();
-  appendFile(form, "file", file);
+  await appendFile(form, "file", file);
   let reply: { success?: boolean; secure_url?: string; url?: string; message?: string };
   try {
     reply = await request("/api/upload", { method: "POST", body: form });
