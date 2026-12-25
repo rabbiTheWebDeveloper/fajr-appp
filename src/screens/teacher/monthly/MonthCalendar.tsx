@@ -41,7 +41,7 @@ export function MonthCalendar({ sessions, month, selectedDate, onSelectDate, loa
     const map: Record<string, Session[]> = {};
     for (const s of sessions) {
       const key = sessionDateKey(s);
-      // The server pads the month range by a few hours each side, so drop the neighbours' classes
+      // While another month loads, the classes in hand are still the previous month's
       if (!key.startsWith(month)) continue;
       if (!map[key]) map[key] = [];
       map[key].push(s);

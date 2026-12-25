@@ -24,7 +24,7 @@ function TeacherNotes({ notes }: { notes: string }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   return (
-    <Pressable onPress={() => setOpen((value) => !value)} accessibilityRole="button" accessibilityLabel={`Teacher's notes: ${notes}`} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 12, backgroundColor: c.violetSoft, padding: 12 }}>
+    <Pressable onPress={() => setOpen((value) => !value)} accessibilityRole="button" accessibilityLabel={`Instructor's notes: ${notes}`} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 12, backgroundColor: c.violetSoft, padding: 12 }}>
       <Icon name="message-square" size={15} color={c.violetText} style={{ marginTop: 2 }} />
       <T variant="body" numberOfLines={open ? undefined : 3} style={{ flex: 1, fontStyle: "italic", lineHeight: 21 }}>
         {notes}
@@ -39,11 +39,11 @@ export default function RecentClasses({ classes }: { classes: RecentClass[] }) {
   const nav = useNav();
   return (
     <Card padding={14} style={{ gap: 14 }}>
-      <CardHeader icon="bookmark" gradient="amber" title="Recent classes" subtitle="Lesson and teacher's notes" linkLabel="All classes" onLink={() => nav.go("StudentClasses")} />
+      <CardHeader icon="bookmark" gradient="amber" title="Recent classes" subtitle="Lesson and instructor's notes" linkLabel="All classes" onLink={() => nav.go("StudentClasses")} />
 
       {classes.length === 0 ? (
         <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.border }}>
-          <EmptyState compact tone="neutral" icon="bookmark" title="No completed classes yet" message="Each class you finish will show up here with your teacher's notes." />
+          <EmptyState compact tone="neutral" icon="bookmark" title="No completed classes yet" message="Each class you finish will show up here with your instructor's notes." />
         </View>
       ) : (
         <View style={{ gap: 10 }}>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { minClassMinutes } from "@/lib/gem-rules";
 import { useNow } from "@/lib/hooks";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
@@ -82,6 +83,8 @@ export function EndClassSheet({ cls, acting, error, onClose, onConfirm, onUpdate
   const student = shown ? classStudent(shown) : null;
   const startedMs = shown?.startedAt ? new Date(shown.startedAt).getTime() : NaN;
   const elapsedMins = Number.isFinite(startedMs) ? Math.max(0, Math.round((now.getTime() - startedMs) / 60000)) : 0;
+  // The rule the server gives gems by: half the planned time, or the wait for a student who does not come
+  const neededMins = minClassMinutes(shown?.duration, attendance);
   const isTopicModified = topic.trim() !== (shown?.topic || "").trim();
 
   const saveTopic = async () => {
@@ -174,6 +177,8 @@ export function EndClassSheet({ cls, acting, error, onClose, onConfirm, onUpdate
               <AttendanceChoice selected={attendance === "absent"} tone="danger" icon="user-x" title="Absent" caption="Didn't attend" onPress={() => setAttendance("absent")} />
             </Row>
           </View>
+
+          {elapsedMins < neededMins ? <Banner tone="warning" icon="alert-triangle" message={`A class ended before ${neededMins} minutes earns no gems.`} /> : null}
 
           {error ? <Banner tone="danger" message={error} /> : null}
         </>

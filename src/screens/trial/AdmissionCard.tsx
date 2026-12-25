@@ -358,7 +358,7 @@ export function AdmissionCard({
   const { data, error, loading, reload, retry } = useFetch<{
     success?: boolean;
     data?: AdmissionOffer;
-  }>("/api/trial-portal/admission");
+  }>("/api/trial-portal/admission", undefined, { cache: false });
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState("");
   const [statusOf, setStatusOf] = useState<string | null>(null);

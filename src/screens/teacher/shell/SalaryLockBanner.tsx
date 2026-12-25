@@ -33,7 +33,7 @@ export function SalaryLockBanner({ onSalaryPage }: { onSalaryPage?: boolean }) {
         nav.go("TeacherSalary");
       }}
       android_ripple={{ color: c.border }}
-      style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 2, borderColor: c.warning, backgroundColor: c.warningSoft }}
+      style={{ marginTop: 8, flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 2, borderColor: c.warning, backgroundColor: c.warningSoft }}
     >
       <Feather name="lock" size={18} color={c.warning} style={{ marginTop: 1 }} />
       <View style={{ flex: 1, minWidth: 0 }}>

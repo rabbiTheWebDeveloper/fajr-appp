@@ -110,7 +110,7 @@ function SessionDetails({ session: s }: { session: HistorySession }) {
               Lesson topic
             </T>
             <T variant="smallStrong" weight="800">
-              {s.topic?.trim() || "Your teacher did not write a topic for this class"}
+              {s.topic?.trim() || "Your instructor did not write a topic for this class"}
             </T>
           </View>
         </Row>
@@ -129,7 +129,7 @@ function SessionDetails({ session: s }: { session: HistorySession }) {
             <AttendanceBadge value={s.studentAttendance} />
           </Fact>
           <Fact label="Instructor">
-            <T variant="smallStrong">{s.teacher?.fullName || "FAJR Certified Teacher"}</T>
+            <T variant="smallStrong">{s.teacher?.fullName || "FAJR Certified Instructor"}</T>
           </Fact>
           <Fact label="Course">
             <T variant="smallStrong">{s.course?.title || "—"}</T>
@@ -149,7 +149,7 @@ function SessionDetails({ session: s }: { session: HistorySession }) {
         {notes ? (
           <View style={{ backgroundColor: c.surface, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: 12, gap: 4 }}>
             <T variant="label" color="faint" style={{ fontSize: 9.5 }}>
-              Teacher notes
+              Instructor notes
             </T>
             <T variant="small" color="muted" style={{ fontStyle: "italic", lineHeight: 19 }}>
               “{notes}”
@@ -230,7 +230,7 @@ const SessionCard = React.memo(function SessionCard({ session: s, open, showYear
         <View style={{ gap: 2 }}>
           <T variant="title">{s.course?.title || "Class Session"}</T>
           <T variant="small" color="muted">
-            {s.teacher?.fullName || "FAJR Certified Teacher"}
+            {s.teacher?.fullName || "FAJR Certified Instructor"}
           </T>
         </View>
 
@@ -416,7 +416,7 @@ export default function ClassHistory({ history, student = null, initialSearch = 
           </Row>
           {month !== currentKey ? <Button title="This month" icon="corner-down-left" variant="outline" size="sm" style={{ height: 40 }} onPress={() => setMonth(currentKey)} /> : null}
 
-          <SearchBar value={search} onChangeText={setSearch} placeholder="Search topic, course, teacher..." style={{ backgroundColor: c.inputBg }} />
+          <SearchBar value={search} onChangeText={setSearch} placeholder="Search topic, course, instructor..." style={{ backgroundColor: c.inputBg }} />
         </Card>
 
         {/* ── Totals for what is on screen ── */}

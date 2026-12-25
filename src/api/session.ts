@@ -2,6 +2,8 @@ import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 
+import { forgetReplies } from "@/api/reply-cache";
+
 /**
  * Where the login session lives on the phone.
  *
@@ -101,12 +103,14 @@ export const Session = {
   },
 
   async startWithToken(token: string, user: SessionUser): Promise<void> {
+    forgetReplies();
     memoryToken = token;
     memoryMode = "token";
     await Promise.all([secureSet(TOKEN_KEY, token), AsyncStorage.setItem(MODE_KEY, "token"), AsyncStorage.setItem(USER_KEY, JSON.stringify(user))]);
   },
 
   async startWithJar(user: SessionUser): Promise<void> {
+    forgetReplies();
     memoryToken = null;
     memoryMode = "jar";
     await Promise.all([secureDelete(TOKEN_KEY), AsyncStorage.setItem(MODE_KEY, "jar"), AsyncStorage.setItem(USER_KEY, JSON.stringify(user))]);
@@ -129,6 +133,7 @@ export const Session = {
   },
 
   async clear(): Promise<void> {
+    forgetReplies();
     memoryToken = null;
     memoryMode = null;
     await Promise.all([

@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { formatNumber } from "@/lib/format";
+import { CEO_MEETING_GEMS, GEM_VALUES, MIN_ABSENT_WAIT_MINS, ON_TIME_MINS } from "@/lib/gem-rules";
 import { useTheme } from "@/theme/ThemeContext";
 import { darkPalette, gradients, type GradientName } from "@/theme/palette";
 import { Button, Card, ErrorState, GradientCard, MIcon, PressScale, Sheet, Skeleton, T } from "@/ui";
@@ -33,25 +34,24 @@ const TIER_GRADIENTS: Record<string, GradientName> = {
 };
 
 const QUICK_RULES = [
-  { label: "Schedule class", gems: "+1", gain: true },
-  { label: "Complete class", gems: "+3", gain: true },
-  { label: "Student present", gems: "+2", gain: true },
-  { label: "Cancel / Reset", gems: "-2 / -1", gain: false },
+  { label: "Schedule class", gems: `+${GEM_VALUES.class_scheduled}`, gain: true },
+  { label: "Complete class", gems: `+${GEM_VALUES.class_completed}`, gain: true },
+  { label: "Student present", gems: `+${GEM_VALUES.student_present}`, gain: true },
+  { label: "Cancel / Reset", gems: `${GEM_VALUES.class_cancelled} / ${GEM_VALUES.class_reset}`, gain: false },
 ];
 
 const HOW_TO_EARN = [
-  "Complete modules or class sessions on time to collect module completion gems.",
-  "Ensure students are present and active to score quiz/attendance gems.",
-  "Win catch-up challenges or meet class targets to receive challenge-based gems.",
-  "Earn extra gems from special instructor incubator programs or special manual rewards.",
+  `Complete a class: +${GEM_VALUES.class_completed}. If the student was present: +${GEM_VALUES.student_present} more. Scheduling a class yourself: +${GEM_VALUES.class_scheduled}.`,
+  `Write what you taught as the class topic when you end a class: +${GEM_VALUES.notes_bonus}.`,
+  `Keep a streak: +${GEM_VALUES.streak_7} for every 7 class days in a row and +${GEM_VALUES.streak_30} for every 30. Your days off do not break it.`,
+  `You lose gems for a class you cancel (${GEM_VALUES.class_cancelled}), a class you reset (${GEM_VALUES.class_reset}), an absent student (${GEM_VALUES.student_absent}) and starting ${ON_TIME_MINS} or more minutes early (${GEM_VALUES.early_start_penalty}).`,
+  `A class that ran for less than half its planned time earns nothing. When the student does not come, wait at least ${MIN_ABSENT_WAIT_MINS} minutes.`,
 ];
 
 const HOW_TO_USE = [
-  "Spend gems to unlock rewards, certification content, and extra training resources.",
-  "Use gems for scheduling late submissions or assignment resubmissions.",
-  "Revive missed daily teaching streaks or restart special monthly catch-up challenges.",
-  "Use gems to request an exclusive meeting with the CEO.",
-  "Spend gems to submit priority support tickets or request bank account changes.",
+  `Request a meeting with the CEO. It costs ${CEO_MEETING_GEMS} gems, taken from your total.`,
+  "Your total gems set your tier, from Starter up to Elite Master, which other instructors see on the leaderboard.",
+  "Gems do not change your leaderboard rank. The rank comes from your classes and your students' feedback.",
 ];
 
 // The card is dark in both themes, so the colours on it come from the dark palette

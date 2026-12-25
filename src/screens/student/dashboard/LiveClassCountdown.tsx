@@ -86,7 +86,7 @@ export default function LiveClassCountdown({ classes, studentName }: LiveClassCo
           </Row>
           {session.teacherName ? (
             <T variant="small" color="onDarkMuted" numberOfLines={1}>
-              Teacher:{" "}
+              Instructor:{" "}
               <T variant="smallStrong" color={accent}>
                 {session.teacherName}
               </T>

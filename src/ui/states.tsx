@@ -213,7 +213,8 @@ interface StatTileProps {
 /** A gradient KPI tile with white text: the app's number cards. Put them in <TileGrid>. */
 export function StatTile({ label, value, sub, icon, mIcon, gradient = "blue", onPress, style }: StatTileProps) {
   return (
-    <GradientCard gradient={gradient} padding={14} onPress={onPress} style={[{ minHeight: 92, justifyContent: "space-between" }, style]}>
+    // As high as its neighbour in the row, whichever of the two has a second line
+    <GradientCard gradient={gradient} padding={14} onPress={onPress} style={[{ minHeight: 92, flexGrow: 1, justifyContent: "space-between" }, style]}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <Text numberOfLines={2} style={{ flex: 1, color: "rgba(255,255,255,0.85)", fontSize: 11.5, fontWeight: "600" }}>
           {label}

@@ -109,7 +109,7 @@ export async function ensureChannels(): Promise<void> {
   await Notifications.setNotificationChannelAsync(CHANNELS.classStart, {
     ...common,
     name: "Class starting",
-    description: "When your class starts or your teacher opens it",
+    description: "When your class starts or your instructor opens it",
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 600, 300, 600, 300, 600],
     bypassDnd: false,

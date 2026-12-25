@@ -38,7 +38,7 @@ const PORTRAIT_HEIGHT = 250;
 const REJECTED_GRADIENT = ["#4c0519", "#0f172a"] as const;
 
 const SUPPORT_WHATSAPP = "8801410764581";
-const APPROVAL_REQUEST = "Hello Fajr Academy Support, I would like to request Teacher ID Card approval.";
+const APPROVAL_REQUEST = "Hello Fajr Academy Support, I would like to request Instructor ID Card approval.";
 
 /** Tab: the official teacher ID card once an admin approved it, and the locked notice until then */
 export function IdCardTab({ profile }: { profile: TeacherProfileData | null }) {
@@ -83,7 +83,7 @@ export function IdCardTab({ profile }: { profile: TeacherProfileData | null }) {
         <T color="onDarkMuted">
           {rejected
             ? "Your ID card approval request was not approved. Please ensure your photo, designation, and verification documents are up to date, or reach out to administration."
-            : "Your official Digital Teacher ID Card is currently under verification. Once approved by an administrator, your full card preview and download will be unlocked automatically."}
+            : "Your official Digital Instructor ID Card is currently under verification. Once approved by an administrator, your full card preview and download will be unlocked automatically."}
         </T>
         <Button title="Request Approval via WhatsApp Support" variant="success" block onPress={() => void openWhatsApp(SUPPORT_WHATSAPP, APPROVAL_REQUEST)} />
 
@@ -114,7 +114,7 @@ export function IdCardTab({ profile }: { profile: TeacherProfileData | null }) {
           Your Official Fajr Academy ID Card
         </T>
         <T color="onDarkMuted">
-          Formatted dynamically with your portrait, full name, designation, teacher ID, and blood group. You can preview both Front & Back sides or download print-ready files.
+          Formatted dynamically with your portrait, full name, designation, instructor ID, and blood group. You can preview both Front & Back sides or download print-ready files.
         </T>
 
         <Segmented value={side} onChange={setSide} options={SIDE_OPTIONS} />
@@ -145,7 +145,7 @@ export function IdCardTab({ profile }: { profile: TeacherProfileData | null }) {
       <Sheet
         visible={showFull}
         onClose={() => setShowFull(false)}
-        title="Official Teacher ID Card"
+        title="Official Instructor ID Card"
         subtitle="Fajr Academy Verified Identity Card"
         full
         footer={

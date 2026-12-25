@@ -107,7 +107,8 @@ export interface ClassActionReply {
   success: boolean;
   message?: string;
   class?: ClassSession;
-  gems?: { breakdown?: { action: string; gems: number }[] } | null;
+  /** `tooShort`: the class ended before `minMinutes`, so it earned nothing */
+  gems?: { breakdown?: { action: string; gems: number }[]; tooShort?: boolean; minMinutes?: number } | null;
   earlyStartPenalty?: { applied: boolean; earlyByMinutes: number; gems: number } | null;
 }
 

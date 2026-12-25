@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { api, errorMessage } from "@/api/client";
+import { errorMessage } from "@/api/client";
 import { shareHtmlAsPdf } from "@/lib/files";
 import { academyMonthKey, formatDateTime, formatMonthKey } from "@/lib/format";
 import { useDebounced, useFetch } from "@/lib/hooks";
@@ -40,15 +40,14 @@ import { buildReportHtml } from "@/screens/teacher/monthly/pdf";
 import {
   CLASS_MONTHLY_PATH,
   EMPTY_SUMMARY,
-  FULL_MONTH_LIMIT,
   PAGE_SIZE,
   hoursAndMinutes,
+  loadAllSessions,
   longDateLabel,
   monthDayLabel,
-  type Attendance,
+  useMonthSessions,
   type MonthlyReply,
   type PageInfo,
-  type Session,
 } from "@/screens/teacher/monthly/utils";
 
 type ViewMode = "calendar" | "list";
@@ -57,6 +56,7 @@ const STATUS_OPTIONS = [
   { value: "", label: "All Status" },
   { value: "scheduled", label: "Scheduled" },
   { value: "in-progress", label: "In Progress" },
+  { value: "paused", label: "Paused" },
   { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
 ];
@@ -83,7 +83,6 @@ export default function TeacherMonthlyReportScreen() {
   const [viewMode, setViewMode] = useState<ViewMode>("calendar");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
   const scrollRef = useRef<ScrollViewRef>(null);
@@ -93,10 +92,10 @@ export default function TeacherMonthlyReportScreen() {
   // The filtered, paged list; its summary and date-wise numbers follow the same filters
   const list = useFetch<MonthlyReply>(CLASS_MONTHLY_PATH, { month, page, limit: PAGE_SIZE, date: selectedDate, status, attendance: attFilter, search: debouncedSearch });
   // The whole month for the calendar, whatever the filters say
-  const calendar = useFetch<MonthlyReply>(CLASS_MONTHLY_PATH, { month, page: 1, limit: FULL_MONTH_LIMIT });
+  const calendar = useMonthSessions(month);
 
   const sessions = useMemo(() => list.data?.sessions ?? [], [list.data]);
-  const allSessions = useMemo(() => calendar.data?.sessions ?? [], [calendar.data]);
+  const allSessions = calendar.sessions;
   const summary = { ...EMPTY_SUMMARY, ...(list.data?.summary ?? {}) };
   const dailyStats = list.data?.dailyStats ?? [];
   const pagination = list.data?.pagination ?? FIRST_PAGE;
@@ -106,17 +105,23 @@ export default function TeacherMonthlyReportScreen() {
   const failed = !list.loading && !!list.error;
   const hasFilters = !!(search || status || attFilter || selectedDate);
 
-  const presentRate = summary.total > 0 ? Math.round((summary.present / summary.total) * 100) : 0;
-  const absentRate = summary.total > 0 ? Math.round((summary.absent / summary.total) * 100) : 0;
+  // Of the classes with attendance marked: scheduled, cancelled and unmarked classes say nothing about attendance
+  const marked = summary.present + summary.absent;
+  const presentRate = marked > 0 ? Math.round((summary.present / marked) * 100) : null;
+  const absentRate = presentRate === null ? null : 100 - presentRate;
+  // The whole month's number, also while one day of it is picked
+  const monthTotal = dailyStats.reduce((sum, day) => sum + day.total, 0);
   const monthName = formatMonthKey(month);
 
-  // A quick update can empty the last page (e.g. while filtering by "Not Marked"): step back to the last page that exists
+  // A class can leave the last page (e.g. while filtering by "In Progress"): step back to the last page that exists
   const lastPage = list.data?.pagination?.totalPages ?? 1;
   useEffect(() => {
     if (!list.loading && list.data && page > lastPage) setPage(Math.max(1, lastPage));
   }, [list.loading, list.data, page, lastPage]);
 
+  // A day always opens its own month, so the calendar, the chips and the totals show the same one
   const pickDate = (dateKey: string) => {
+    if (dateKey) setMonth(dateKey.slice(0, 7));
     setSelectedDate(dateKey);
     setPage(1);
   };
@@ -138,42 +143,12 @@ export default function TeacherMonthlyReportScreen() {
     await Promise.all([list.refresh(), calendar.refresh()]);
   };
 
-  /**
-   * Quick attendance update. Marking a class present or absent also completes it
-   * (the server then stamps the end time if the class had none); "Unmark" leaves the status alone.
-   */
-  const updateAttendance = async (sessionId: string, next: Attendance) => {
-    setUpdatingId(sessionId);
-    try {
-      const reply = await api.patch<{ success?: boolean; message?: string }>(CLASS_MONTHLY_PATH, {
-        sessionId,
-        attendance: next,
-        status: next !== "not-marked" ? "completed" : undefined,
-      });
-      if (!reply.success) {
-        toast.error(reply.message || "Could not update the attendance.");
-        return;
-      }
-      const patch = (s: Session): Session => (s._id === sessionId ? { ...s, studentAttendance: next, status: next !== "not-marked" ? "completed" : s.status } : s);
-      list.setData((prev) => (prev ? { ...prev, sessions: (prev.sessions ?? []).map(patch) } : prev));
-      calendar.setData((prev) => (prev ? { ...prev, sessions: (prev.sessions ?? []).map(patch) } : prev));
-      // Bring the summary numbers up to date in the background
-      void list.reload();
-      void calendar.reload();
-    } catch (e) {
-      toast.error(errorMessage(e, "Could not update the attendance."));
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
   /** The PDF holds every class matching the filters (not only the page on screen) */
   const exportPdf = async () => {
     setExporting(true);
     try {
-      const all = await api.get<MonthlyReply>(CLASS_MONTHLY_PATH, { month, limit: FULL_MONTH_LIMIT, page: 1, date: selectedDate, status, attendance: attFilter, search: search.trim() });
       const html = buildReportHtml({
-        sessions: all.success ? (all.sessions ?? []) : [],
+        sessions: await loadAllSessions({ month, date: selectedDate, status, attendance: attFilter, search: search.trim() }),
         summary,
         periodLabel: selectedDate ? `Date: ${selectedDate}` : monthName,
         generatedAt: formatDateTime(new Date()),
@@ -230,11 +205,11 @@ export default function TeacherMonthlyReportScreen() {
         <>
           <TileGrid>
             <StatTile label="Total Classes" value={summary.total} icon="book-open" gradient="blue" />
-            <StatTile label="Present" value={summary.present} sub={`${presentRate}%`} icon="check-circle" gradient="emerald" />
-            <StatTile label="Absent" value={summary.absent} sub={`${absentRate}%`} icon="x-circle" gradient="rose" />
+            <StatTile label="Present" value={summary.present} sub={presentRate === null ? undefined : `${presentRate}% of marked`} icon="check-circle" gradient="emerald" />
+            <StatTile label="Absent" value={summary.absent} sub={absentRate === null ? undefined : `${absentRate}% of marked`} icon="x-circle" gradient="rose" />
             <StatTile label="Not Marked" value={summary.notMarked} icon="minus-circle" gradient="slate" />
             <StatTile label="Completed" value={summary.completed} icon="check-square" gradient="violet" />
-            <StatTile label="Total Time" value={hoursAndMinutes(summary.totalMins)} sub="teaching" icon="clock" gradient="amber" />
+            <StatTile label="Total Time" value={hoursAndMinutes(summary.totalMins)} sub="completed classes" icon="clock" gradient="amber" />
           </TileGrid>
 
           {summary.total > 0 ? (
@@ -246,14 +221,14 @@ export default function TeacherMonthlyReportScreen() {
                 </T>
               </Row>
               <View style={{ flexDirection: "row", height: 12, borderRadius: 6, overflow: "hidden", backgroundColor: c.surfaceAlt }}>
-                {summary.present > 0 ? <View style={{ width: `${presentRate}%`, backgroundColor: c.success }} /> : null}
-                {summary.absent > 0 ? <View style={{ width: `${absentRate}%`, backgroundColor: c.danger }} /> : null}
+                {summary.present > 0 ? <View style={{ width: `${(summary.present / summary.total) * 100}%`, backgroundColor: c.success }} /> : null}
+                {summary.absent > 0 ? <View style={{ width: `${(summary.absent / summary.total) * 100}%`, backgroundColor: c.danger }} /> : null}
                 {summary.notMarked > 0 ? <View style={{ flex: 1, backgroundColor: c.borderStrong }} /> : null}
               </View>
               <Row gap={12} wrap style={{ marginTop: 10 }}>
-                <LegendDot color={c.success} label={`Present ${presentRate}%`} />
-                <LegendDot color={c.danger} label={`Absent ${absentRate}%`} />
-                <LegendDot color={c.borderStrong} label="Not marked" />
+                <LegendDot color={c.success} label={`Present ${summary.present}`} />
+                <LegendDot color={c.danger} label={`Absent ${summary.absent}`} />
+                <LegendDot color={c.borderStrong} label={`Not marked ${summary.notMarked}`} />
               </Row>
             </Card>
           ) : null}
@@ -274,7 +249,7 @@ export default function TeacherMonthlyReportScreen() {
                 ) : null}
               </Row>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-                <DayChip active={!selectedDate} onPress={() => pickDate("")} label={`All Month (${summary.total})`} />
+                <DayChip active={!selectedDate} onPress={() => pickDate("")} label={`All Month (${monthTotal})`} />
                 {dailyStats.map((day) => {
                   const active = selectedDate === day._id;
                   return <DayChip key={day._id} active={active} onPress={() => pickDate(active ? "" : day._id)} label={monthDayLabel(day._id)} count={`${day.total} ${day.total === 1 ? "class" : "classes"}`} present={day.present} />;
@@ -379,7 +354,7 @@ export default function TeacherMonthlyReportScreen() {
               <>
                 {sessions.map((s, i) => (
                   <Card key={s._id}>
-                    <SessionDetails session={s} index={(pagination.page - 1) * pagination.limit + i + 1} busy={updatingId === s._id} onAttendance={(next) => void updateAttendance(s._id, next)} />
+                    <SessionDetails session={s} index={(pagination.page - 1) * pagination.limit + i + 1} />
                   </Card>
                 ))}
                 {pagination.totalPages > 1 ? (
@@ -397,7 +372,7 @@ export default function TeacherMonthlyReportScreen() {
       </SwitchView>
 
       <Sheet visible={!!detail} onClose={() => setDetailId(null)} title="Class details">
-        {detail ? <SessionDetails session={detail} busy={updatingId === detail._id} onAttendance={(next) => void updateAttendance(detail._id, next)} /> : null}
+        {detail ? <SessionDetails session={detail} /> : null}
       </Sheet>
     </Screen>
   );

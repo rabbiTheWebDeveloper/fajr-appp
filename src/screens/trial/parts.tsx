@@ -38,7 +38,7 @@ export function TeacherDetails({ teacher, compact = false }: { teacher: TrialTea
           {teacher.fullName}
         </T>
         <T variant="caption" color="muted" numberOfLines={1}>
-          {teacher.designation || "Teacher"}
+          {teacher.designation || "Instructor"}
           {teacher.teacherId ? ` · ${teacher.teacherId}` : ""}
         </T>
         {teacher.rating > 0 || teacher.languages.length > 0 ? (
@@ -125,7 +125,7 @@ function Profile({ teacher }: { teacher: TrialTeacherProfile }) {
       {female ? (
         <View style={{ padding: 10, borderRadius: radius.md, backgroundColor: c.dangerSoft }}>
           <T variant="caption" color="danger">
-            Out of respect for modesty, we do not show photos of our female teachers.
+            Out of respect for modesty, we do not show photos of our female instructors.
           </T>
         </View>
       ) : null}
@@ -236,7 +236,7 @@ function Profile({ teacher }: { teacher: TrialTeacherProfile }) {
 
 function ProfileSkeleton() {
   return (
-    <View style={{ gap: 14 }} accessibilityLabel="Loading the teacher's profile">
+    <View style={{ gap: 14 }} accessibilityLabel="Loading the instructor's profile">
       <Row gap={14}>
         <Skeleton width={72} height={72} rounded={20} />
         <View style={{ flex: 1, gap: 8 }}>
@@ -260,7 +260,7 @@ function ProfileBody({ teacherId }: { teacherId: string }) {
 /** A trial teacher's portfolio, as the trial portal may show it (no staff ID, contacts or female teachers' photos) */
 export function TeacherProfileSheet({ teacherId, teacherName, onClose }: { teacherId: string | null; teacherName?: string; onClose: () => void }) {
   return (
-    <Sheet visible={Boolean(teacherId)} onClose={onClose} title="Teacher profile" subtitle={teacherName ? `Get to know ${teacherName}.` : "Get to know your teacher."} full>
+    <Sheet visible={Boolean(teacherId)} onClose={onClose} title="Instructor profile" subtitle={teacherName ? `Get to know ${teacherName}.` : "Get to know your instructor."} full>
       {teacherId ? <ProfileBody teacherId={teacherId} /> : null}
     </Sheet>
   );

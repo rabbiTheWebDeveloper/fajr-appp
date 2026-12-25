@@ -40,7 +40,7 @@ export function AppHeader({ title, canGoBack, hideBell }: AppHeaderProps) {
   const nav = useNav();
   const { unread, hidden } = useNotifications();
   const role = user?.role;
-  const portal = role === "student" ? "Student Portal" : role === "trial" ? "Trial Portal" : "Teacher Portal";
+  const portal = role === "student" ? "Student Portal" : role === "trial" ? "Trial Portal" : "Instructor Portal";
   // The picture opens the person's own profile and settings
   const profileRoute = role === "student" ? "StudentSettings" : role === "trial" ? "TrialProfile" : "TeacherSettings";
 

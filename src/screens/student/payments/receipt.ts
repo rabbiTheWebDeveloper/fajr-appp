@@ -192,7 +192,7 @@ export function buildReceipt(txn: PaymentRecord, info: StudentPaymentInfo | null
   body.push(label(boxX + boxW - 40, boxY + 7, "Date: "), value(boxX + boxW - 28, boxY + 7, issueDate, 26));
 
   body.push(label(boxX + 5, boxY + 14, "Student Name: "), value(boxX + 32, boxY + 14, studentName, 58));
-  body.push(label(boxX + boxW - 68, boxY + 14, "Teacher: "), value(boxX + boxW - 52, boxY + 14, teacherName, 50));
+  body.push(label(boxX + boxW - 68, boxY + 14, "Instructor: "), value(boxX + boxW - 52, boxY + 14, teacherName, 49));
 
   body.push(label(boxX + 5, boxY + 21, "Student ID: "), value(boxX + 28, boxY + 21, studentId, 62));
   body.push(label(boxX + boxW - 68, boxY + 21, "Routine: "), value(boxX + boxW - 52, boxY + 21, routine, 50));

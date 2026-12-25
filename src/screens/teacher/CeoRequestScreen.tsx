@@ -72,7 +72,7 @@ export default function TeacherCeoRequestScreen() {
       if (reply.data?.success) {
         successFeedback();
         setSuccessMsg("Your request has been submitted. The CEO has been notified via Telegram.");
-        // A meeting request costs 10 gems: bring the balance up to date
+        // A meeting request costs gems (CEO_MEETING_GEMS): bring the balance up to date
         if (selectedType === "meeting_request") void refreshGems();
         setSelectedType("");
         setSubject("");

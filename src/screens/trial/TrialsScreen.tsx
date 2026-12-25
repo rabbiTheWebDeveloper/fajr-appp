@@ -54,7 +54,7 @@ export default function TrialTrialsScreen() {
       <View style={{ gap: 4 }}>
         <T variant="h1">My trials</T>
         <T variant="small" color="muted">
-          Every trial class you have booked, with the teacher who took it.
+          Every trial class you have booked, with the instructor who took it.
         </T>
       </View>
       <Button title="Request a trial" icon="calendar" variant="navy" block disabled={!canRequest || !me} onPress={() => setRequestOpen(true)} />
@@ -85,7 +85,7 @@ export default function TrialTrialsScreen() {
                 compact
                 icon="calendar"
                 title="No upcoming trials"
-                message="Request a trial and we will arrange a teacher and time for you."
+                message="Request a trial and we will arrange an instructor and time for you."
                 actionLabel={canRequest && me ? "Request a trial" : undefined}
                 onAction={canRequest && me ? () => setRequestOpen(true) : undefined}
               />

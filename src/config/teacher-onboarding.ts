@@ -25,12 +25,12 @@ export const ONBOARDING_STEPS = [
   {
     key: "tutorialPart1",
     title: "Watch tutorial: Part 1",
-    description: "A complete walk-through of the teacher portal.",
+    description: "A complete walk-through of the instructor portal.",
     href: "/teacher",
     actionLabel: "Watch",
     kind: "video",
     blocksDashboard: true,
-    video: { id: "G5NnJ-Oztbk", title: "How to Use FAJR Academy App: Complete Teacher Portal Tutorial" },
+    video: { id: "G5NnJ-Oztbk", title: "How to Use FAJR Academy App: Complete Instructor Portal Tutorial" },
   },
   {
     key: "tutorialPart2",
@@ -40,7 +40,7 @@ export const ONBOARDING_STEPS = [
     actionLabel: "Watch",
     kind: "video",
     blocksDashboard: true,
-    video: { id: "G5b8iElMYTc", title: "FAJR Academy App Teacher Portal: Reports, Issue Tracking & Leaderboard" },
+    video: { id: "G5b8iElMYTc", title: "FAJR Academy App Instructor Portal: Reports, Issue Tracking & Leaderboard" },
   },
   {
     key: "profilePhoto",

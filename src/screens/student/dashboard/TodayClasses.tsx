@@ -98,7 +98,7 @@ export default function TodayClasses({ classes, nextClass, now }: TodayClassesPr
               message={`Next class: ${nextClass.daysAhead === 1 ? "Tomorrow" : DAY_LABELS[nextClass.day]} at ${minsToDisplay(nextClass.startMins)} · ${nextClass.courseTitle}${nextClass.teacherName ? ` with ${nextClass.teacherName}` : ""}`}
             />
           ) : (
-            <EmptyState compact tone="neutral" mIcon="calendar-remove" title="No classes scheduled yet" message="Your teacher or the academy will set up your class routine soon." />
+            <EmptyState compact tone="neutral" mIcon="calendar-remove" title="No classes scheduled yet" message="Your instructor or the academy will set up your class routine soon." />
           )}
         </View>
       ) : (

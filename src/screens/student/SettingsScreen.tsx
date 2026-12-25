@@ -66,7 +66,7 @@ export default function StudentSettingsScreen() {
   const { tab } = useRouteParams<{ tab?: string }>();
   const { student: portalStudent, refreshStudent } = useStudent();
   // No quiet reload on return to the screen: it would wipe what the student is typing in the profile form
-  const { data, loading, refreshing, error, refresh, retry } = useFetch<ProfileReply>("/api/student-portal/profile", undefined, { refetchOnFocus: false });
+  const { data, loading, refreshing, error, refresh, retry } = useFetch<ProfileReply>("/api/student-portal/profile", undefined, { refetchOnFocus: false, cache: false });
 
   // The bell's "Notification settings" link opens this screen on that tab ({ tab: "notifications" })
   const [activeTab, setActiveTab] = useState<SettingsTab>(isSettingsTab(tab) ? tab : "profile");

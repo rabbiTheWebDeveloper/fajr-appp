@@ -252,7 +252,7 @@ export default function StudentFeedbackScreen() {
         <Row gap={10}>
           <IconChip icon="clipboard" size={36} />
           <View style={{ flex: 1 }}>
-            <T variant="title">Teacher evaluation · {monthLabel}</T>
+            <T variant="title">Instructor evaluation · {monthLabel}</T>
             <T variant="caption" color="muted">
               Items marked <T variant="caption" color="danger">*</T> are required
             </T>
@@ -324,7 +324,7 @@ export default function StudentFeedbackScreen() {
                   </View>
                 </Row>
               ) : (
-                <Banner tone="warning" icon="alert-circle" message="No teacher is assigned to you yet, so you cannot submit feedback. Please contact the academy office." />
+                <Banner tone="warning" icon="alert-circle" message="No instructor is assigned to you yet, so you cannot submit feedback. Please contact the academy office." />
               )}
             </View>
 
@@ -333,7 +333,7 @@ export default function StudentFeedbackScreen() {
               <View style={{ gap: 10 }}>
                 <StepTitle
                   step={2}
-                  title="Rate your teacher"
+                  title="Rate your instructor"
                   subtitle="1 = Poor · 5 = Excellent"
                   right={
                     <T variant="caption" color="muted" weight="700">
@@ -372,7 +372,7 @@ export default function StudentFeedbackScreen() {
 
               {/* Step 3: recommendation */}
               <View style={{ gap: 10 }}>
-                <StepTitle step={3} title="Would you recommend this teacher to other students?" required />
+                <StepTitle step={3} title="Would you recommend this instructor to other students?" required />
                 <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: 12 }}>
                   {[
                     { value: true, label: "Yes", icon: "thumbs-up" as IconName, tone: "success" as const },
