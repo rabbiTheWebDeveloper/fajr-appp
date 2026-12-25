@@ -85,7 +85,7 @@ function DayDetail({ schedule, day }: { schedule: ScheduleDoc; day: SlotDay }) {
         </T>
         <Row gap={12} align="flex-start">
           <Fact icon="clock" label="Time" value={timeRangeText(timesOn(schedule, day))} />
-          <Fact icon="user" label="Instructor" value={schedule.teacher?.fullName || "Teacher"} />
+          <Fact icon="user" label="Instructor" value={schedule.teacher?.fullName || "Instructor"} />
         </Row>
       </View>
     </Card>
@@ -118,7 +118,7 @@ function WeekList({ schedule }: { schedule: ScheduleDoc }) {
                   {schedule.course?.title || "Class"}
                 </T>
                 <T variant="small" color="muted" numberOfLines={2}>
-                  {timeText(timesOn(schedule, day).start)} · {schedule.teacher?.fullName || "Teacher"} · Online
+                  {timeText(timesOn(schedule, day).start)} · {schedule.teacher?.fullName || "Instructor"} · Online
                 </T>
               </View>
             ) : (

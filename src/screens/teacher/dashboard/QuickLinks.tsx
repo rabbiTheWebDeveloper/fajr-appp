@@ -1,25 +1,27 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { tapFeedback } from "@/lib/device";
 import { useNav } from "@/navigation/nav";
 import type { RouteName } from "@/navigation/routes";
 import { useTheme } from "@/theme/ThemeContext";
 import type { Tone } from "@/theme/palette";
-import { IconChip, SectionHeader, T, type IconName } from "@/ui";
+import { IconChip, PressScale, SectionHeader, T, type IconName } from "@/ui";
 
 // Every page of the teacher portal, in the order and with the names of the website's menu
 const LINKS: { route: RouteName; label: string; icon: IconName; tone: Tone }[] = [
   { route: "TeacherClasses", label: "My Classes", icon: "calendar", tone: "primary" },
-  { route: "TeacherMonthlyReport", label: "Monthly Report", icon: "bar-chart-2", tone: "violet" },
+  { route: "TeacherSchedule", label: "Schedule", icon: "clipboard", tone: "primary" },
   { route: "TeacherStudents", label: "My Students", icon: "users", tone: "success" },
+  { route: "TeacherTrials", label: "Trial Classes", icon: "zap", tone: "warning" },
+  { route: "TeacherMonthlyReport", label: "Monthly Report", icon: "bar-chart-2", tone: "violet" },
   { route: "TeacherLearningMaterials", label: "Learning Materials", icon: "bookmark", tone: "info" },
   { route: "TeacherSalary", label: "Salary", icon: "dollar-sign", tone: "success" },
-  { route: "TeacherSchedule", label: "Schedule", icon: "clipboard", tone: "primary" },
-  { route: "TeacherHelpdesk", label: "Teacher's Helpdesk", icon: "life-buoy", tone: "warning" },
-  { route: "TeacherCeoRequest", label: "CEO Direct Line", icon: "send", tone: "violet" },
+  { route: "TeacherFeedback", label: "Student Feedback", icon: "heart", tone: "danger" },
   { route: "TeacherLeaderboard", label: "Leaderboard", icon: "award", tone: "warning" },
   { route: "TeacherAnnouncements", label: "Announcements", icon: "bell", tone: "danger" },
+  { route: "TeacherHelpdesk", label: "Instructor's Helpdesk", icon: "life-buoy", tone: "warning" },
+  { route: "TeacherCeoRequest", label: "CEO Direct Line", icon: "send", tone: "violet" },
   { route: "TeacherSettings", label: "Settings", icon: "settings", tone: "neutral" },
 ];
 
@@ -39,8 +41,9 @@ export function QuickLinks() {
       {rows.map((row, rowIndex) => (
         <View key={rowIndex} style={{ flexDirection: "row", gap: 10 }}>
           {row.map((link) => (
-            <Pressable
+            <PressScale
               key={link.route}
+              scaleTo={0.95}
               onPress={() => {
                 tapFeedback();
                 nav.go(link.route);
@@ -54,7 +57,7 @@ export function QuickLinks() {
               <T variant="caption" weight="700" center numberOfLines={2}>
                 {link.label}
               </T>
-            </Pressable>
+            </PressScale>
           ))}
           {row.length < COLUMNS ? Array.from({ length: COLUMNS - row.length }, (_, i) => <View key={`pad-${i}`} style={{ flex: 1 }} />) : null}
         </View>

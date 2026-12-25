@@ -90,7 +90,7 @@ export function TrialCard({ session, onReview, onChanged, highlight = false }: T
         {session.teacher ? (
           <View style={{ padding: 12, borderRadius: radius.md, backgroundColor: c.surfaceAlt, gap: 10 }}>
             <T variant="label" color="faint">
-              {session.status === "completed" ? "Your trial teacher" : "Your teacher"}
+              {session.status === "completed" ? "Your trial instructor" : "Your instructor"}
             </T>
             <TeacherDetails teacher={session.teacher} />
             <Pressable onPress={() => setShowTeacher(true)} hitSlop={6} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" }}>
@@ -102,7 +102,7 @@ export function TrialCard({ session, onReview, onChanged, highlight = false }: T
             <TeacherProfileSheet teacherId={showTeacher ? session.teacher._id : null} teacherName={session.teacher.fullName} onClose={() => setShowTeacher(false)} />
           </View>
         ) : session.status === "requested" ? (
-          <Banner tone="warning" icon="clock" message="We are choosing the best teacher for you and will confirm the time soon." />
+          <Banner tone="warning" icon="clock" message="We are choosing the best instructor for you and will confirm the time soon." />
         ) : null}
 
         {session.requestNote ? (
@@ -117,7 +117,7 @@ export function TrialCard({ session, onReview, onChanged, highlight = false }: T
               <Row gap={6}>
                 <Icon name="clipboard" size={13} color={c.successText} />
                 <T variant="label" color="success">
-                  Teacher&apos;s notes
+                  Instructor&apos;s notes
                 </T>
               </Row>
               {session.assessedLevel ? <Badge label={`Level: ${ASSESSED_LEVEL_LABELS[session.assessedLevel]}`} tone="success" solid /> : null}

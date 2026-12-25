@@ -50,7 +50,7 @@ export default function TimetableImageSheet({ visible, onClose, schedule }: Time
   );
 
   const course = clip(schedule.course?.title || "Class", 40);
-  const teacher = clip(schedule.teacher?.fullName || "Teacher", 30);
+  const teacher = clip(schedule.teacher?.fullName || "Instructor", 30);
 
   const saveImage = () => {
     const svg = svgRef.current;

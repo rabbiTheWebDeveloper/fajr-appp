@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import Constants from "expo-constants";
 
@@ -8,15 +8,22 @@ import { callPhone, openWhatsApp, tapFeedback } from "@/lib/device";
 import { useNav } from "@/navigation/nav";
 import type { RouteName } from "@/navigation/routes";
 import { useTheme, type ThemeMode } from "@/theme/ThemeContext";
-import { radius } from "@/theme/palette";
-import { Avatar, Button, Card, ProgressRing, Row, Screen, Segmented, T, confirmAsync, type IconName } from "@/ui";
+import { radius, type Tone } from "@/theme/palette";
+import { Avatar, Button, Card, IconChip, PressScale, ProgressRing, Row, Screen, Segmented, T, TileGrid, confirmAsync, type IconName } from "@/ui";
 
 export interface MoreItem {
   route: RouteName;
   label: string;
   icon: IconName;
+  tone: Tone;
   /** A lock on the tile (teacher pages closed until "Get Started" is finished) */
   locked?: boolean;
+}
+
+export interface MoreSection {
+  /** Left out when the menu has only one group */
+  title?: string;
+  items: MoreItem[];
 }
 
 interface MoreMenuProps {
@@ -27,7 +34,9 @@ interface MoreMenuProps {
   /** A score ring around the avatar with the number on a pill (the teacher's performance score, out of 100) */
   avatarRing?: { percent: number; color: string; textColor: string; label: string };
   settingsRoute: RouteName;
-  items: MoreItem[];
+  sections: MoreSection[];
+  /** Between the pages and "Appearance" (the instructors' WhatsApp group) */
+  footer?: React.ReactNode;
   onRefresh?: () => Promise<void>;
 }
 
@@ -38,7 +47,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; icon: IconName }[] = [
 ];
 
 /** The "More" tab of both portals: profile card, the rest of the pages, appearance, support and sign-out */
-export function MoreMenu({ idLine, profileExtra, avatarRing, settingsRoute, items, onRefresh }: MoreMenuProps) {
+export function MoreMenu({ idLine, profileExtra, avatarRing, settingsRoute, sections, footer, onRefresh }: MoreMenuProps) {
   const { c } = useTheme();
   const { mode, setMode } = useTheme();
   const { user, signOut } = useAuth();
@@ -60,9 +69,6 @@ export function MoreMenu({ idLine, profileExtra, avatarRing, settingsRoute, item
         setRefreshing(false);
       }
     : undefined;
-
-  const rows: MoreItem[][] = [];
-  for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2));
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
@@ -95,36 +101,22 @@ export function MoreMenu({ idLine, profileExtra, avatarRing, settingsRoute, item
         </Row>
       </Card>
 
-      <View style={{ gap: 12 }}>
-        {rows.map((row, index) => (
-          <View key={index} style={{ flexDirection: "row", gap: 12 }}>
-            {row.map((item) => (
-              <Pressable
-                key={item.route}
-                onPress={() => {
-                  tapFeedback();
-                  nav.go(item.route);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={item.locked ? `${item.label}, locked until Get Started is finished` : item.label}
-                android_ripple={{ color: c.border }}
-                style={{ flex: 1, minHeight: 88, justifyContent: "space-between", padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, opacity: item.locked ? 0.6 : 1, overflow: "hidden" }}
-              >
-                <Row justify="space-between">
-                  <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: c.surfaceAlt, alignItems: "center", justifyContent: "center" }}>
-                    <Feather name={item.icon} size={18} color={c.textMuted} />
-                  </View>
-                  {item.locked ? <Feather name="lock" size={14} color={c.textFaint} /> : null}
-                </Row>
-                <Text numberOfLines={1} style={{ color: c.text, fontSize: 14, fontWeight: "600" }}>
-                  {item.label}
-                </Text>
-              </Pressable>
+      {sections.map((section, index) => (
+        <View key={section.title ?? index} style={{ gap: 8 }}>
+          {section.title ? (
+            <T variant="label" color="faint" accessibilityRole="header">
+              {section.title}
+            </T>
+          ) : null}
+          <TileGrid>
+            {section.items.map((item) => (
+              <MenuTile key={item.route} item={item} />
             ))}
-            {row.length === 1 ? <View style={{ flex: 1 }} /> : null}
-          </View>
-        ))}
-      </View>
+          </TileGrid>
+        </View>
+      ))}
+
+      {footer}
 
       <View style={{ gap: 8 }}>
         <T variant="label" color="faint">
@@ -156,5 +148,34 @@ export function MoreMenu({ idLine, profileExtra, avatarRing, settingsRoute, item
         Fajr Academy · version {Constants.expoConfig?.version ?? "2.0.0"}
       </T>
     </Screen>
+  );
+}
+
+function MenuTile({ item }: { item: MoreItem }) {
+  const { c } = useTheme();
+  const nav = useNav();
+  return (
+    <PressScale
+      scaleTo={0.96}
+      onPress={() => {
+        tapFeedback();
+        nav.go(item.route);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={item.locked ? `${item.label}, locked until Get Started is finished` : item.label}
+      android_ripple={{ color: c.border }}
+      style={{ minHeight: 88, justifyContent: "space-between", padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, overflow: "hidden" }}
+    >
+      {/* The dimming sits on the content: the press animation owns the tile's own opacity */}
+      <View style={{ flex: 1, justifyContent: "space-between", opacity: item.locked ? 0.6 : 1 }}>
+        <Row justify="space-between">
+          <IconChip icon={item.icon} tone={item.tone} size={36} />
+          {item.locked ? <Feather name="lock" size={14} color={c.textFaint} /> : null}
+        </Row>
+        <Text numberOfLines={1} style={{ color: c.text, fontSize: 14, fontWeight: "600" }}>
+          {item.label}
+        </Text>
+      </View>
+    </PressScale>
   );
 }

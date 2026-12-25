@@ -1,78 +1,53 @@
-import React, { useEffect, useRef } from "react";
-import { AccessibilityInfo, Animated, Easing, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
+import React from "react";
+import { Text, View } from "react-native";
 
 import { useTheme } from "@/theme/ThemeContext";
+import { radius } from "@/theme/palette";
+import { Icon, type IconName } from "@/ui";
 
-/** The rule every teacher must follow. Shown on every page of the teacher portal. */
-export const TEACHER_WARNING =
-  "নির্ধারিত সময়ে ক্লাস নিতে হবে এবং App-এ সঠিকভাবে ক্লাস Create ও End করতে হবে। ক্লাস না নিলে বেতনের ওপর প্রভাব পড়বে। তাই সবাইকে নিয়ম মেনে App মেইনটেইন করতে হবে এবং প্রতিটি ক্লাসের রিপোর্ট App-এ দিতে হবে।";
+// "App-এ" stays in one piece (a word joiner after the hyphen), so it never breaks between the hyphen and the ending
+const APP_E = "App-\u2060এ";
 
-// Keep "App-এ" in one piece (a word joiner after the hyphen) so it never breaks between the hyphen and the ending
-const WARNING_TEXT = TEACHER_WARNING.replace(/App-এ/g, "App-⁠এ");
+const HEADLINE = "সবাইকে নিয়ম মেনে App মেইনটেইন করতে হবে";
+const CONSEQUENCE = "ক্লাস না নিলে বেতনের ওপর প্রভাব পড়বে";
 
-// How far the text sways to each side; the side padding is wider so no letter is cut off
-const SWAY = 12;
+/** The rules every instructor must follow */
+const RULES: { icon: IconName; text: string }[] = [
+  { icon: "clock", text: "নির্ধারিত সময়ে ক্লাস নিতে হবে" },
+  { icon: "video", text: `${APP_E} সঠিকভাবে ক্লাস Create ও End করতে হবে` },
+  { icon: "clipboard", text: `প্রতিটি ক্লাসের রিপোর্ট ${APP_E} দিতে হবে` },
+];
 
 /**
- * A red warning strip. The whole message is always on screen, wrapped to the width of the phone, and floats gently
- * left and right. With "reduce motion" switched on in the phone's settings it stays still.
+ * A compact warning card on every page of the instructor portal, as on the website: the headline, the three rules
+ * and what happens when a class is missed. It stands still, so it costs the page under it nothing while scrolling.
  */
-export function WarningTicker() {
-  const { c } = useTheme();
-  const sway = useRef(new Animated.Value(0)).current;
-  const pulse = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    let cancelled = false;
-    let loop: Animated.CompositeAnimation | null = null;
-
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((reduced) => {
-        if (cancelled || reduced) return;
-        const ease = Easing.inOut(Easing.ease);
-        // Left to right and back, 2.4 s each way, as on the website
-        sway.setValue(-1);
-        loop = Animated.parallel([
-          Animated.loop(
-            Animated.sequence([
-              Animated.timing(sway, { toValue: 1, duration: 2400, easing: ease, useNativeDriver: true }),
-              Animated.timing(sway, { toValue: -1, duration: 2400, easing: ease, useNativeDriver: true }),
-            ])
-          ),
-          Animated.loop(
-            Animated.sequence([
-              Animated.timing(pulse, { toValue: 0.5, duration: 1000, useNativeDriver: true }),
-              Animated.timing(pulse, { toValue: 1, duration: 1000, useNativeDriver: true }),
-            ])
-          ),
-        ]);
-        loop.start();
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-      loop?.stop();
-    };
-  }, [sway, pulse]);
-
+export const WarningTicker = React.memo(function WarningTicker() {
+  const { c, isDark } = useTheme();
+  const red = isDark ? c.dangerText : "#b91c1c";
   return (
     <View
       accessible
-      accessibilityLabel={`Warning. ${TEACHER_WARNING}`}
-      style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 8, borderTopWidth: 2, borderBottomWidth: 2, borderColor: c.danger, backgroundColor: c.dangerSoft, overflow: "hidden" }}
+      accessibilityLabel={`Warning. ${HEADLINE}। ${RULES.map((rule) => rule.text).join("। ")}। ${CONSEQUENCE}।`}
+      style={{ marginHorizontal: 12, marginTop: 8, flexDirection: "row", borderRadius: radius.md, borderWidth: 1, borderColor: isDark ? "rgba(244,63,94,0.30)" : "#fecaca", backgroundColor: isDark ? c.surface : "#fff7f7", overflow: "hidden" }}
     >
-      <Animated.View style={{ marginLeft: 8, opacity: pulse }}>
-        <Feather name="alert-triangle" size={20} color={c.danger} />
-      </Animated.View>
-      <View style={{ flex: 1, minWidth: 0, paddingHorizontal: 16, overflow: "hidden" }}>
-        <Animated.Text
-          style={{ color: c.danger, fontSize: 13, lineHeight: 20, fontWeight: "800", textAlign: "center", transform: [{ translateX: sway.interpolate({ inputRange: [-1, 1], outputRange: [-SWAY, SWAY] }) }] }}
-        >
-          {WARNING_TEXT}
-        </Animated.Text>
+      <View style={{ width: 5, backgroundColor: "#dc2626" }} />
+      <View style={{ flex: 1, paddingLeft: 10, paddingRight: 10, paddingVertical: 7, gap: 4 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Icon name="alert-triangle" size={14} color={red} />
+          <Text style={{ flex: 1, color: red, fontSize: 13, lineHeight: 19, fontWeight: "800" }}>{HEADLINE}</Text>
+        </View>
+        {RULES.map((rule) => (
+          <View key={rule.icon} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Icon name={rule.icon} size={12} color={red} style={{ width: 14, textAlign: "center" }} />
+            <Text style={{ flex: 1, color: c.text, fontSize: 11.5, lineHeight: 17, fontWeight: "600" }}>{rule.text}</Text>
+          </View>
+        ))}
+        <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: 1, paddingHorizontal: 9, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: "#dc2626" }}>
+          <Icon name="credit-card" size={11} color="#ffffff" />
+          <Text style={{ flexShrink: 1, color: "#ffffff", fontSize: 11, lineHeight: 17, fontWeight: "700" }}>{CONSEQUENCE}</Text>
+        </View>
       </View>
     </View>
   );
-}
+});

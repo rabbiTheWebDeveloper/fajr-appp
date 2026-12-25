@@ -17,6 +17,7 @@ import { TrialClassesCard } from "@/screens/teacher/dashboard/TrialClassesCard";
 import { NextSessionBanner, TodayScheduleCard } from "@/screens/teacher/dashboard/TodaySchedule";
 import { useOnboarding } from "@/screens/teacher/shell/onboarding";
 import { useTeacher } from "@/screens/teacher/TeacherContext";
+import { WhatsAppGroupCard } from "@/screens/teacher/dashboard/WhatsAppGroupCard";
 import type { TeacherTrialsData } from "@/screens/teacher/TrialsScreen";
 import { Screen, Segmented, SwitchView, T } from "@/ui";
 
@@ -98,6 +99,7 @@ export default function TeacherDashboardScreen() {
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
         {welcome}
+        <WhatsAppGroupCard />
         <TeacherOnboarding onboarding={onboarding} />
       </Screen>
     );
@@ -110,6 +112,8 @@ export default function TeacherDashboardScreen() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       {welcome}
+
+      <WhatsAppGroupCard />
 
       {/* First-week checklist for new teachers; becomes the "all set" panel when finished */}
       <TeacherOnboarding onboarding={onboarding} />

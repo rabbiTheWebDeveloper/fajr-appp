@@ -33,7 +33,7 @@ const WHAT_YOU_GET: Record<RemindersCardProps["role"], string[]> = {
   ],
   student: [
     "When each class starts: an alert with sound and vibration",
-    "When your teacher starts the class: a notification right away",
+    "When your instructor starts the class: a notification right away",
     "8:00 PM: today's classes and your attendance",
   ],
   trial: [

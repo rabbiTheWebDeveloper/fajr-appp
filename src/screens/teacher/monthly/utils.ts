@@ -1,13 +1,15 @@
+import { useEffect, useMemo, useState } from "react";
+
+import { api } from "@/api/client";
 import { DAY_NAMES, MONTH_NAMES, MONTH_SHORT, academyDateKey, formatDate } from "@/lib/format";
+import { useFetch, type FetchState } from "@/lib/hooks";
 import type { Palette } from "@/theme/palette";
 
-/** GET / PATCH /api/teacher-portal/class-monthly */
+/** GET /api/teacher-portal/class-monthly. Read only: attendance is marked when a class is ended, the office corrects it later. */
 export const CLASS_MONTHLY_PATH = "/api/teacher-portal/class-monthly";
 export const PAGE_SIZE = 15;
-/** The calendar and the PDF load the whole month in one page (the route caps `limit` at 500) */
-export const FULL_MONTH_LIMIT = 500;
-
-export type Attendance = "present" | "absent" | "not-marked";
+/** The calendar and the PDF load the whole month, as many classes at a time as the route gives */
+const FULL_MONTH_LIMIT = 500;
 
 export interface Session {
   _id: string;
@@ -68,6 +70,45 @@ export interface MonthlyReply {
   pagination?: PageInfo;
   month?: string;
   date?: string;
+}
+
+type Filters = Record<string, string>;
+
+/** Every class that matches from `firstPage` on, however many there are */
+export async function loadAllSessions(filters: Filters, firstPage = 1): Promise<Session[]> {
+  const all: Session[] = [];
+  for (let page = firstPage, totalPages = firstPage; page <= totalPages; page++) {
+    const reply = await api.get<MonthlyReply>(CLASS_MONTHLY_PATH, { ...filters, page, limit: FULL_MONTH_LIMIT });
+    if (!reply.success) throw new Error(reply.message || "Failed to load class sessions");
+    all.push(...(reply.sessions ?? []));
+    totalPages = reply.pagination?.totalPages || 1;
+  }
+  return all;
+}
+
+/** Every class of a month for the calendar. The first page is nearly always all of it; a fuller month gets the rest after it. */
+export function useMonthSessions(month: string): FetchState<MonthlyReply> & { sessions: Session[] } {
+  const first = useFetch<MonthlyReply>(CLASS_MONTHLY_PATH, { month, page: 1, limit: FULL_MONTH_LIMIT });
+  const [rest, setRest] = useState<{ after: MonthlyReply; sessions: Session[] } | null>(null);
+  const { data, loading } = first;
+
+  useEffect(() => {
+    if (!data || loading || (data.pagination?.totalPages ?? 1) <= 1) return undefined;
+    let live = true;
+    loadAllSessions({ month }, 2)
+      .then((sessions) => {
+        if (live) setRest({ after: data, sessions });
+      })
+      .catch(() => {
+        // The first page stays on show; the next reload tries again
+      });
+    return () => {
+      live = false;
+    };
+  }, [data, loading, month]);
+
+  const sessions = useMemo(() => [...(data?.sessions ?? []), ...(rest && rest.after === data ? rest.sessions : [])], [data, rest]);
+  return { ...first, sessions };
 }
 
 export const EMPTY_SUMMARY: Summary = { total: 0, present: 0, absent: 0, notMarked: 0, completed: 0, scheduled: 0, cancelled: 0, totalMins: 0 };

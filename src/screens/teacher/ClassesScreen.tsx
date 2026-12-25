@@ -324,7 +324,8 @@ export default function TeacherClassesScreen() {
         openTab("completed");
         // Summed from the breakdown, which already holds the streak bonus
         const earned = json.gems?.breakdown?.reduce((sum, item) => sum + (Number(item.gems) || 0), 0);
-        toastAfterSheet("success", typeof earned === "number" && earned !== 0 ? `Class ended & saved! ✅\n${earned > 0 ? `+${earned}` : earned} 💎 gems` : "Class ended & saved! ✅");
+        if (json.gems?.tooShort) toastAfterSheet("info", `Class saved. No gems: it ended before ${json.gems.minMinutes} minutes.`);
+        else toastAfterSheet("success", typeof earned === "number" && earned !== 0 ? `Class ended & saved! ✅\n${earned > 0 ? `+${earned}` : earned} 💎 gems` : "Class ended & saved! ✅");
         successFeedback();
       } else if (action === "reset") {
         openTab("scheduled");

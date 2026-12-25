@@ -35,7 +35,7 @@ const GATEWAY_CHANNELS = [
 export default function StudentPaymentsScreen() {
   const { c } = useTheme();
   const { user } = useAuth();
-  const { data, loading, refreshing, error, refresh, reload, retry, setData } = useFetch<PaymentsReply>(PAYMENTS_PATH);
+  const { data, loading, refreshing, error, refresh, reload, retry, setData } = useFetch<PaymentsReply>(PAYMENTS_PATH, undefined, { cache: false });
 
   const [tab, setTab] = useState<PayTab>("online");
   const [sslAmount, setSslAmount] = useState("");

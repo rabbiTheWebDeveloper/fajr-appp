@@ -33,6 +33,10 @@ to catch broken imports), `npm run prebuild` (re-creates the `android/` folder f
 To release a new version: raise `expo.version` and `expo.android.versionCode` in `app.json`, run
 `npm run prebuild`, then `npm run build:apk`.
 
+"Update available" (`src/lib/app-update.ts`, `src/navigation/UpdatePrompt.tsx`): when the app's Play Store page shows a
+higher version than the phone has, the app offers the update. It compares `expo.version`, so raise that for every
+release, not only `versionCode`. The store's answer is kept for 6 hours and "Later" lasts 24 hours.
+
 ## The signing key (back it up)
 
 `signing/fajr-academy-release.keystore` and `signing/keystore.properties` sign every release. Android only
@@ -48,7 +52,8 @@ app.json                Expo config (name, package, permissions, plugins)
 plugins/                Android build tweaks applied on prebuild (release signing, Windows path limit)
 scripts/build-apk.bat   one-step release build
 src/
-  api/                  client.ts (the one door to the server), session.ts (login token storage)
+  api/                  client.ts (the one door to the server), session.ts (login token storage), reply-cache.ts
+                        (recent answers kept in memory, so a page opened again shows at once while it refreshes)
   auth/                 AuthContext: sign in / out, session restore, role check
   navigation/           Root / Guest / Student / Teacher / Trial navigators, app bar, route names, website-path mapping
   notifications/        bell inbox, on-phone class reminders
@@ -57,7 +62,7 @@ src/
                         transitions (forward slides in from the leading side, back from the other)
   lib/                  formatting + academy-time helpers, files (pick / upload / PDF), device helpers,
                         and logic files copied unchanged from the website
-  config/               teacher onboarding steps (copied from the website)
+  config/               teacher onboarding steps and community links (copied from the website)
   screens/auth          welcome slider, login, forgot password
   screens/guest         open to everyone, no sign-in: Home, Prayer Times, Qur'an, Du'a & Masala, and the free trial
                         sign-up (needs one server route: docs/trial-signup-api.md)
@@ -77,9 +82,15 @@ src/
 - These files are copies of website files and must be re-copied when the originals change:
   `src/lib/student-dashboard-shared.ts`, `src/lib/teacher-slot-shared.ts`, `src/lib/islamic-data.ts`,
   `src/lib/teacher-profile-helper.ts`, `src/lib/teacher-salary-calculator.ts`, `src/lib/teacher-salary-lock.ts`,
-  `src/lib/teacher-assignment-periods.ts`, `src/lib/teacher-today.ts`,
+  `src/lib/teacher-assignment-periods.ts`, `src/lib/teacher-today.ts`, `src/lib/teacher-leaderboard.ts`,
+  `src/lib/gem-rules.ts`, `src/config/community-links.ts`,
   `src/lib/student-feedback.ts`, `src/config/teacher-onboarding.ts`, `src/lib/trial-config.ts` (the website's
   `lib/trial/config.ts`; when re-copying, keep the `typeof process` guard on `ADMISSION_WHATSAPP`).
+  `islamic-data.ts` differs from the website on purpose: the app works out Asr by the Hanafi school (shadow factor 2, the
+  website uses 1.5). Keep that line when re-copying.
+- On screen the teaching staff are called "Instructor", as on the website. Code, routes and API names keep `teacher`.
+- Answers are cached in memory only, for up to 10 minutes, and forgotten after any change is saved and on sign-in or
+  sign-out. Pass `{ cache: false }` to `useFetch` for forms and amounts to pay.
 - Sign-in: the server sets an `auth_token` cookie valid for 7 days. The app stores it encrypted on the phone
   and sends it with each request. When it expires the app returns to the login screen.
 - Notifications: the bell shows the same inbox as the website. The website's browser push does not reach a

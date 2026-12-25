@@ -24,8 +24,8 @@ const LANGUAGE_OPTIONS: Option<TrialLanguage>[] = [
 
 const TEACHER_OPTIONS: Option<TeacherPreference>[] = [
   { value: "any", label: "No preference" },
-  { value: "female", label: "Female teacher" },
-  { value: "male", label: "Male teacher" },
+  { value: "female", label: "Female instructor" },
+  { value: "male", label: "Male instructor" },
 ];
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: IconName }[] = [
@@ -81,7 +81,7 @@ function PreferencesForm({ profile, onSaved }: { profile: TrialMe["profile"]; on
         <Input label="WhatsApp number" value={whatsappNumber} onChangeText={setWhatsappNumber} maxLength={30} keyboardType="phone-pad" />
         <Input label="Country" value={country} onChangeText={setCountry} maxLength={60} autoCapitalize="words" />
         <Select label="Class language" value={preferredLanguage} options={LANGUAGE_OPTIONS} onChange={setPreferredLanguage} icon="globe" />
-        <Select label="Preferred teacher" value={preferredTeacherGender} options={TEACHER_OPTIONS} onChange={setPreferredTeacherGender} icon="user" />
+        <Select label="Preferred instructor" value={preferredTeacherGender} options={TEACHER_OPTIONS} onChange={setPreferredTeacherGender} icon="user" />
         {error ? <Banner tone="danger" message={error} /> : null}
         <Button title="Save preferences" icon="save" variant="navy" block loading={busy} onPress={() => void save()} />
       </View>

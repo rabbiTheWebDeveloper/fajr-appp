@@ -187,6 +187,9 @@ export function timeAgo(value: Date | string | number | null | undefined, now: D
   return formatDate(then, "dayMonth");
 }
 
+/** A number in Bangla digits: 45 -> "৪৫" (the phone's own number formatting does not know them everywhere) */
+export const banglaDigits = (value: number | string): string => String(value).replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[Number(digit)]);
+
 /** 12500 -> "12,500" (no decimals unless the amount has them) */
 export function formatNumber(value: number | string | null | undefined, maxDecimals = 2): string {
   const n = typeof value === "string" ? Number(value) : value;

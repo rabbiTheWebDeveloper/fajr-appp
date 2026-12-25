@@ -3,12 +3,14 @@
 // Every number comes from real records (the student's fee, the weekly schedule, the class sessions); a number that
 // cannot be known, such as the month's classes of a student with no schedule, is `null` and the tab says so.
 //
-// Salary rules (agreed with the office 2026-12-22):
+// Salary rules (agreed with the office 2026-12-22; fixed salary by classes since 2026-12-25):
 // - Per-student salary: each student brings `share × classes done ÷ the classes of the WHOLE month's routine`, never
 //   more than the days the student was with the teacher. A student who changes teacher mid-month is split between the
 //   two teachers by the classes each taught, so the month's share is never paid twice.
-// - Fixed (monthly) salary: the full salary. The class percentage does not reduce it; a finished month under the lock
-//   threshold is held (locked) until the office releases it (see teacher-salary-lock.ts).
+// - Fixed (monthly) salary: earned by classes too, student by student. The salary is spread evenly over all the routine
+//   classes of the teacher's students (on their days with the teacher), so each student brings `salary × classes done ÷
+//   all those classes`, and every routine class done brings the full salary. With no routine classes nothing is earned.
+// - A finished month under the lock threshold is held (locked) until the office releases it (see teacher-salary-lock.ts).
 // - Class percentage (progress) is unchanged: classes done ÷ the routine's classes on the days the student was with
 //   the teacher (assign date up to the day before the unassign date).
 import { SLOT_DAYS, runsOn, scheduleTimes, type ScheduleTimes, type SlotDay } from "@/lib/teacher-slot-shared";
@@ -56,10 +58,11 @@ export interface CalculatorStudent {
   monthlyShare: number | null;
   /**
    * The most the student can add to the salary this month: `monthlyShare` × the student's classes ÷ the whole month's
-   * classes (the full share for a student who was with the teacher all month). Null on a fixed salary or with no routine.
+   * classes (the full share for a student who was with the teacher all month). On a fixed salary: the salary × the
+   * student's classes ÷ the classes of all the teacher's students. Null with no routine.
    */
   fullSalary: number | null;
-  /** What the classes done so far have earned: `monthlyShare` × counted classes ÷ the whole month's classes; null when unknown */
+  /** What the classes done so far have earned: as `fullSalary`, with the counted classes done in place of the student's classes; null when unknown */
   earnedSalary: number | null;
 }
 
@@ -89,7 +92,7 @@ export interface CalculatorTotals {
   progress: number | null;
   /** The month's salary when every routine class is done (the fixed salary itself on a fixed salary) */
   fullSalary: number;
-  /** Earned by the classes done so far (the fixed salary itself on a fixed salary) */
+  /** Earned by the classes done so far */
   earnedSalary: number;
 }
 
@@ -147,13 +150,16 @@ export function salaryEarnedOf(data: SalaryCalculatorData): SalaryEarned {
 /** How the "Salary Earned" number was worked out, in the words of the card's "Calculation Logic" pop-up */
 export function salaryEarnedExplanation(e: SalaryEarned): string {
   const classes = `${e.countedClasses} of ${e.totalClasses} routine classes done`;
+  const left = e.unscheduled > 0 ? ` ${e.unscheduled} ${e.unscheduled === 1 ? "student has" : "students have"} no routine and cannot be counted.` : "";
   if (e.salaryType === "monthly") {
-    const pct = e.totalClasses > 0 ? ` (${Math.round((e.countedClasses / e.totalClasses) * 100)}%)` : "";
-    return `Fixed monthly salary ${formatTaka(e.rate)}, paid in full: ${classes}${pct}. If a finished month ends under ${SALARY_LOCK_THRESHOLD}% of the routine classes, the salary is held (locked) until the Teachers Development Department releases it. The final salary is the one generated on the Salary page.`;
+    if (e.totalClasses === 0) {
+      return `Fixed monthly salary ${formatTaka(e.rate)}, counted by the classes done. Your students have no routine classes in this month, so nothing can be counted yet.${left} The final salary is the one generated on the Salary page.`;
+    }
+    const pct = Math.round((e.countedClasses / e.totalClasses) * 100);
+    return `Fixed monthly salary ${formatTaka(e.rate)} × (classes done ÷ routine classes of all your students), counted student by student: ${classes} (${pct}%). All routine classes done: ${formatTaka(e.full)}.${left} Classes beyond a student's routine add nothing. If a finished month ends under ${SALARY_LOCK_THRESHOLD}%, the salary is held (locked) until the Instructors Development Department releases it. An estimate: the final salary is the one generated on the Salary page.`;
   }
   const share = e.salaryType === "per-student-percentage" ? `monthly fee × ${e.rate}%` : formatTaka(e.rate);
   const formula = `For each student: ${share} × (classes done ÷ classes in the whole month's routine), added up over ${e.students} ${e.students === 1 ? "student" : "students"}: ${classes}. A student who joined or left during the month brings only the classes of their days with you. All routine classes done: ${formatTaka(e.full)}.`;
-  const left = e.unscheduled > 0 ? ` ${e.unscheduled} ${e.unscheduled === 1 ? "student has" : "students have"} no routine and cannot be counted.` : "";
   return `${formula}${left} Classes beyond a student's routine add nothing. An estimate: the final salary is the one generated on the Salary page.`;
 }
 
@@ -227,9 +233,9 @@ export interface StudentInput {
 /**
  * One student's row. The class percentage is measured against the routine's classes on the student's days with the
  * teacher; the salary against the whole month's classes, so a student who was with the teacher for half the month
- * brings at most half the monthly share.
+ * brings at most half the monthly share. A fixed salary is filled in by `buildCalculatorStudents`: it needs every student.
  */
-export function buildCalculatorStudent(input: StudentInput, salaryType: CalculatorSalaryType, rate: number, month: string): CalculatorStudent {
+function buildCalculatorStudent(input: StudentInput, salaryType: CalculatorSalaryType, rate: number, month: string): CalculatorStudent {
   const weekly = weeklyClassesOf(input.schedule);
   const periods = input.periods && input.periods.length > 0 ? input.periods : [{ ...WHOLE_MONTH }];
   const scheduled = weekly.length > 0;
@@ -264,9 +270,29 @@ export function buildCalculatorStudent(input: StudentInput, salaryType: Calculat
 }
 
 /**
- * The totals of the students given (the tab passes the rows its search leaves). A fixed monthly salary is the salary
- * itself, whatever the classes; per student, the students' month amounts are added up (students with no routine add
- * nothing and are reported in `unscheduled` / `unscheduledShare`).
+ * The rows of all the teacher's students in the month. A fixed monthly salary is split over them by their routine
+ * classes; those parts are not rounded, so that they add up to exactly the salary.
+ */
+export function buildCalculatorStudents(inputs: StudentInput[], salaryType: CalculatorSalaryType, rate: number, month: string): CalculatorStudent[] {
+  const rows = inputs.map((input) => buildCalculatorStudent(input, salaryType, rate, month));
+  if (salaryType !== "monthly") return rows;
+  const allClasses = rows.reduce((sum, s) => sum + (s.totalClasses ?? 0), 0);
+  if (allClasses === 0) return rows;
+  return rows.map((s) =>
+    s.totalClasses === null
+      ? s
+      : {
+          ...s,
+          fullSalary: (rate * s.totalClasses) / allClasses,
+          earnedSalary: (rate * Math.min(s.doneClasses, s.totalClasses)) / allClasses,
+        }
+  );
+}
+
+/**
+ * The totals of the students given (the tab passes the rows its search leaves): the students' month amounts added up.
+ * Students with no routine add nothing and are reported in `unscheduled` / `unscheduledShare`. A fixed salary with no
+ * routine classes to split it over is still the month's full salary, with nothing earned.
  */
 export function calculatorTotals(students: CalculatorStudent[], salaryType: CalculatorSalaryType, rate: number): CalculatorTotals {
   const scheduled = students.filter((s) => s.totalClasses !== null);
@@ -275,8 +301,8 @@ export function calculatorTotals(students: CalculatorStudent[], salaryType: Calc
   const cappedDone = scheduled.reduce((sum, s) => sum + Math.min(s.doneClasses, s.totalClasses ?? 0), 0);
   const share = totalClasses > 0 ? cappedDone / totalClasses : null;
   const perStudent = salaryType !== "monthly";
-  const fullSalary = perStudent ? roundMoney(students.reduce((sum, s) => sum + (s.fullSalary ?? 0), 0)) : roundMoney(rate);
-  const earnedSalary = perStudent ? roundMoney(students.reduce((sum, s) => sum + (s.earnedSalary ?? 0), 0)) : roundMoney(rate);
+  const fullSalary = perStudent || totalClasses > 0 ? roundMoney(students.reduce((sum, s) => sum + (s.fullSalary ?? 0), 0)) : roundMoney(rate);
+  const earnedSalary = roundMoney(students.reduce((sum, s) => sum + (s.earnedSalary ?? 0), 0));
   return {
     students: students.length,
     monthlyFee: roundMoney(students.reduce((sum, s) => sum + s.monthlyFee, 0)),

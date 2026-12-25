@@ -91,7 +91,7 @@ export default function LoginScreen({ onBack, onSignUp }: { onBack?: () => void;
             <Text style={{ marginTop: 12, color: "#ffffff", fontSize: 22, fontWeight: "900", letterSpacing: 0.4 }}>
               FAJR <Text style={{ color: "#DFB76C" }}>ACADEMY</Text>
             </Text>
-            <Text style={{ marginTop: 2, color: "rgba(191,219,254,0.75)", fontSize: 12.5, fontWeight: "500" }}>Student, Teacher &amp; Trial App</Text>
+            <Text style={{ marginTop: 2, color: "rgba(191,219,254,0.75)", fontSize: 12.5, fontWeight: "500" }}>Student, Instructor &amp; Trial App</Text>
           </View>
 
           {/* Card */}
@@ -201,7 +201,7 @@ export default function LoginScreen({ onBack, onSignUp }: { onBack?: () => void;
             {onSignUp ? <Button title="New here? Create a trial account" icon="user-plus" variant="gold" block disabled={busy} onPress={onSignUp} /> : null}
 
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 12, borderTopWidth: 1, borderTopColor: "#e2e8f0" }}>
-              <Text style={{ color: "#475569", fontSize: 12 }}>Verify Student or Teacher ID?</Text>
+              <Text style={{ color: "#475569", fontSize: 12 }}>Verify Student or Instructor ID?</Text>
               <Pressable
                 onPress={() => void openInApp("/verify")}
                 accessibilityRole="button"
@@ -213,7 +213,7 @@ export default function LoginScreen({ onBack, onSignUp }: { onBack?: () => void;
             </View>
           </View>
 
-          <Text style={{ marginTop: 18, color: "rgba(191,219,254,0.6)", fontSize: 11.5, textAlign: "center" }}>Student and teacher accounts are created by the academy. Staff and admins sign in on the website.</Text>
+          <Text style={{ marginTop: 18, color: "rgba(191,219,254,0.6)", fontSize: 11.5, textAlign: "center" }}>Student and instructor accounts are created by the academy. Staff and admins sign in on the website.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
 

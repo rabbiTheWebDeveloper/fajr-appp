@@ -94,7 +94,7 @@ export function EditScheduleSheet({ student, teacherId, onClose, onSaved }: Edit
       onClose={onClose}
       full
       title="Edit Student Details"
-      subtitle={`Assigned to Teacher ID: ${teacherId || "Loading..."}`}
+      subtitle={`Assigned to Instructor ID: ${teacherId || "Loading..."}`}
       footer={
         <Row gap={10}>
           <Button title="Cancel" variant="secondary" block style={{ flex: 1 }} onPress={onClose} />

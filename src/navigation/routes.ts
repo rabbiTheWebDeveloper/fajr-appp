@@ -81,7 +81,7 @@ export const ROUTE_TITLES: Record<RouteName, string> = {
   TeacherStudents: "My Students",
   TeacherTrials: "Trial Classes",
   TeacherLearningMaterials: "Learning Materials",
-  TeacherHelpdesk: "Teacher's Helpdesk",
+  TeacherHelpdesk: "Instructor's Helpdesk",
   TeacherCeoRequest: "CEO Direct Line",
   TeacherFeedback: "Student Feedback",
   TeacherLeaderboard: "Leaderboard",

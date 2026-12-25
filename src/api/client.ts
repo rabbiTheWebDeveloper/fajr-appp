@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 
+import { forgetReplies } from "@/api/reply-cache";
 import { Session } from "@/api/session";
 
 /**
@@ -101,6 +102,7 @@ let held: { message: string; generation: number } | null = null;
  */
 export function markSessionReplaced() {
   generation += 1;
+  forgetReplies();
 }
 
 /**
@@ -140,6 +142,9 @@ function buildUrl(path: string, params?: Params): string {
   }
   return url;
 }
+
+/** Writes that change nothing a page shows: they leave the remembered replies alone (see reply-cache.ts) */
+const QUIET_WRITES = ["/api/track-visit", "/api/portal-notifications", "/api/push/"];
 
 function statusMessage(status: number): string {
   if (status === 401) return "Your session has ended. Please sign in again.";
@@ -187,6 +192,8 @@ export async function apiRaw<T = any>(path: string, options: RequestOptions = {}
       signal: controller.signal,
     });
   } catch (error) {
+    // The answer to a write got lost: it may have been saved all the same
+    if (method !== "GET") forgetReplies();
     if (signal?.aborted) throw new ApiError("Cancelled.", 0);
     if ((error as { name?: string } | null)?.name === "AbortError") {
       throw new ApiError("The server took too long to answer. Check your internet connection and try again.", 0);
@@ -219,6 +226,8 @@ export async function apiRaw<T = any>(path: string, options: RequestOptions = {}
   if (response.status === 403 && (data as { mustChangePassword?: unknown } | null)?.mustChangePassword === true) {
     onMustChangePassword?.();
   }
+
+  if (method !== "GET" && response.ok && !QUIET_WRITES.some((quiet) => path.startsWith(quiet))) forgetReplies();
 
   return { status: response.status, ok: response.ok, data, headers: response.headers };
 }

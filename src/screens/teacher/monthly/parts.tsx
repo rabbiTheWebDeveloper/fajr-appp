@@ -1,12 +1,12 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 
 import { absoluteUrl } from "@/api/client";
 import { formatTime12, titleCase } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius, type Tone } from "@/theme/palette";
 import { Avatar, Badge, Icon, Row, T } from "@/ui";
-import { sessionDateLabel, sessionMinutes, type Attendance, type Session } from "@/screens/teacher/monthly/utils";
+import { sessionDateLabel, sessionMinutes, type Session } from "@/screens/teacher/monthly/utils";
 
 /** Student photos are stored as full URLs; a site-relative one is made absolute */
 export function avatarUri(avatar?: string | null): string | null {
@@ -22,6 +22,7 @@ export function AttBadge({ status }: { status: string }) {
 const STATUS_LOOK: Record<string, { label: string; tone: Tone }> = {
   scheduled: { label: "Scheduled", tone: "primary" },
   "in-progress": { label: "In Progress", tone: "warning" },
+  paused: { label: "Paused", tone: "primary" },
   completed: { label: "Completed", tone: "success" },
   cancelled: { label: "Cancelled", tone: "danger" },
 };
@@ -36,51 +37,14 @@ export function LevelBadge({ level }: { level: string }) {
   return <Badge label={titleCase(level)} tone={tone} />;
 }
 
-const ATTENDANCE_OPTIONS: { value: Attendance; label: string }[] = [
-  { value: "present", label: "Present" },
-  { value: "absent", label: "Absent" },
-  { value: "not-marked", label: "Unmark" },
-];
-
-/** The three quick-update buttons; the one matching the saved attendance is filled */
-export function AttendanceButtons({ current, busy, onPick }: { current: string; busy: boolean; onPick: (next: Attendance) => void }) {
-  const { c } = useTheme();
-  return (
-    <Row gap={8}>
-      {ATTENDANCE_OPTIONS.map((option) => {
-        const active = current === option.value;
-        const bg = !active ? c.surfaceAlt : option.value === "present" ? c.success : option.value === "absent" ? c.danger : c.textMuted;
-        const fg = !active ? c.textMuted : option.value === "not-marked" ? c.surface : "#ffffff";
-        return (
-          <Pressable
-            key={option.value}
-            disabled={busy}
-            onPress={() => onPick(option.value)}
-            accessibilityRole="button"
-            accessibilityLabel={`Mark as ${option.value}`}
-            accessibilityState={{ selected: active, disabled: busy }}
-            style={{ flex: 1, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: bg, borderWidth: active ? 0 : 1, borderColor: c.border, opacity: busy ? 0.5 : 1 }}
-          >
-            <Text numberOfLines={1} style={{ color: fg, fontSize: 12.5, fontWeight: "700" }}>
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </Row>
-  );
-}
-
 interface SessionDetailsProps {
   session: Session;
   /** Row number in the whole filtered list (shown as "#12") */
   index?: number;
-  busy: boolean;
-  onAttendance: (next: Attendance) => void;
 }
 
-/** Everything the report knows about one class, with the attendance quick update */
-export function SessionDetails({ session: s, index, busy, onAttendance }: SessionDetailsProps) {
+/** Everything the report knows about one class. Read only: attendance is marked when the class is ended. */
+export function SessionDetails({ session: s, index }: SessionDetailsProps) {
   const { c } = useTheme();
   return (
     <View style={{ gap: 10 }}>
@@ -125,20 +89,16 @@ export function SessionDetails({ session: s, index, busy, onAttendance }: Sessio
       </Row>
 
       <Row justify="space-between">
-        <StatusBadge status={s.status} />
+        <Row gap={6} wrap style={{ flex: 1 }}>
+          <StatusBadge status={s.status} />
+          <AttBadge status={s.studentAttendance} />
+        </Row>
         {typeof index === "number" ? (
           <T variant="caption" color="faint">
             #{index}
           </T>
         ) : null}
       </Row>
-
-      <View style={{ gap: 6 }}>
-        <T variant="label" color="faint">
-          Attendance (Quick Update)
-        </T>
-        <AttendanceButtons current={s.studentAttendance} busy={busy} onPick={onAttendance} />
-      </View>
 
       {s.notes ? (
         <View style={{ gap: 2 }}>

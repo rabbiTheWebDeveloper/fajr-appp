@@ -107,7 +107,7 @@ export default function TeacherScheduleScreen() {
           <Row gap={6} style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.1)" }}>
             <Icon name="calendar" size={12} color={c.gold} />
             <T variant="caption" color="onDarkMuted" weight="700">
-              Teacher Portal Routine
+              Instructor Portal Routine
             </T>
           </Row>
           <T variant="h2" color="onDark">
