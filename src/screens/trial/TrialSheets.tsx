@@ -73,7 +73,7 @@ export function RequestTrialSheet({ visible, onClose, onSent, defaultCourseId }:
       const reply = await api.post<{ message?: string }>("/api/trial-portal/sessions", { preferredAt, courseId: courseId || undefined, note: note.trim() });
       successFeedback();
       onClose();
-      onSent(reply.message || "Request sent. We will confirm your trial instructor and time soon.");
+      onSent(reply.message || "Request sent. We will confirm your trial teacher and time soon.");
     } catch (e) {
       setError(errorMessage(e, "Could not send your request."));
     } finally {
@@ -86,7 +86,7 @@ export function RequestTrialSheet({ visible, onClose, onSent, defaultCourseId }:
       visible={visible}
       onClose={close}
       title="Request a trial class"
-      subtitle="Tell us when suits you. We will confirm your instructor and the exact time."
+      subtitle="Tell us when suits you. We will confirm your teacher and the exact time."
       footer={
         <Row gap={10}>
           <Button title="Cancel" variant="secondary" style={{ flex: 1 }} block disabled={busy} onPress={close} />
@@ -104,7 +104,7 @@ export function RequestTrialSheet({ visible, onClose, onSent, defaultCourseId }:
         </T>
       </View>
       <Select label="Course" value={courseId} options={courses} onChange={setCourseId} placeholder="Not sure yet / any" clearValue="" icon="book-open" />
-      <Input label="Anything we should know? (optional)" value={note} onChangeText={setNote} multiline maxLength={500} placeholder="e.g. a female instructor please, or the learner is a beginner" />
+      <Input label="Anything we should know? (optional)" value={note} onChangeText={setNote} multiline maxLength={500} placeholder="e.g. a female teacher please, or the learner is a beginner" />
       {error ? <Banner tone="danger" message={error} /> : null}
     </Sheet>
   );

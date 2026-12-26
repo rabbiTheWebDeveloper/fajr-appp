@@ -85,7 +85,7 @@ export default function TeacherDashboardScreen() {
   const welcome = (
     <View>
       <T variant="h1" accessibilityRole="header">
-        Welcome back, Instructor! 👋
+        Welcome back, Teacher! 👋
       </T>
       <T variant="small" color="muted" style={{ marginTop: 2 }}>
         {today.dateLine}

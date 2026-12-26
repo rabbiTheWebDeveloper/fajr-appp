@@ -28,7 +28,7 @@ export function PersonalTab({ settings, onSwitchTab }: { settings: SettingsProfi
     <>
       <SectionCard icon="user" title="Basic Information" subtitle="Official identity and academic assignment parameters.">
         {/* Assigned by the academy: shown, never edited here */}
-        <Input label="Instructor ID" icon="book-open" value={profile?.teacherId || "Auto-assigned"} disabled />
+        <Input label="Teacher ID" icon="book-open" value={profile?.teacherId || "Auto-assigned"} disabled />
         <Input label="Official Designation" icon="briefcase" value={profile?.designation || ""} disabled />
 
         <Input label="Full Name" required icon="user" value={profile?.fullName || ""} onChangeText={(text) => updatePersonal("fullName", text)} autoCapitalize="words" />

@@ -44,11 +44,11 @@ function nextStep(me: MyLeaderboardResult, data: LeaderboardData): string {
   }
   if (me.unrankedReason === "no-routine") return "Your completed classes are not in a weekly routine, so the class percentage cannot be worked out.";
   if (!me.next) return over ? "First place. Congratulations!" : "You are in first place. Keep it up!";
-  if (me.next.points === 0) return `Same score as number ${me.next.rank}: the instructor with more completed classes goes first.`;
+  if (me.next.points === 0) return `Same score as number ${me.next.rank}: the teacher with more completed classes goes first.`;
   return `${plural(me.next.points, "point")} behind number ${me.next.rank}.`;
 }
 
-/** The signed-in instructor's own result, with how it was worked out */
+/** The signed-in teacher's own result, with how it was worked out */
 export function MyRankCard({ data }: { data: LeaderboardData }) {
   const { c } = useTheme();
   const { me } = data;
@@ -57,7 +57,7 @@ export function MyRankCard({ data }: { data: LeaderboardData }) {
     return (
       <Card>
         <T variant="small" color="muted">
-          You have no result for {data.label}: you were not on the instructor list then.
+          You have no result for {data.label}: you were not on the teacher list then.
         </T>
       </Card>
     );

@@ -55,7 +55,7 @@ export function idCardFields(profile: TeacherProfileData | null): IdCardFields {
 
 /** The file name of an exported side, as the website names its downloads */
 export function idCardFileName(profile: TeacherProfileData | null, side: CardSide): string {
-  return `ID-Card-${profile?.teacherId || "Instructor"}-${side.toUpperCase()}`;
+  return `ID-Card-${profile?.teacherId || "Teacher"}-${side.toUpperCase()}`;
 }
 
 /**

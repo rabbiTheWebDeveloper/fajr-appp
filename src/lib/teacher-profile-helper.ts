@@ -35,7 +35,7 @@ export const PROFILE_COMPLETION_FIELDS: ProfileFieldItem[] = [
   // 2. Professional & Academy (4 items)
   {
     key: "category",
-    label: "Instructor category / designation",
+    label: "Teacher category / designation",
     category: "professional",
     check: (t) => {
       if (!t) return false;
@@ -486,7 +486,7 @@ export function calcTeacherPortalCompletion(p: any): TeacherPortalCompletionResu
     },
     {
       key: "category",
-      label: "Instructor category / designation",
+      label: "Teacher category / designation",
       mode: "payment",
       tab: "personal",
       href: "/teacher/settings?tab=personal",

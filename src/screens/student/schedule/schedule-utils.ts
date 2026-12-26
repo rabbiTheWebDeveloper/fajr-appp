@@ -50,7 +50,7 @@ export const timeRangeText = (times: { start: string; end: string }) => `${timeT
  */
 export function buildTimetableHtml(schedule: ScheduleDoc): string {
   const course = escapeHtml(schedule.course?.title || "Class");
-  const teacher = escapeHtml(schedule.teacher?.fullName || "Instructor");
+  const teacher = escapeHtml(schedule.teacher?.fullName || "Teacher");
   const head = DAYS.map((day) => `<th>${DAY_SHORT[day]}</th>`).join("");
   const cells = DAYS.map((day) => {
     if (!hasClassOn(schedule, day)) return `<td><div class="free">Free</div></td>`;

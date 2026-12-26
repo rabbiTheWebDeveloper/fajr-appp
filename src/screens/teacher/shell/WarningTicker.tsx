@@ -11,7 +11,7 @@ const APP_E = "App-\u2060এ";
 const HEADLINE = "সবাইকে নিয়ম মেনে App মেইনটেইন করতে হবে";
 const CONSEQUENCE = "ক্লাস না নিলে বেতনের ওপর প্রভাব পড়বে";
 
-/** The rules every instructor must follow */
+/** The rules every teacher must follow */
 const RULES: { icon: IconName; text: string }[] = [
   { icon: "clock", text: "নির্ধারিত সময়ে ক্লাস নিতে হবে" },
   { icon: "video", text: `${APP_E} সঠিকভাবে ক্লাস Create ও End করতে হবে` },
@@ -19,7 +19,7 @@ const RULES: { icon: IconName; text: string }[] = [
 ];
 
 /**
- * A compact warning card on every page of the instructor portal, as on the website: the headline, the three rules
+ * A compact warning card on every page of the teacher portal, as on the website: the headline, the three rules
  * and what happens when a class is missed. It stands still, so it costs the page under it nothing while scrolling.
  */
 export const WarningTicker = React.memo(function WarningTicker() {

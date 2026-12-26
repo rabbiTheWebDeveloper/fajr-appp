@@ -35,7 +35,7 @@ export interface IdCardModel {
 export function idCardModel(profile: StudentRecord): IdCardModel {
   const course = courseNameOf(profile);
   const guardian = profile.fatherName || profile.motherName;
-  const extraInfo = guardian ? `Guardian: ${guardian}` : profile.teacherName ? `Instructor: ${profile.teacherName}` : profile.bloodGroup ? `Blood Group: ${profile.bloodGroup}` : "Fajr Academy Online";
+  const extraInfo = guardian ? `Guardian: ${guardian}` : profile.teacherName ? `Teacher: ${profile.teacherName}` : profile.bloodGroup ? `Blood Group: ${profile.bloodGroup}` : "Fajr Academy Online";
   // A student without a photo: girls get the academy's default portrait, everyone else the outline
   const photo = profile.avatar || (profile.gender === "female" ? "/default-female.png" : "");
   return {

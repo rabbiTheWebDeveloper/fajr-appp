@@ -52,7 +52,7 @@ const SLIDES: Slide[] = [
     },
     body: {
       bn: "পুরুষ ও মহিলা অভিজ্ঞ উস্তাদদের তত্ত্বাবধানে আপনার সুবিধামতো সময়ে শুদ্ধ উচ্চারণ ও আরবি শিখুন।",
-      en: "Proper pronunciation rules and Arabic foundations with dedicated male & female instructors.",
+      en: "Proper pronunciation rules and Arabic foundations with dedicated male & female teachers.",
     },
   },
   {

@@ -80,10 +80,10 @@ export function ProfileHero({ profile, activeTab, uploadingImage, onChangePhoto,
             )}
           </Row>
           <T variant="h2" color="onDark" numberOfLines={2}>
-            {profile?.fullName || "Instructor Profile"}
+            {profile?.fullName || "Teacher Profile"}
           </T>
           <T variant="small" color="onDarkMuted">
-            {profile?.designation || "Faculty Instructor"}
+            {profile?.designation || "Faculty Teacher"}
           </T>
           <T variant="small" color="onDarkMuted" numberOfLines={1}>
             {profile?.email || "No email"}

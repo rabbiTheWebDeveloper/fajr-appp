@@ -2,7 +2,7 @@
   "expo": {
     "name": "Fajr Academy",
     "slug": "fajr-academy-app",
-    "version": "2.0.13",
+    "version": "2.0.14",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "io.fajracademy.app",
-      "versionCode": 34,
+      "versionCode": 35,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#060d20"

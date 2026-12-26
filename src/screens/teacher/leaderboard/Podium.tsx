@@ -14,7 +14,7 @@ const STANDS: Record<number, { height: number; colors: readonly [string, string]
   3: { height: 44, colors: ["#d97706", "#9a3412"], ring: "#d97706" },
 };
 
-/** The first three instructors of the list. Those who share a place stand equally high. */
+/** The first three teachers of the list. Those who share a place stand equally high. */
 export function Podium({ data }: { data: LeaderboardData }) {
   const { c } = useTheme();
   const winners = data.rows.slice(0, 3);
@@ -25,12 +25,12 @@ export function Podium({ data }: { data: LeaderboardData }) {
       <Row gap={8} justify="center">
         <MIcon name="trophy" size={19} color={c.gold} />
         <Text accessibilityRole="header" style={{ flexShrink: 1, color: c.gold, fontSize: 16, lineHeight: 21, fontWeight: "900" }}>
-          Top instructors {phraseOf(data.timeframe)}
+          Top teachers {phraseOf(data.timeframe)}
         </Text>
       </Row>
       <T variant="small" color="onDarkMuted" center style={{ marginTop: 3, marginBottom: 18 }}>
         {data.label}
-        {sharing > 0 ? `. ${sharing} more ${sharing === 1 ? "instructor shares" : "instructors share"} these places, see the list.` : ""}
+        {sharing > 0 ? `. ${sharing} more ${sharing === 1 ? "teacher shares" : "teachers share"} these places, see the list.` : ""}
       </T>
       <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 8 }}>
         {winners.map((row, index) => (

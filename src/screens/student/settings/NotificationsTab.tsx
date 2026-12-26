@@ -9,7 +9,7 @@ import { Card, Icon, IconChip, Row, T } from "@/ui";
 // What a student is told about, and where it shows up in the app
 const WHAT_YOU_GET: { text: string; where: string }[] = [
   { text: "A reminder 15 minutes before each of your classes", where: "On this phone, even when the app is closed" },
-  { text: "A ping the moment your instructor starts the class", where: "In the bell at the top of the app: tap it to open your classes and join" },
+  { text: "A ping the moment your teacher starts the class", where: "In the bell at the top of the app: tap it to open your classes and join" },
   { text: "Notices from the academy", where: "In the bell at the top of the app" },
 ];
 

@@ -235,12 +235,12 @@ export function buildLessonSummaryHtml(input: LessonSummaryInput, pictures: { lo
         ],
         [
           { text: s.course?.title || "Class Session", size: 8.5, style: "bold" },
-          { text: s.teacher?.fullName || "FAJR Certified Instructor", size: 7.5, color: MUTED, gap: 0.6 },
+          { text: s.teacher?.fullName || "FAJR Certified Teacher", size: 7.5, color: MUTED, gap: 0.6 },
           { text: s.classType && s.classType !== "regular" ? classTypeLabel(s.classType) : "", size: 7, color: NAVY, gap: 0.6 },
         ],
         [
           topic ? { text: topic, size: 8.5 } : { text: "Not recorded", size: 8, style: "italic", color: FAINT },
-          { text: note ? `Instructor's note: ${note}` : "", size: 7.5, style: "italic", color: MUTED, gap: 1.4 },
+          { text: note ? `Teacher's note: ${note}` : "", size: 7.5, style: "italic", color: MUTED, gap: 1.4 },
         ],
         [{ text: `${sessionMinutes(s)} min${planned ? " *" : ""}`, size: 8 }],
         [{ text: attendance.text, size: 8, style: "bold", color: attendance.color }],
@@ -253,7 +253,7 @@ export function buildLessonSummaryHtml(input: LessonSummaryInput, pictures: { lo
       ? `<p class="none">No completed classes were recorded in this month.</p>`
       : `<table class="grid striped lessons">
 <colgroup><col style="width:8mm"><col style="width:26mm"><col style="width:40mm"><col><col style="width:17mm"><col style="width:21mm"></colgroup>
-${headRow(["#", "Date & time", "Course & instructor", "Lesson topic", "Time", "Attendance"])}
+${headRow(["#", "Date & time", "Course & teacher", "Lesson topic", "Time", "Attendance"])}
 <tbody>${lessonRows}</tbody>
 </table>`;
 
@@ -261,7 +261,7 @@ ${headRow(["#", "Date & time", "Course & instructor", "Lesson topic", "Time", "A
   const notes: string[] = [];
   if (totals.plannedOnly > 0) notes.push(`* Planned time. The real running time was not recorded for ${totals.plannedOnly} ${totals.plannedOnly === 1 ? "class" : "classes"}, so the planned time is counted.`);
   if (totals.notMarked > 0) notes.push(`${totals.notMarked} ${totals.notMarked === 1 ? "class has" : "classes have"} no attendance mark.`);
-  notes.push("Attendance, time and lesson topics come from the class records completed by the instructor at the end of each class.");
+  notes.push("Attendance, time and lesson topics come from the class records completed by the teacher at the end of each class.");
 
   const courseRows =
     totals.courses

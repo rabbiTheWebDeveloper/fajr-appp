@@ -69,7 +69,7 @@ export function LiveClassBanner({ meeting, startedAt, onReturn, onEnd }: LiveCla
             {meeting.courseTitle || "Live Classroom"}
           </T>
           <T variant="small" color="onDarkMuted">
-            Instructor: {meeting.teacherName || "FAJR Academy Instructor"}
+            Teacher: {meeting.teacherName || "FAJR Academy Teacher"}
           </T>
         </View>
       </Row>
@@ -145,7 +145,7 @@ export function JoinSheet({ meeting, onClose, onJoin }: JoinSheetProps) {
           ) : (
             <View style={{ minHeight: 48, borderRadius: radius.lg, backgroundColor: c.surfaceAlt, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}>
               <T variant="bodyStrong" color="faint" center>
-                Session link not yet provided by instructor
+                Session link not yet provided by teacher
               </T>
             </View>
           )}
@@ -164,10 +164,10 @@ export function JoinSheet({ meeting, onClose, onJoin }: JoinSheetProps) {
           <Avatar name={shown?.teacherName || "T"} size={40} />
           <View style={{ flex: 1 }}>
             <T variant="caption" color="muted">
-              Assigned Instructor
+              Assigned Teacher
             </T>
             <T variant="bodyStrong" weight="800">
-              {shown?.teacherName || "FAJR Certified Instructor"}
+              {shown?.teacherName || "FAJR Certified Teacher"}
             </T>
           </View>
         </Row>

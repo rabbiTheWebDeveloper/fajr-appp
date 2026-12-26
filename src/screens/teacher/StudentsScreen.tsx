@@ -77,7 +77,7 @@ export default function TeacherStudentsScreen() {
     setStatement({
       student: { fullName: target.fullName, studentId: target.studentId, phone: target.phone, course: target.course },
       note,
-      teacherName: profile?.fullName || "Your Instructor",
+      teacherName: profile?.fullName || "Your Teacher",
       date: todayLongDate(),
     });
   };

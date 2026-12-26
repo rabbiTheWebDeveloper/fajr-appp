@@ -14,7 +14,7 @@ interface TimeframeTab {
   key: Timeframe;
   label: string;
   bangla: string;
-  /** "Top instructors {phrase}", "Your rank {phrase}" */
+  /** "Top teachers {phrase}", "Your rank {phrase}" */
   phrase: string;
   icon: MIconName;
   /** The filled tab, dark enough for white text in both themes */

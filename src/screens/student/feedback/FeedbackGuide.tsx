@@ -8,7 +8,7 @@ import { radius } from "@/theme/palette";
 import { Card, Icon, IconChip, Row, T } from "@/ui";
 
 const STEPS = [
-  { title: "Choose your course", text: "Pick the course you want to review. Your instructor is filled in for you." },
+  { title: "Choose your course", text: "Pick the course you want to review. Your teacher is filled in for you." },
   { title: "Rate 7 areas", text: "Tap a score from 1 to 5 for each area. Every rating is required." },
   { title: "Add comments (optional)", text: "Say what you liked, what could be better, or any problem. Be specific and polite." },
   { title: "Submit once a month", text: "One evaluation per course each month. It cannot be changed after you submit, so check it first." },
@@ -103,7 +103,7 @@ export function FeedbackGuide({ monthLabel }: { monthLabel: string }) {
           <Row gap={8} align="flex-start" style={{ padding: 10, borderRadius: radius.md, backgroundColor: c.successSoft }}>
             <Icon name="lock" size={13} color={c.successText} style={{ marginTop: 2 }} />
             <T variant="caption" color="success" style={{ flex: 1, lineHeight: 16 }}>
-              Your feedback is private. Fajr Academy management reads it to improve your classes. Your instructor sees only an anonymous summary
+              Your feedback is private. Fajr Academy management reads it to improve your classes. Your teacher sees only an anonymous summary
               (average scores and comments, never your name), and only once at least {MIN_ANONYMOUS_REVIEWS} students have rated them. Problems you
               report go to management only.
             </T>

@@ -139,7 +139,7 @@ export default function ActiveClasses({ courses, history, weekly, sessions, onJo
                   <JoinButton item={item} onJoin={onJoin} size="lg" />
                 ) : (
                   <T variant="smallStrong" color="muted">
-                    {paused ? "Your instructor will resume soon." : "Your instructor has not shared the class link yet."}
+                    {paused ? "Your teacher will resume soon." : "Your teacher has not shared the class link yet."}
                   </T>
                 )}
               </Card>
@@ -192,7 +192,7 @@ export default function ActiveClasses({ courses, history, weekly, sessions, onJo
                 <T variant="smallStrong" color="onDark">
                   Join class
                 </T>{" "}
-                button appears here when your instructor shares the class link.
+                button appears here when your teacher shares the class link.
               </T>
             </View>
           )}
@@ -202,7 +202,7 @@ export default function ActiveClasses({ courses, history, weekly, sessions, onJo
           <EmptyState
             icon="calendar"
             title="No classes scheduled yet"
-            message="Your weekly class times will appear here as soon as your instructor sets them. If you expected classes, please contact the academy."
+            message="Your weekly class times will appear here as soon as your teacher sets them. If you expected classes, please contact the academy."
           />
         </Card>
       )}
@@ -296,7 +296,7 @@ export default function ActiveClasses({ courses, history, weekly, sessions, onJo
                     <Row gap={6}>
                       <Icon name="user" size={13} color={c.textFaint} />
                       <T variant="small" color="muted" style={{ flex: 1 }}>
-                        {instructorName(course) || "Instructor to be announced"}
+                        {instructorName(course) || "Teacher to be announced"}
                       </T>
                     </Row>
                   </View>

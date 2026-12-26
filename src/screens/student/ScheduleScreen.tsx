@@ -28,7 +28,7 @@ function SummaryPill({ icon, text, strong }: { icon: IconName; text: string; str
   );
 }
 
-/** A small labelled fact inside the day's class card (TIME, INSTRUCTOR) */
+/** A small labelled fact inside the day's class card (TIME, TEACHER) */
 function Fact({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   const { c } = useTheme();
   return (
@@ -85,7 +85,7 @@ function DayDetail({ schedule, day }: { schedule: ScheduleDoc; day: SlotDay }) {
         </T>
         <Row gap={12} align="flex-start">
           <Fact icon="clock" label="Time" value={timeRangeText(timesOn(schedule, day))} />
-          <Fact icon="user" label="Instructor" value={schedule.teacher?.fullName || "Instructor"} />
+          <Fact icon="user" label="Teacher" value={schedule.teacher?.fullName || "Teacher"} />
         </Row>
       </View>
     </Card>
@@ -118,7 +118,7 @@ function WeekList({ schedule }: { schedule: ScheduleDoc }) {
                   {schedule.course?.title || "Class"}
                 </T>
                 <T variant="small" color="muted" numberOfLines={2}>
-                  {timeText(timesOn(schedule, day).start)} · {schedule.teacher?.fullName || "Instructor"} · Online
+                  {timeText(timesOn(schedule, day).start)} · {schedule.teacher?.fullName || "Teacher"} · Online
                 </T>
               </View>
             ) : (

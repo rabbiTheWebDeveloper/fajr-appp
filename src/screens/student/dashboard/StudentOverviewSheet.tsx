@@ -95,7 +95,7 @@ export default function StudentOverviewSheet({ visible, onClose, student, stats 
         <View style={{ padding: 12, gap: 8 }}>
           <InfoRow icon="user" label="Full Name" value={student?.fullName} />
           <InfoRow icon="book" label="Enrolled Course" value={student?.course || "Assigned shortly"} />
-          <InfoRow icon="book-open" label="Assigned Instructor" value={student?.teacherName || "Will be assigned shortly"} />
+          <InfoRow icon="book-open" label="Assigned Teacher" value={student?.teacherName || "Will be assigned shortly"} />
           <InfoRow icon="mail" label="Email" value={student?.email} />
           <InfoRow icon="phone" label="Phone" value={student?.phone} />
           <InfoRow icon="message-circle" label="WhatsApp" value={student?.whatsappNumber} />
@@ -119,7 +119,7 @@ export default function StudentOverviewSheet({ visible, onClose, student, stats 
                     {cls.courseTitle || student?.course || "Live Class"}
                   </T>
                   <T variant="small" color="muted" numberOfLines={1}>
-                    Instructor: {cls.teacherName || student?.teacherName || "Instructor"}
+                    Teacher: {cls.teacherName || student?.teacherName || "Teacher"}
                   </T>
                   <Row gap={8} justify="space-between">
                     <Row gap={5}>
@@ -142,7 +142,7 @@ export default function StudentOverviewSheet({ visible, onClose, student, stats 
               <T variant="caption" color="muted" center>
                 {weeklyClasses > 0
                   ? `You have ${weeklyClasses} class${weeklyClasses === 1 ? "" : "es"} across ${scheduledDays} day${scheduledDays === 1 ? "" : "s"} this week.`
-                  : "Our academic team will assign your instructor and weekly class times shortly. Your live class links will appear right here automatically."}
+                  : "Our academic team will assign your teacher and weekly class times shortly. Your live class links will appear right here automatically."}
               </T>
             </View>
           )}

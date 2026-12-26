@@ -60,7 +60,7 @@ export function PortfolioTab({ settings }: { settings: SettingsProfile }) {
         </Row>
         <T variant="title">Career Experience, Expertise & Impact</T>
         <T variant="small" color="muted">
-          These portfolio fields are displayed to prospective students, parents, and academic evaluators on the public Instructor Portfolio directory.
+          These portfolio fields are displayed to prospective students, parents, and academic evaluators on the public Teacher Portfolio directory.
         </T>
         <Button title="Live Portfolio Preview" icon="eye" iconRight="external-link" size="sm" onPress={() => void openInApp("/teacher-portfolio")} />
       </Card>
@@ -72,7 +72,7 @@ export function PortfolioTab({ settings }: { settings: SettingsProfile }) {
           value={profile?.portfolioHeadline || ""}
           onChangeText={(text) => updatePortfolio("portfolioHeadline", text)}
           placeholder="e.g. Senior Quran & Tajweed Specialist | 7+ Yrs Exp | Ijazah Holder"
-          hint="Appears prominently under your name on the public instructor card."
+          hint="Appears prominently under your name on the public teacher card."
         />
         <Input
           label="Professional Portfolio / Website URL"
@@ -154,7 +154,7 @@ export function PortfolioTab({ settings }: { settings: SettingsProfile }) {
             <View key={index} style={s.entry}>
               <EntryHeader icon="home" title={`Experience #${index + 1}`} removeLabel="Remove experience" onRemove={() => setPortfolioList("experiences", experiences.filter((_, i) => i !== index))} />
               <Input label="Institute / School / Organization" required value={item.institute || ""} onChangeText={(text) => updateExperience(index, "institute", text)} placeholder="e.g. Al-Madinah Quran Academy" />
-              <Input label="Position / Designation" required value={item.position || ""} onChangeText={(text) => updateExperience(index, "position", text)} placeholder="e.g. Senior Tajweed & Qira'ah Instructor" />
+              <Input label="Position / Designation" required value={item.position || ""} onChangeText={(text) => updateExperience(index, "position", text)} placeholder="e.g. Senior Tajweed & Qira'ah Teacher" />
               <Input label="Time Period / Duration" required value={item.time || ""} onChangeText={(text) => updateExperience(index, "time", text)} placeholder="e.g. 2020 - 2023 or 3 Years" />
               <Input
                 label="Responsibilities & Highlights (Optional)"
@@ -248,7 +248,7 @@ export function PortfolioTab({ settings }: { settings: SettingsProfile }) {
       <SaveStatusCard
         unsaved={unsaved.portfolio}
         title={unsaved.portfolio ? "Unsaved Portfolio Details" : "Portfolio & Career Details Up to Date"}
-        message={unsaved.portfolio ? "Save your updated skills, experiences, qualifications, and impact." : "Your public instructor portfolio is synchronized."}
+        message={unsaved.portfolio ? "Save your updated skills, experiences, qualifications, and impact." : "Your public teacher portfolio is synchronized."}
         buttonTitle={savingMode === "portfolio" ? "Saving Portfolio Changes..." : "Save Portfolio Changes"}
         saving={savingMode === "portfolio"}
         disabled={busy}

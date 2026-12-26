@@ -143,7 +143,7 @@ export function buildClassFlow(s: HistorySession): FlowStep[] {
       const against = diff === 0 ? "as planned" : diff > 0 ? `${diff} min longer than planned` : `${-diff} min shorter than planned`;
       endedDetail = `Ran for ${s.actualDuration} min, ${against}`;
     } else {
-      endedDetail = "Closed by the instructor";
+      endedDetail = "Closed by the teacher";
     }
   }
 
@@ -152,7 +152,7 @@ export function buildClassFlow(s: HistorySession): FlowStep[] {
     attendance === "present" ? "You were marked present" : attendance === "absent" ? "You were marked absent" : "Attendance was not marked";
 
   return [
-    { key: "created", label: "Class created", when: toDate(s.createdAt), detail: "Booked by your instructor", recorded: !!toDate(s.createdAt) },
+    { key: "created", label: "Class created", when: toDate(s.createdAt), detail: "Booked by your teacher", recorded: !!toDate(s.createdAt) },
     {
       key: "scheduled",
       label: "Scheduled for",
@@ -164,7 +164,7 @@ export function buildClassFlow(s: HistorySession): FlowStep[] {
       key: "started",
       label: "Class started",
       when: startedAt,
-      detail: startedAt ? "Instructor opened the class" : "Start time not recorded",
+      detail: startedAt ? "Teacher opened the class" : "Start time not recorded",
       recorded: !!startedAt,
     },
     { key: "ended", label: "Class completed", when: endedAt, detail: endedDetail, recorded: !!endedAt },

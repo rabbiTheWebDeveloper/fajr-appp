@@ -39,7 +39,7 @@ const SECTIONS: MoreSection[] = [
     title: "Support & Settings",
     items: [
       { route: "TeacherAnnouncements", label: "Announcements", icon: "bell", tone: "primary" },
-      { route: "TeacherHelpdesk", label: "Instructor's Helpdesk", icon: "life-buoy", tone: "warning" },
+      { route: "TeacherHelpdesk", label: "Teacher's Helpdesk", icon: "life-buoy", tone: "warning" },
       { route: "TeacherCeoRequest", label: "CEO Direct Line", icon: "send", tone: "violet" },
       { route: "TeacherSettings", label: "Settings", icon: "settings", tone: "neutral" },
     ],
@@ -81,7 +81,7 @@ export default function TeacherMoreScreen() {
 
   return (
     <MoreMenu
-      idLine={profile?.teacherId || "Instructor Portal"}
+      idLine={profile?.teacherId || "Teacher Portal"}
       profileExtra={pills}
       avatarRing={profile ? { percent: score, color: tone.ring, textColor: tone.text, label: `Performance score ${score} out of 100` } : undefined}
       settingsRoute="TeacherSettings"

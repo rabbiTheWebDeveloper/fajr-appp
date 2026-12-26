@@ -18,7 +18,7 @@ const SORTS: { key: SortKey; label: string }[] = [
 
 const pct = (value: number | null) => (value === null ? "–" : `${value}%`);
 
-/** Gold, silver and bronze rows, and the instructor's own */
+/** Gold, silver and bronze rows, and the teacher's own */
 function rowTint(row: LeaderboardRow, c: Palette): string {
   if (row.isMe) return c.primarySoft;
   if (row.rank === 1) return c.warningSoft;
@@ -76,7 +76,7 @@ export function RankingList({ data }: { data: LeaderboardData }) {
 
       {rows.length === 0 ? (
         <T variant="small" color="muted" center style={{ paddingHorizontal: 20, paddingVertical: 32, borderTopWidth: 1, borderTopColor: c.border }}>
-          No instructor in this list matches “{search.trim()}”.
+          No teacher in this list matches “{search.trim()}”.
         </T>
       ) : (
         rows.map((row) => <RankRow key={row._id} row={row} />)

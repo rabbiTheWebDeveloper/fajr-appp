@@ -50,7 +50,7 @@ const HOW_TO_EARN = [
 
 const HOW_TO_USE = [
   `Request a meeting with the CEO. It costs ${CEO_MEETING_GEMS} gems, taken from your total.`,
-  "Your total gems set your tier, from Starter up to Elite Master, which other instructors see on the leaderboard.",
+  "Your total gems set your tier, from Starter up to Elite Master, which other teachers see on the leaderboard.",
   "Gems do not change your leaderboard rank. The rank comes from your classes and your students' feedback.",
 ];
 

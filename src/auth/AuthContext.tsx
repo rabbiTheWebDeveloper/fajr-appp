@@ -33,7 +33,7 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
-const WRONG_PORTAL = "This app is for students, instructors and trial students. Staff and admin accounts sign in on the website: app.fajracademy.io";
+const WRONG_PORTAL = "This app is for students, teachers and trial students. Staff and admin accounts sign in on the website: app.fajracademy.io";
 
 const SESSION_ENDED = "Your session has ended. Please sign in again.";
 

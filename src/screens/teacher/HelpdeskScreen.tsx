@@ -253,7 +253,7 @@ export default function TeacherHelpdeskScreen() {
         <Row gap={8} wrap>
           <HeroPill>
             <Icon name="life-buoy" size={12} color={c.gold} />
-            <Text style={{ color: "#ffffff", fontSize: 11, fontWeight: "600" }}>Instructor Support Center</Text>
+            <Text style={{ color: "#ffffff", fontSize: 11, fontWeight: "600" }}>Teacher Support Center</Text>
           </HeroPill>
           <HeroPill>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: isWeekend ? c.warning : c.success }} />

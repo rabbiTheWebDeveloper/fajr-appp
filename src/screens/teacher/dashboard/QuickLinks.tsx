@@ -20,7 +20,7 @@ const LINKS: { route: RouteName; label: string; icon: IconName; tone: Tone }[] =
   { route: "TeacherFeedback", label: "Student Feedback", icon: "heart", tone: "danger" },
   { route: "TeacherLeaderboard", label: "Leaderboard", icon: "award", tone: "warning" },
   { route: "TeacherAnnouncements", label: "Announcements", icon: "bell", tone: "danger" },
-  { route: "TeacherHelpdesk", label: "Instructor's Helpdesk", icon: "life-buoy", tone: "warning" },
+  { route: "TeacherHelpdesk", label: "Teacher's Helpdesk", icon: "life-buoy", tone: "warning" },
   { route: "TeacherCeoRequest", label: "CEO Direct Line", icon: "send", tone: "violet" },
   { route: "TeacherSettings", label: "Settings", icon: "settings", tone: "neutral" },
 ];

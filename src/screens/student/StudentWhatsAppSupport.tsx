@@ -20,7 +20,7 @@ interface SupportContact {
 // The same three desks as the website's student portal
 const SUPPORT_CONTACTS: SupportContact[] = [
   { id: "support-1", label: "Primary Support Desk", subtitle: "General queries & instant assistance", display: "+880 1410-764581", waDigits: "8801410764581", tel: "+8801410764581", recommended: true },
-  { id: "support-2", label: "Student Care & Classes", subtitle: "Class schedule, instructor & course help", display: "+880 1347-527536", waDigits: "8801347527536", tel: "+8801347527536" },
+  { id: "support-2", label: "Student Care & Classes", subtitle: "Class schedule, teacher & course help", display: "+880 1347-527536", waDigits: "8801347527536", tel: "+8801347527536" },
   { id: "support-3", label: "Accounts & Technical Help", subtitle: "Payments, login & portal support", display: "+880 1857-381244", waDigits: "8801857381244", tel: "+8801857381244" },
 ];
 

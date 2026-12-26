@@ -35,7 +35,7 @@ interface MoreMenuProps {
   avatarRing?: { percent: number; color: string; textColor: string; label: string };
   settingsRoute: RouteName;
   sections: MoreSection[];
-  /** Between the pages and "Appearance" (the instructors' WhatsApp group) */
+  /** Between the pages and "Appearance" (the teachers' WhatsApp group) */
   footer?: React.ReactNode;
   onRefresh?: () => Promise<void>;
 }
@@ -88,7 +88,7 @@ export function MoreMenu({ idLine, profileExtra, avatarRing, settingsRoute, sect
           )}
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <T variant="title" numberOfLines={1}>
-              {user?.fullName || (user?.role === "teacher" ? "Instructor" : "Student")}
+              {user?.fullName || (user?.role === "teacher" ? "Teacher" : "Student")}
             </T>
             {idLine ? (
               <T variant="mono" color="muted" numberOfLines={1}>

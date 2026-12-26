@@ -12,7 +12,7 @@ import { LEADERBOARD_PATH, phraseOf, timeframeIndex, type LeaderboardReply } fro
 import { useTheme } from "@/theme/ThemeContext";
 import { Card, EmptyState, ErrorState, MIcon, Row, Screen, SkeletonCard, SkeletonList, SwitchView, T } from "@/ui";
 
-/** Teacher › Leaderboard: the instructors ranked by their score, today, in the last 7 days, this month or last month */
+/** Teacher › Leaderboard: the teachers ranked by their score, today, in the last 7 days, this month or last month */
 export default function TeacherLeaderboardScreen() {
   const { c } = useTheme();
   const [timeframe, setTimeframe] = useState<Timeframe>("today");
@@ -30,10 +30,10 @@ export default function TeacherLeaderboardScreen() {
         </View>
         <View style={{ flex: 1 }}>
           <T variant="h2" accessibilityRole="header">
-            Instructor Leaderboard
+            Teacher Leaderboard
           </T>
           <T variant="small" color="muted">
-            Top 10 instructors {phraseOf(timeframe)}
+            Top 10 teachers {phraseOf(timeframe)}
           </T>
         </View>
       </Row>
@@ -52,7 +52,7 @@ export default function TeacherLeaderboardScreen() {
                 {/* Its own search and sort for each period */}
                 <RankingList key={timeframe} data={data} />
                 <T variant="small" color="muted" center>
-                  {data.rankedTeachers} of {data.totalTeachers} instructors have a rank. It takes {data.minClasses} completed {classes(data.minClasses)}
+                  {data.rankedTeachers} of {data.totalTeachers} teachers have a rank. It takes {data.minClasses} completed {classes(data.minClasses)}
                   {data.state === "running" ? " so far." : "."}
                 </T>
               </>
@@ -64,7 +64,7 @@ export default function TeacherLeaderboardScreen() {
                   title={`Nobody has a rank ${phraseOf(timeframe)}`}
                   message={
                     data.state === "running"
-                      ? `The first instructor to complete ${data.minClasses} ${classes(data.minClasses)} appears here.`
+                      ? `The first teacher to complete ${data.minClasses} ${classes(data.minClasses)} appears here.`
                       : `A rank needed ${data.minClasses} completed ${classes(data.minClasses)}.`
                   }
                 />

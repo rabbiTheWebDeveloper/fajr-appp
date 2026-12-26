@@ -82,7 +82,7 @@ export interface TicketMutationReply {
 export const TICKETS_PATH = "/api/teacher-portal/tickets";
 
 export const CATEGORIES: Category[] = [
-  { label: "Head of Curriculum and Instructor Development", short: "Curriculum & Development", icon: "book-open", tone: "violet", desc: "Curriculum guidance, pedagogy, syllabus & training" },
+  { label: "Head of Curriculum and Teacher Development", short: "Curriculum & Development", icon: "book-open", tone: "violet", desc: "Curriculum guidance, pedagogy, syllabus & training" },
   { label: "Salary Issue", short: "Salary", mIcon: "cash", tone: "success", desc: "Pay calculations, invoices, deductions, payouts" },
   { label: "Student Issue", short: "Student", mIcon: "school-outline", tone: "info", desc: "Attendance, behaviour, level mismatch, progress" },
   { label: "Class & Schedule Issue", short: "Class & Schedule", mIcon: "calendar-clock", tone: "warning", desc: "Rescheduling, overlapping batches, class links" },
@@ -118,10 +118,10 @@ export const STATUS_TABS: { key: StatusTab; label: string }[] = [
 ];
 
 export const FAQ_ITEMS = [
-  { q: "How fast does the Instructor Support Team respond?", a: "Our academic and administrative team operates Saturday through Thursday. Tickets are reviewed within 2 to 4 business hours, with full resolutions typically completed within 24 hours." },
-  { q: "Why can I only have 1 active ticket at a time?", a: "To ensure prioritized, individual focus on each issue without duplicated requests, instructors can maintain one active (Open / In-Progress) ticket at a time. You can send unlimited replies inside that ticket thread, and submit a new ticket as soon as the current one is resolved." },
+  { q: "How fast does the Teacher Support Team respond?", a: "Our academic and administrative team operates Saturday through Thursday. Tickets are reviewed within 2 to 4 business hours, with full resolutions typically completed within 24 hours." },
+  { q: "Why can I only have 1 active ticket at a time?", a: "To ensure prioritized, individual focus on each issue without duplicated requests, teachers can maintain one active (Open / In-Progress) ticket at a time. You can send unlimited replies inside that ticket thread, and submit a new ticket as soon as the current one is resolved." },
   { q: "How do I report a student absent or unassigned?", a: "Select 'Student Issue' as your category and mention the Student's Full Name, Batch/Course, and the specific date or problem. Our coordinator will follow up directly with the guardian." },
-  { q: "When is monthly instructor salary calculated and distributed?", a: "Salaries are processed by the accounts department between the 1st and 7th of every calendar month. If you notice any discrepancy in class counts, submit a 'Salary Issue' ticket before the 5th." },
+  { q: "When is monthly teacher salary calculated and distributed?", a: "Salaries are processed by the accounts department between the 1st and 7th of every calendar month. If you notice any discrepancy in class counts, submit a 'Salary Issue' ticket before the 5th." },
   { q: "Can I reopen or follow up on a resolved ticket?", a: "No. Once a ticket is marked resolved or closed, it is permanently finalized and cannot be reopened. You can review the full resolution history and submit your satisfaction rating. For an entirely new concern, create a new ticket." },
 ];
 
@@ -146,8 +146,8 @@ export function assigneeName(t: TicketItem): string {
   return "";
 }
 
-/** Older tickets carry their category with the former word for an instructor */
-const currentWording = (label?: string) => (label ?? "").replace(/teacher/g, "instructor").replace(/Teacher/g, "Instructor");
+/** Older tickets carry their category with the word "instructor" for a teacher */
+const currentWording = (label?: string) => (label ?? "").replace(/instructor/g, "teacher").replace(/Instructor/g, "Teacher");
 
 export function resolveCategory(t: Pick<TicketItem, "tags" | "category" | "title">): Category {
   const tag = currentWording(t.tags?.[0]);

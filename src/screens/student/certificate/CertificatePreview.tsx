@@ -142,7 +142,7 @@ export function CertificatePreview({ cert }: { cert: Certificate }) {
           {/* Details bar */}
           <View style={{ flexDirection: "row", alignSelf: "stretch", marginTop: 16, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: PAPER.hairline }}>
             <MetaCell label="Student ID" value={cert.studentId || "N/A"} mono />
-            <MetaCell label="Instructor" value={cert.teacherName || "Instructor"} />
+            <MetaCell label="Teacher" value={cert.teacherName || "Teacher"} />
             <MetaCell label="Date of Enrollment" value={enrollmentDate(cert)} />
           </View>
 
@@ -225,7 +225,7 @@ export function LockedCertificate() {
               </T>
             </View>
             <T variant="caption" color="onDarkMuted" center>
-              Contact administration or your course instructor to request approval.
+              Contact administration or your course teacher to request approval.
             </T>
           </View>
         </View>

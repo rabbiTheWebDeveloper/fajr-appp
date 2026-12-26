@@ -13,9 +13,9 @@ import { radius } from "@/theme/palette";
 import { Button, Card, EmptyState, ErrorState, GradientCard, Icon, IconChip, PressScale, Row, Screen, SectionHeader, Skeleton, SkeletonList, StatTile, T, TileGrid, toast, type IconName } from "@/ui";
 
 const WHY: { icon: IconName; title: string; text: string }[] = [
-  { icon: "shield", title: "Qualified, vetted instructors", text: "Every instructor passes our training and review before teaching." },
+  { icon: "shield", title: "Qualified, vetted teachers", text: "Every teacher passes our training and review before teaching." },
   { icon: "users", title: "One-to-one live classes", text: "Full attention for the learner, at a time that suits your family." },
-  { icon: "award", title: "Clear progress", text: "Monthly reports, certificates and an instructor who knows the learner." },
+  { icon: "award", title: "Clear progress", text: "Monthly reports, certificates and a teacher who knows the learner." },
 ];
 
 /** The trial portal's home: welcome, counts, the next trial, a nudge to review, admission (Pay Now) and why Fajr */
@@ -100,7 +100,7 @@ export default function TrialHomeScreen() {
           Assalamu Alaikum, {firstName}!
         </T>
         <T variant="body" color="onDarkMuted" style={{ marginTop: 6 }}>
-          Welcome to Fajr Academy. Here you can follow your trial classes, meet your instructor, explore our courses and see what other families say.
+          Welcome to Fajr Academy. Here you can follow your trial classes, meet your teacher, explore our courses and see what other families say.
         </T>
         <Row gap={10} wrap style={{ marginTop: 16 }}>
           {canRequest ? <Button title="Request a trial" icon="calendar" variant="gold" onPress={() => setRequestOpen(true)} /> : null}
@@ -156,7 +156,7 @@ export default function TrialHomeScreen() {
               compact
               icon="calendar"
               title={counts.requested > 0 ? "Your request is with our team" : "No trial scheduled right now"}
-              message={counts.requested > 0 ? "We will confirm your instructor and time soon. You will get a notification." : "Request a trial class and we will arrange an instructor for you."}
+              message={counts.requested > 0 ? "We will confirm your teacher and time soon. You will get a notification." : "Request a trial class and we will arrange a teacher for you."}
               actionLabel={canRequest && counts.requested === 0 ? "Request a trial" : undefined}
               onAction={canRequest && counts.requested === 0 ? () => setRequestOpen(true) : undefined}
             />

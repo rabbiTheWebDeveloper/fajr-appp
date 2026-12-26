@@ -131,7 +131,7 @@ export function ProfileTab({ profile, form, errors, message, saving, uploading, 
         <Divider />
         <RecordTile label="Student ID" value={profile.studentId || "—"} mono color="primary" />
         <RecordTile label="Enrolled Course" value={course || "Not assigned yet"} color={course ? undefined : "faint"} />
-        <RecordTile label="Assigned Instructor" value={profile.teacherName || "Not assigned yet"} color={profile.teacherName ? "warning" : "faint"} />
+        <RecordTile label="Assigned Teacher" value={profile.teacherName || "Not assigned yet"} color={profile.teacherName ? "warning" : "faint"} />
         {admission ? <RecordTile label="Admission Date" value={admission} /> : null}
         {monthlyFee > 0 ? <RecordTile label="Monthly Tuition Fee" value={`BDT ${formatNumber(monthlyFee)}`} color="success" /> : null}
       </Card>

@@ -243,7 +243,7 @@ function SignupForm({ initialMode, initialCourse }: { initialMode: SignupMode; i
       />
       <T variant="small" color="muted" style={{ lineHeight: 20 }}>
         {booking
-          ? tr("আপনার অ্যাকাউন্ট খুলে ট্রায়াল ক্লাসের অনুরোধ পাঠানো হবে। শিক্ষক ও সময় আমরা নিশ্চিত করব।", "We will create your account and send your trial request. Our team confirms the instructor and time.")
+          ? tr("আপনার অ্যাকাউন্ট খুলে ট্রায়াল ক্লাসের অনুরোধ পাঠানো হবে। শিক্ষক ও সময় আমরা নিশ্চিত করব।", "We will create your account and send your trial request. Our team confirms the teacher and time.")
           : tr("এখন অ্যাকাউন্ট খুলুন; ট্রায়াল ক্লাস পরে অ্যাপ থেকেই বুক করতে পারবেন।", "Create your account now and book a trial class from the app later.")}
       </T>
 
@@ -303,7 +303,7 @@ function SignupForm({ initialMode, initialCourse }: { initialMode: SignupMode; i
                 ]}
               />
             </Field>
-            <Field label={tr("শিক্ষক", "Instructor")}>
+            <Field label={tr("শিক্ষক", "Teacher")}>
               <Segmented<Form["teacherGender"]>
                 value={form.teacherGender}
                 onChange={(v) => set("teacherGender", v)}
