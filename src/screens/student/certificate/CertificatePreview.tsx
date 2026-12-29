@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { Image, Text, View, type DimensionValue, type ImageStyle, type StyleProp, type ViewStyle } from "react-native";
+import { Image, View, type DimensionValue, type ImageStyle, type StyleProp, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { absoluteUrl } from "@/api/client";
 import { CEO_NAME, DEFAULT_COURSE_NAME, duaText, enrollmentDate, longDate, parentPhrase, type Certificate } from "@/screens/student/certificate/helpers";
 import { useTheme } from "@/theme/ThemeContext";
-import { GradientCard, Icon, T } from "@/ui";
+import { Icon, T, Text } from "@/ui";
 
 /**
  * The certificate is a printed document, so its paper keeps the same white, navy and gold in light and dark mode
@@ -100,7 +100,7 @@ export function CertificatePreview({ cert }: { cert: Certificate }) {
   const strong = { fontWeight: "700", color: PAPER.navy } as const;
 
   return (
-    <View style={{ backgroundColor: PAPER.white, borderRadius: 12, shadowColor: "#000000", shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}>
+    <View style={{ backgroundColor: PAPER.white, borderRadius: 14 }}>
       {/* Navy frame with the gold line inside it */}
       <View style={{ margin: 7, borderWidth: 4, borderColor: PAPER.navy }}>
         <View style={{ borderWidth: 1.5, borderColor: PAPER.gold, paddingHorizontal: 16, paddingTop: 24, paddingBottom: 20, alignItems: "center" }}>
@@ -160,7 +160,7 @@ export function CertificatePreview({ cert }: { cert: Certificate }) {
             <View style={{ width: 66, height: 66, borderRadius: 33, borderWidth: 2.5, borderColor: PAPER.gold, backgroundColor: PAPER.sealTint, alignItems: "center", justifyContent: "center" }}>
               <View style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: PAPER.gold, alignItems: "center", justifyContent: "center" }}>
                 <SiteImage path="/fajr-logo.png" style={{ width: 30, height: 11, opacity: 0.7 }} />
-                <T color={PAPER.gold} center style={{ fontSize: 6, lineHeight: 8, fontWeight: "800", letterSpacing: 0.6 }}>
+                <T color={PAPER.gold} center style={{ fontSize: 6, lineHeight: 8, fontWeight: "700", letterSpacing: 0.6 }}>
                   OFFICIAL SEAL
                 </T>
               </View>
@@ -197,38 +197,15 @@ export function CertificatePreview({ cert }: { cert: Certificate }) {
 export function LockedCertificate() {
   const { c } = useTheme();
   return (
-    <View style={{ borderRadius: 14, borderWidth: 4, borderColor: c.navy, padding: 3, backgroundColor: c.surface }}>
-      <View style={{ borderRadius: 8, borderWidth: 1.5, borderColor: c.gold, backgroundColor: c.surfaceAlt, padding: 14 }}>
-        <View style={{ backgroundColor: c.navy, borderRadius: 24, paddingHorizontal: 20, paddingVertical: 26, alignItems: "center", gap: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" }}>
-          <GradientCard gradient="gold" padding={0} style={{ width: 64, height: 64, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="lock" size={30} color={c.navy} />
-          </GradientCard>
-
-          <View style={{ alignItems: "center", gap: 4 }}>
-            <T variant="h2" color="onDark" center>
-              Certificate Locked
-            </T>
-            <T variant="label" color="gold" center>
-              Admin Approval Required
-            </T>
-          </View>
-
-          <T variant="small" color="onDark" center style={{ opacity: 0.88, lineHeight: 19 }}>
-            This completion certificate is currently locked under administrative review. Once approved by Academy Management, the full certificate preview and PDF download will be automatically unlocked.
-          </T>
-
-          <View style={{ alignSelf: "stretch", alignItems: "center", gap: 8, paddingTop: 14, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)" }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)" }}>
-              <Icon name="clock" size={14} color={c.gold} />
-              <T variant="caption" color="gold">
-                Status: Pending Verification
-              </T>
-            </View>
-            <T variant="caption" color="onDarkMuted" center>
-              Contact administration or your course teacher to request approval.
-            </T>
-          </View>
-        </View>
+    <View style={{ borderRadius: 18, padding: 12, backgroundColor: c.surface }}>
+      <View style={{ alignItems: "center", gap: 8, borderRadius: 10, borderWidth: 2, borderColor: c.gold, paddingHorizontal: 22, paddingVertical: 54 }}>
+        <Icon name="lock" size={52} color={c.gold} weight="fill" />
+        <T variant="h2" center style={{ marginTop: 6 }}>
+          Your certificate is locked
+        </T>
+        <T color="muted" center>
+          It opens by itself as soon as the academy has approved it.
+        </T>
       </View>
     </View>
   );

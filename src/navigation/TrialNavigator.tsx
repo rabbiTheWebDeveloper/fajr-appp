@@ -9,6 +9,7 @@ import { inTabs, tabBarOptions, tabListeners, tabOptions, useStackOptions } from
 import { NotificationsProvider } from "@/notifications/NotificationsContext";
 import { useReminderSync } from "@/notifications/useReminderSync";
 import NotificationsScreen from "@/screens/shared/NotificationsScreen";
+import AdmissionScreen from "@/screens/trial/AdmissionScreen";
 import CoursesScreen from "@/screens/trial/CoursesScreen";
 import HomeScreen from "@/screens/trial/HomeScreen";
 import ProfileScreen from "@/screens/trial/ProfileScreen";
@@ -28,24 +29,24 @@ const TabReviews = inTabs(ReviewsScreen);
 const TabProfile = inTabs(ProfileScreen);
 
 function TrialTabs() {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   // The phone's own reminders for scheduled trials (10 minutes before and at the start)
   useReminderSync(loadTrialReminderPlan);
   return (
-    <Tab.Navigator screenOptions={tabBarOptions(c, isDark, insets.bottom)} screenListeners={tabListeners} backBehavior="firstRoute">
-      <Tab.Screen name="TrialHome" component={TabHome} options={tabOptions("TrialHome", "home", "Home", c, isDark)} />
-      <Tab.Screen name="TrialTrials" component={TabTrials} options={tabOptions("TrialTrials", "calendar", "My Trials", c, isDark)} />
-      <Tab.Screen name="TrialCourses" component={TabCourses} options={tabOptions("TrialCourses", "book-open", "Courses", c, isDark)} />
-      <Tab.Screen name="TrialReviews" component={TabReviews} options={tabOptions("TrialReviews", "message-square", "Reviews", c, isDark)} />
-      <Tab.Screen name="TrialProfile" component={TabProfile} options={tabOptions("TrialProfile", "user", "Profile", c, isDark)} />
+    <Tab.Navigator screenOptions={tabBarOptions(c, insets.bottom)} screenListeners={tabListeners} backBehavior="firstRoute">
+      <Tab.Screen name="TrialHome" component={TabHome} options={tabOptions("TrialHome", "home", "Home", c)} />
+      <Tab.Screen name="TrialTrials" component={TabTrials} options={tabOptions("TrialTrials", "calendar-check", "My trials", c)} />
+      <Tab.Screen name="TrialCourses" component={TabCourses} options={tabOptions("TrialCourses", "books", "Courses", c)} />
+      <Tab.Screen name="TrialReviews" component={TabReviews} options={tabOptions("TrialReviews", "star", "Reviews", c)} />
+      <Tab.Screen name="TrialProfile" component={TabProfile} options={tabOptions("TrialProfile", "user-circle", "Profile", c)} />
     </Tab.Navigator>
   );
 }
 
 /**
  * The trial portal, for people booked in for a free trial class: five tabs (home, their trials, courses, reviews,
- * profile) and the notifications page. Paying admission from the home tab turns the account into a student
+ * profile), the admission page and the notifications page. Paying admission turns the account into a student
  * account, and the app switches to the student portal.
  */
 export default function TrialNavigator() {
@@ -55,7 +56,8 @@ export default function TrialNavigator() {
       <NotificationsProvider>
         <Stack.Navigator screenOptions={stackOptions}>
           <Stack.Screen name={TRIAL_TABS_HOST} component={TrialTabs} options={{ headerShown: false }} />
-          <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ header: () => <AppHeader title={ROUTE_TITLES.Notifications} canGoBack hideBell /> }} />
+          <Stack.Screen name="TrialAdmission" component={AdmissionScreen} options={{ header: () => <AppHeader title={ROUTE_TITLES.TrialAdmission} canGoBack /> }} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ header: () => <AppHeader title={ROUTE_TITLES.Notifications} canGoBack /> }} />
         </Stack.Navigator>
       </NotificationsProvider>
     </TrialProvider>

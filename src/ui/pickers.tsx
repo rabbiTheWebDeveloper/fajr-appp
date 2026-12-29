@@ -1,14 +1,15 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
+import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { DAY_SHORT, MONTH_NAMES, MONTH_SHORT, academyDateKey, academyMonthKey, formatDate, formatMonthKey, formatTime12, shiftMonthKey } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Button, IconButton, Row, T, type IconName } from "@/ui/core";
+import { Button, IconButton, Row, T } from "@/ui/core";
 import { Field } from "@/ui/forms";
+import { Icon, type IconName } from "@/ui/icons";
 import { SwitchView } from "@/ui/motion";
 import { Sheet } from "@/ui/Sheet";
+import { Text } from "@/ui/text";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -39,7 +40,7 @@ export function MonthPicker({ value, onChange, max, min, style }: MonthPickerPro
 
   return (
     <>
-      <View style={[{ flexDirection: "row", alignItems: "center", backgroundColor: c.surface, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, height: 44 }, style]}>
+      <View style={[{ flexDirection: "row", alignItems: "center", backgroundColor: c.surface, borderRadius: radius.md, height: 48, paddingHorizontal: 3 }, style]}>
         <IconButton icon="chevron-left" accessibilityLabel="Previous month" disabled={!canPrev} onPress={() => onChange(prev)} />
         <Pressable
           onPress={() => {
@@ -50,10 +51,10 @@ export function MonthPicker({ value, onChange, max, min, style }: MonthPickerPro
           accessibilityLabel={`Month: ${formatMonthKey(value)}. Tap to choose another month`}
           style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: "100%" }}
         >
-          <Feather name="calendar" size={15} color={c.primary} />
           <SwitchView index={monthOrder(value)}>
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: "700" }}>{formatMonthKey(value)}</Text>
+            <T variant="title">{formatMonthKey(value)}</T>
           </SwitchView>
+          <Icon name="chevron-down" size={13} color={c.textFaint} />
         </Pressable>
         <IconButton icon="chevron-right" accessibilityLabel="Next month" disabled={!canNext} onPress={() => onChange(next)} />
       </View>
@@ -77,9 +78,9 @@ export function MonthPicker({ value, onChange, max, min, style }: MonthPickerPro
                   onChange(key);
                   setOpen(false);
                 }}
-                style={{ width: "31%", flexGrow: 1, height: 46, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: active ? c.primary : c.surfaceAlt, opacity: disabled ? 0.35 : 1 }}
+                style={{ width: "31%", flexGrow: 1, height: 46, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: active ? c.primary : c.surface, opacity: disabled ? 0.35 : 1 }}
               >
-                <Text style={{ color: active ? "#ffffff" : c.text, fontWeight: "700", fontSize: 13.5 }}>{name}</Text>
+                <Text style={{ color: active ? c.onPrimary : c.text, fontWeight: "600", fontSize: 15.5 }}>{name}</Text>
               </Pressable>
             );
           })}
@@ -111,10 +112,12 @@ interface CalendarProps {
   /** The month on show ("YYYY-MM"); controlled when given together with onMonthChange */
   month?: string;
   onMonthChange?: (monthKey: string) => void;
+  /** Without the line that names and changes the month: the page has its own */
+  bare?: boolean;
 }
 
 /** A month grid. Used inside DateField and on its own for calendar views. */
-export function Calendar({ value, onSelect, min, max, marks, month, onMonthChange }: CalendarProps) {
+export function Calendar({ value, onSelect, min, max, marks, month, onMonthChange, bare }: CalendarProps) {
   const { c } = useTheme();
   const today = academyDateKey();
   const [innerMonth, setInnerMonth] = useState(() => (value || today).slice(0, 7));
@@ -139,13 +142,15 @@ export function Calendar({ value, onSelect, min, max, marks, month, onMonthChang
 
   return (
     <View style={{ gap: 8 }}>
-      <Row justify="space-between">
-        <IconButton icon="chevron-left" accessibilityLabel="Previous month" onPress={() => setShown(shiftMonthKey(shown, -1))} disabled={!!min && shiftMonthKey(shown, -1) < min.slice(0, 7)} />
-        <T variant="title">
-          {MONTH_NAMES[monthNumber - 1]} {year}
-        </T>
-        <IconButton icon="chevron-right" accessibilityLabel="Next month" onPress={() => setShown(shiftMonthKey(shown, 1))} disabled={!!max && shiftMonthKey(shown, 1) > max.slice(0, 7)} />
-      </Row>
+      {bare ? null : (
+        <Row justify="space-between">
+          <IconButton icon="chevron-left" accessibilityLabel="Previous month" onPress={() => setShown(shiftMonthKey(shown, -1))} disabled={!!min && shiftMonthKey(shown, -1) < min.slice(0, 7)} />
+          <T variant="title">
+            {MONTH_NAMES[monthNumber - 1]} {year}
+          </T>
+          <IconButton icon="chevron-right" accessibilityLabel="Next month" onPress={() => setShown(shiftMonthKey(shown, 1))} disabled={!!max && shiftMonthKey(shown, 1) > max.slice(0, 7)} />
+        </Row>
+      )}
       <View style={{ flexDirection: "row" }}>
         {DAY_SHORT.map((name) => (
           <View key={name} style={{ flex: 1, alignItems: "center", paddingVertical: 4 }}>
@@ -165,9 +170,9 @@ export function Calendar({ value, onSelect, min, max, marks, month, onMonthChang
           return (
             <Pressable key={key} disabled={disabled} onPress={() => onSelect(key)} accessibilityRole="button" accessibilityLabel={formatDate(key, "long")} style={{ width: `${100 / 7}%`, height: 44, alignItems: "center", justifyContent: "center" }}>
               <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: active ? c.primary : "transparent", borderWidth: isToday && !active ? 1.5 : 0, borderColor: c.primary, opacity: disabled ? 0.3 : 1 }}>
-                <Text style={{ color: active ? "#ffffff" : c.text, fontSize: 13.5, fontWeight: active || isToday ? "800" : "500" }}>{Number(key.slice(8))}</Text>
+                <Text style={{ color: active ? c.onPrimary : c.text, fontSize: 15.5, fontWeight: active || isToday ? "700" : "500" }}>{Number(key.slice(8))}</Text>
               </View>
-              {mark ? <View style={{ position: "absolute", bottom: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: active ? "#ffffff" : mark }} /> : null}
+              {mark ? <View style={{ position: "absolute", bottom: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: active ? c.onPrimary : mark }} /> : null}
             </Pressable>
           );
         })}
@@ -188,19 +193,19 @@ interface PickerFieldBase {
   containerStyle?: StyleProp<ViewStyle>;
 }
 
-function PickerBox({ text, placeholder, icon, onPress, disabled, error }: { text: string; placeholder: string; icon: IconName; onPress: () => void; disabled?: boolean; error?: string }) {
+export function PickerBox({ text, placeholder, icon, onPress, disabled, error }: { text: string; placeholder: string; icon: IconName; onPress: () => void; disabled?: boolean; error?: string }) {
   const { c } = useTheme();
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
       accessibilityRole="button"
-      style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: error ? c.danger : c.borderStrong, backgroundColor: disabled ? c.surfaceAlt : c.inputBg, opacity: disabled ? 0.7 : 1 }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingHorizontal: 15, borderRadius: radius.md, borderWidth: 1.5, borderColor: error ? c.danger : c.border, backgroundColor: disabled ? c.surfaceAlt : c.inputBg, opacity: disabled ? 0.7 : 1 }}
     >
-      <Feather name={icon} size={16} color={c.textFaint} />
-      <Text numberOfLines={1} style={{ flex: 1, color: text ? c.text : c.placeholder, fontSize: 14 }}>
+      <Icon name={icon} size={20} color={c.textFaint} />
+      <Text numberOfLines={1} style={{ flex: 1, color: text ? c.text : c.placeholder, fontSize: 16 }}>
         {text || placeholder}
       </Text>
-      <Feather name="chevron-down" size={16} color={c.textFaint} />
+      <Icon name="chevron-down" size={14} color={c.textFaint} />
     </Pressable>
   );
 }
@@ -302,7 +307,7 @@ export function TimeField({ label, required, hint, error, value, onChange, place
     return list.sort((a, b) => a - b);
   }, [minuteStep, initialMinute]);
 
-  const cell = (active: boolean): ViewStyle => ({ width: "15%", flexGrow: 1, height: 42, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: active ? c.primary : c.surfaceAlt });
+  const cell = (active: boolean): ViewStyle => ({ width: "15%", flexGrow: 1, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: active ? c.primary : c.surface });
   const preview = `${hour12}:${pad2(minute)} ${pm ? "PM" : "AM"}`;
 
   return (
@@ -325,30 +330,30 @@ export function TimeField({ label, required, hint, error, value, onChange, place
           />
         }
       >
-        <T variant="label" color="faint">
+        <T variant="label" color="muted">
           Hour
         </T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
             <Pressable key={h} onPress={() => setHour12(h)} style={cell(h === hour12)}>
-              <Text style={{ color: h === hour12 ? "#ffffff" : c.text, fontWeight: "700" }}>{h}</Text>
+              <Text style={{ color: h === hour12 ? c.onPrimary : c.text, fontSize: 15.5, fontWeight: "600" }}>{h}</Text>
             </Pressable>
           ))}
         </View>
-        <T variant="label" color="faint">
+        <T variant="label" color="muted">
           Minute
         </T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {minutes.map((m) => (
             <Pressable key={m} onPress={() => setMinute(m)} style={cell(m === minute)}>
-              <Text style={{ color: m === minute ? "#ffffff" : c.text, fontWeight: "700" }}>{pad2(m)}</Text>
+              <Text style={{ color: m === minute ? c.onPrimary : c.text, fontSize: 15.5, fontWeight: "600" }}>{pad2(m)}</Text>
             </Pressable>
           ))}
         </View>
         <Row>
           {[false, true].map((isPm) => (
             <Pressable key={String(isPm)} onPress={() => setPm(isPm)} style={[cell(pm === isPm), { width: "48%" }]}>
-              <Text style={{ color: pm === isPm ? "#ffffff" : c.text, fontWeight: "700" }}>{isPm ? "PM" : "AM"}</Text>
+              <Text style={{ color: pm === isPm ? c.onPrimary : c.text, fontSize: 15.5, fontWeight: "600" }}>{isPm ? "PM" : "AM"}</Text>
             </Pressable>
           ))}
         </Row>

@@ -1,15 +1,10 @@
 import React from "react";
-import { View } from "react-native";
-
 import { copyText } from "@/lib/device";
-import { useTheme } from "@/theme/ThemeContext";
-import { radius, toneColors, type Tone } from "@/theme/palette";
-import { Card, GradientCard, Icon, IconButton, Row, T } from "@/ui";
+import { ListGroup, ListItem, IconButton, type IconName, Section, Sheet, T } from "@/ui";
 
 interface Account {
-  emoji: string;
+  icon: IconName;
   title: string;
-  tone: Tone;
   /** Lines of "label: value" above the copyable number */
   lines?: { label: string; value: string }[];
   numberLabel: string;
@@ -22,83 +17,46 @@ interface Account {
 /** The academy's own accounts, for people who pay outside the SSLCommerz gateway and then send a slip */
 const ACCOUNTS: Account[] = [
   {
-    emoji: "🏦",
+    icon: "bank",
     title: "Islami Bank Bangladesh Limited",
-    tone: "primary",
-    lines: [{ label: "Account Name:", value: "Fajr Academy" }],
-    numberLabel: "Account No:",
+    lines: [{ label: "Account name", value: "Fajr Academy" }],
+    numberLabel: "Account number",
     number: "20502900100141913",
     copyValue: "20502900100141913",
-    note: "Branch: Panthapath Branch · Routing: 125263614",
+    note: "Panthapath branch, routing number 125263614",
   },
   {
-    emoji: "💳",
-    title: "bKash Merchant Payment",
-    tone: "danger",
-    numberLabel: "Merchant No:",
+    icon: "wallet",
+    title: "bKash payment",
+    numberLabel: "Merchant number",
     number: "01410764581",
     copyValue: "01410764581",
-    note: 'Use "Make Payment" in the bKash App, enter merchant number and reference your Student ID.',
+    note: 'Choose "Make Payment" in the bKash app and write your Student ID as the reference.',
   },
   {
-    emoji: "📲",
-    title: "bKash Send Money",
-    tone: "violet",
-    numberLabel: "Personal No:",
+    icon: "smartphone",
+    title: "bKash send money",
+    numberLabel: "Personal number",
     number: "+880 1634-813888",
     copyValue: "+8801634813888",
-    note: 'Use "Send Money" in bKash App with your name or Student ID in reference.',
+    note: 'Choose "Send Money" in the bKash app and write your name or Student ID as the reference.',
   },
 ];
 
-export function AccountsReference() {
-  const { c } = useTheme();
+export function AccountsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (
-    <Card padding={0} style={{ overflow: "hidden" }}>
-      <GradientCard gradient="navyDeep" padding={14} style={{ borderRadius: 0 }}>
-        <Row gap={8}>
-          <Icon name="home" size={15} color={c.onDarkMuted} />
-          <T variant="bodyStrong" color="onDark" style={{ flex: 1 }}>
-            {"Manual Bank & MFS Reference Details"}
+    <Sheet visible={visible} onClose={onClose} title="Our account numbers" subtitle="After you pay, send us a slip so we can match it">
+      {ACCOUNTS.map((account) => (
+        <Section key={account.title} title={account.title}>
+          <ListGroup>
+            {account.lines?.map((line) => <ListItem key={line.label} icon="user" title={line.value} subtitle={line.label} />)}
+            <ListItem icon={account.icon} title={account.number} subtitle={account.numberLabel} right={<IconButton icon="copy" size={40} accessibilityLabel={`Copy ${account.numberLabel} ${account.number}`} onPress={() => void copyText(account.copyValue, "Number copied")} />} />
+          </ListGroup>
+          <T variant="small" color="faint" style={{ marginLeft: 2 }}>
+            {account.note}
           </T>
-        </Row>
-        <T variant="caption" color="onDarkMuted" style={{ marginTop: 2 }}>
-          Use if paying outside SSL gateway
-        </T>
-      </GradientCard>
-
-      <View style={{ padding: 14, gap: 12 }}>
-        {ACCOUNTS.map((account) => {
-          const tone = toneColors(c, account.tone);
-          return (
-            <View key={account.title} style={{ padding: 12, gap: 6, borderRadius: radius.md, backgroundColor: tone.bg }}>
-              <T variant="bodyStrong" color={tone.fg}>
-                {account.emoji} {account.title}
-              </T>
-              {account.lines?.map((line) => (
-                <T key={line.label} variant="small" color="muted">
-                  {line.label}{" "}
-                  <T variant="smallStrong" color="text">
-                    {line.value}
-                  </T>
-                </T>
-              ))}
-              <Row gap={6} justify="space-between">
-                <T variant="small" color="muted" style={{ flex: 1 }}>
-                  {account.numberLabel}{" "}
-                  <T variant="mono" color={tone.fg} selectable>
-                    {account.number}
-                  </T>
-                </T>
-                <IconButton icon="copy" size={34} color={tone.fg} accessibilityLabel={`Copy ${account.numberLabel} ${account.number}`} onPress={() => void copyText(account.copyValue, "Number copied")} />
-              </Row>
-              <T variant="caption" color="muted">
-                {account.note}
-              </T>
-            </View>
-          );
-        })}
-      </View>
-    </Card>
+        </Section>
+      ))}
+    </Sheet>
   );
 }

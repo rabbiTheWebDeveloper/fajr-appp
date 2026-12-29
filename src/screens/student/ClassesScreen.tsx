@@ -10,7 +10,7 @@ import type { HistorySession } from "@/screens/student/classes/class-history-uti
 import { dayName, timeRange, type ActiveSession, type ClassItem, type WeeklyClass } from "@/screens/student/classes/class-schedule-utils";
 import { JoinSheet, LiveClassBanner, type Meeting } from "@/screens/student/classes/LiveClassroom";
 import { useTheme } from "@/theme/ThemeContext";
-import { ErrorState, Screen, Segmented, Skeleton, SkeletonList, SwitchView } from "@/ui";
+import { ErrorState, PAGE, Screen, Segmented, Skeleton, SkeletonList, SwitchView } from "@/ui";
 
 type Tab = "active" | "history";
 
@@ -30,7 +30,7 @@ const isTab = (value: unknown): value is Tab => value === "active" || value === 
 export default function StudentClassesScreen() {
   const { c } = useTheme();
   const params = useRouteParams<{ tab?: string }>();
-  const { data, loading, refreshing, refresh, reload, retry } = useFetch<ClassesReply>("/api/student-portal/classes");
+  const { data, loading, refreshing, error, refresh, reload, retry } = useFetch<ClassesReply>("/api/student-portal/classes");
 
   const [activeTab, setActiveTab] = useState<Tab>(isTab(params.tab) ? params.tab : "active");
   // Set when a course card's "Class history" button opens the history tab already searching for that course
@@ -58,7 +58,7 @@ export default function StudentClassesScreen() {
       id: item.session?._id ?? item.key,
       courseTitle: item.courseTitle,
       teacherName: item.teacherName,
-      scheduleLabel: `${dayName(item.day)} · ${timeRange(item)}`,
+      scheduleLabel: `${dayName(item.day)}, ${timeRange(item)}`,
       meetLink: item.meetLink,
     });
   };
@@ -80,8 +80,8 @@ export default function StudentClassesScreen() {
   if (loading) {
     return (
       <Screen>
-        <Skeleton height={44} rounded={12} />
-        <Skeleton height={170} rounded={16} />
+        <Skeleton height={42} rounded={13} />
+        <Skeleton height={190} rounded={24} />
         <SkeletonList count={3} lines={3} />
       </Screen>
     );
@@ -91,7 +91,7 @@ export default function StudentClassesScreen() {
   if (!data || !data.success) {
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
-        <ErrorState title="Could not load your classes" message="Please check your connection and try again." onRetry={retry} />
+        <ErrorState title="Could not load your classes" message={error || data?.message || "Please check your connection and try again."} onRetry={retry} />
       </Screen>
     );
   }
@@ -99,7 +99,7 @@ export default function StudentClassesScreen() {
   const liveBanner = joined ? <LiveClassBanner meeting={joined.meeting} startedAt={joined.startedAt} onReturn={() => void openExternal(joined.meeting.meetLink)} onEnd={() => setJoined(null)} /> : null;
 
   const tabs = (
-    <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 2 }}>
+    <View style={{ paddingHorizontal: PAGE, paddingTop: 4, paddingBottom: 6 }}>
       <Segmented<Tab>
         value={activeTab}
         onChange={(next) => {
@@ -107,8 +107,8 @@ export default function StudentClassesScreen() {
           setActiveTab(next);
         }}
         options={[
-          { value: "active", label: "Active Courses", count: classes.length },
-          { value: "history", label: "Class History", count: history.length },
+          { value: "active", label: "Classes" },
+          { value: "history", label: "History", count: history.length },
         ]}
       />
     </View>
@@ -121,7 +121,7 @@ export default function StudentClassesScreen() {
           <ScrollView
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
+            contentContainerStyle={{ paddingHorizontal: PAGE, paddingTop: 10, gap: 22, paddingBottom: 40 }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[c.primary]} tintColor={c.primary} progressBackgroundColor={c.surface} />}
           >
             {liveBanner}

@@ -1,5 +1,5 @@
 import { absoluteUrl } from "@/api/client";
-import { DAY_NAMES, MONTH_SHORT, academyClock, academyDayIndex, academyMinutesNow, minutesToTime24 } from "@/lib/format";
+import { DAY_NAMES, academyClock, academyDayIndex, academyMinutesNow, formatDate, minutesToTime24 } from "@/lib/format";
 import type { Tone } from "@/theme/palette";
 
 /* ───────────────────────── Types (as the class routes return them) ───────────────────────── */
@@ -152,7 +152,8 @@ export const MAX_DURATION = 180;
 export const CREATE_WINDOW_MINUTES = 30;
 
 export const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
-export const DURATION_PRESETS = [15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 120, 150, 180];
+/** The usual lengths; any other between the limits can be typed */
+export const DURATION_PRESETS = [30, 45, 60];
 
 export const BLANK_FORM: ClassForm = {
   studentId: "",
@@ -167,47 +168,27 @@ export const BLANK_FORM: ClassForm = {
 };
 
 export const CLASS_TYPE_LABELS: Record<string, string> = {
-  regular: "Regular Class",
-  retake: "Retake Class",
-  makeup: "Make-up Class",
-  "Regular Class": "Regular Class",
-  "Retake Class": "Retake Class",
-  "Make-up Class": "Make-up Class",
+  regular: "Regular class",
+  retake: "Retake class",
+  makeup: "Make-up class",
+  "Regular Class": "Regular class",
+  "Retake Class": "Retake class",
+  "Make-up Class": "Make-up class",
 };
 
 export const CLASS_TYPES: { value: ClassType; label: string }[] = [
-  { value: "regular", label: "Regular Class" },
-  { value: "retake", label: "Retake Class" },
-  { value: "makeup", label: "Make-up Class" },
+  { value: "regular", label: "Regular" },
+  { value: "makeup", label: "Make-up" },
+  { value: "retake", label: "Retake" },
 ];
-
-export function classTypeTone(type?: string | null): Tone {
-  if (type === "retake") return "warning";
-  if (type === "makeup") return "violet";
-  return "primary";
-}
-
-export function statusTone(status: ClassSession["status"]): Tone {
-  if (status === "in-progress") return "warning";
-  if (status === "completed") return "success";
-  if (status === "paused") return "info";
-  return "primary";
-}
 
 export const STATUS_LABELS: Record<ClassSession["status"], string> = {
   scheduled: "Scheduled",
-  "in-progress": "In Progress",
+  "in-progress": "In progress",
   paused: "Paused",
   completed: "Completed",
   cancelled: "Cancelled",
 };
-
-export function levelTone(level?: string): Tone {
-  if (level === "beginner") return "info";
-  if (level === "intermediate") return "violet";
-  if (level === "advanced") return "danger";
-  return "neutral";
-}
 
 export function studentStatusTone(status?: string): Tone {
   switch (status || "active") {
@@ -284,10 +265,9 @@ export function bdDayKey(at: Date = new Date()): string {
   return DAY_NAMES[academyDayIndex(at)].toLowerCase();
 }
 
-/** "Thursday, Nov 5, 2026" in Bangladesh time */
+/** "Thursday, 5 November 2026" in Bangladesh time */
 export function bdTodayFormatted(at: Date = new Date()): string {
-  const clock = academyClock(at);
-  return `${DAY_NAMES[clock.getUTCDay()]}, ${MONTH_SHORT[clock.getUTCMonth()]} ${clock.getUTCDate()}, ${clock.getUTCFullYear()}`;
+  return `${DAY_NAMES[academyClock(at).getUTCDay()]}, ${formatDate(at, "long")}`;
 }
 
 /** The current Bangladesh wall-clock time as 24-hour "HH:MM": sent as `clientTime` with every class action */

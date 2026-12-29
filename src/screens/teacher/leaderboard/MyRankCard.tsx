@@ -1,14 +1,13 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { formatNumber } from "@/lib/format";
 import { MIN_ANONYMOUS_REVIEWS } from "@/lib/student-feedback";
 import { FEEDBACK_MONTHS, SCORE_WEIGHTS, type LeaderboardData, type MyLeaderboardResult, type ScorePartKey } from "@/lib/teacher-leaderboard";
-import { ScoreRing } from "@/screens/teacher/leaderboard/parts";
-import { phraseOf, plural } from "@/screens/teacher/leaderboard/timeframes";
+import { plural } from "@/screens/teacher/leaderboard/timeframes";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Avatar, Card, GradientCard, MIcon, ProgressBar, Row, T } from "@/ui";
+import { Card, ProgressBar, Row, T } from "@/ui";
 
 const PART_LABELS: Record<ScorePartKey, string> = {
   classes: "Routine classes",
@@ -43,7 +42,7 @@ function nextStep(me: MyLeaderboardResult, data: LeaderboardData): string {
       : `Complete ${me.classesNeeded} more ${me.classesNeeded === 1 ? "class" : "classes"} to get a rank.`;
   }
   if (me.unrankedReason === "no-routine") return "Your completed classes are not in a weekly routine, so the class percentage cannot be worked out.";
-  if (!me.next) return over ? "First place. Congratulations!" : "You are in first place. Keep it up!";
+  if (!me.next) return over ? "First place" : "You are in first place";
   if (me.next.points === 0) return `Same score as number ${me.next.rank}: the teacher with more completed classes goes first.`;
   return `${plural(me.next.points, "point")} behind number ${me.next.rank}.`;
 }
@@ -56,7 +55,7 @@ export function MyRankCard({ data }: { data: LeaderboardData }) {
   if (!me) {
     return (
       <Card>
-        <T variant="small" color="muted">
+        <T color="muted">
           You have no result for {data.label}: you were not on the teacher list then.
         </T>
       </Card>
@@ -65,77 +64,44 @@ export function MyRankCard({ data }: { data: LeaderboardData }) {
 
   const leftOut = me.parts.some((part) => part.points === null);
   return (
-    <GradientCard gradient="navy">
-      <Row gap={12}>
-        <Avatar name={me.fullName} size={46} style={{ borderWidth: 2, borderColor: "rgba(255,255,255,0.35)" }} />
-        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          <T variant="caption" color="onDarkMuted" weight="600">
-            Your rank {phraseOf(data.timeframe)}
-          </T>
-          <T variant="title" color="onDark" numberOfLines={1}>
-            {me.fullName}
-          </T>
-          <T variant="caption" color="onDarkMuted" numberOfLines={1}>
-            {me.tierEmoji} {me.tierLabel}, {formatNumber(me.totalGems)} gems
+    <Card padding={18} style={{ gap: 16 }}>
+      <Row gap={14}>
+        <View accessible accessibilityLabel={me.rank === null ? "Not ranked yet" : `Your rank: number ${me.rank} of ${data.rankedTeachers}`} style={{ minWidth: 58, height: 58, paddingHorizontal: 8, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: me.rank === null ? c.surfaceAlt : c.gold }}>
+          <T variant="h1" color={me.rank === null ? "faint" : c.navy}>
+            {me.rank ?? "–"}
           </T>
         </View>
-        <View style={{ alignItems: "flex-end" }}>
-          {me.rank === null ? (
-            <Text style={{ maxWidth: 88, color: c.gold, fontSize: 13.5, lineHeight: 18, fontWeight: "800", textAlign: "right" }}>Not ranked yet</Text>
-          ) : (
-            <>
-              <Text style={{ color: c.gold, fontSize: 30, lineHeight: 35, fontWeight: "900" }}>#{me.rank}</Text>
-              <T variant="caption" color="onDarkMuted">
-                of {data.rankedTeachers} ranked
-              </T>
-            </>
-          )}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T variant="h2">{me.score === null ? "No rank yet" : `Score ${me.score} of 100`}</T>
+          <T variant="small" color="muted">
+            {nextStep(me, data)}
+          </T>
         </View>
       </Row>
 
-      <Row gap={12} style={{ marginTop: 14, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.md, backgroundColor: "rgba(255,255,255,0.09)" }}>
-        {me.score !== null ? (
-          <View accessible accessibilityLabel={`Score ${me.score} out of 100`}>
-            <ScoreRing score={me.score} size={50} onDark />
-          </View>
-        ) : (
-          <MIcon name="target" size={20} color={c.gold} />
-        )}
-        <T variant="smallStrong" color="onDark" style={{ flex: 1, lineHeight: 18 }}>
-          {nextStep(me, data)}
-        </T>
-      </Row>
-
-      <View style={{ marginTop: 16, gap: 14 }}>
+      <View style={{ gap: 14 }}>
         {me.parts.map((part) => (
-          <View key={part.key}>
-            <Row justify="space-between" align="baseline">
-              <T variant="smallStrong" color="onDark" style={{ flex: 1 }}>
+          <View key={part.key} style={{ gap: 5 }}>
+            <Row justify="space-between" gap={12}>
+              <T variant="small" style={{ flex: 1 }}>
                 {PART_LABELS[part.key]}
               </T>
-              {part.points === null ? (
-                <T variant="caption" color="onDarkMuted">
-                  Not counted
-                </T>
-              ) : (
-                <T variant="smallStrong" color="onDark" weight="800">
-                  {part.points} / {part.max}
-                </T>
-              )}
+              <T variant="smallStrong" color={part.points === null ? "faint" : "text"}>
+                {part.points === null ? "Not counted" : `${part.points} of ${part.max}`}
+              </T>
             </Row>
-            <ProgressBar value={part.points ?? 0} max={SCORE_WEIGHTS[part.key]} height={6} color="#fbbf24" style={{ marginTop: 6, backgroundColor: "rgba(255,255,255,0.15)" }} />
-            <T variant="caption" color="onDarkMuted" style={{ marginTop: 4 }}>
+            <ProgressBar value={part.points ?? 0} max={SCORE_WEIGHTS[part.key]} />
+            <T variant="small" color="muted">
               {partDetail(part.key, me, data.timeframe)}
             </T>
           </View>
         ))}
       </View>
 
-      {leftOut && me.score !== null ? (
-        <T variant="caption" color="onDarkMuted" style={{ marginTop: 14 }}>
-          Parts that are not counted do not lower your score: the others are scaled up to 100.
-        </T>
-      ) : null}
-    </GradientCard>
+      <T variant="small" color="faint">
+        {leftOut && me.score !== null ? "A part that is not counted does not lower your score. " : ""}
+        You have {formatNumber(me.totalGems)} gems{me.tierLabel ? ` (${me.tierLabel})` : ""}. Gems do not change the rank.
+      </T>
+    </Card>
   );
 }

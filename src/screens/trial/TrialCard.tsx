@@ -1,28 +1,26 @@
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { api, errorMessage } from "@/api/client";
 import { openExternal } from "@/lib/device";
+import { formatClock, formatDate } from "@/lib/format";
 import { useNow } from "@/lib/hooks";
 import { ASSESSED_LEVEL_LABELS, editMinutesLeft, relativeFromNow, type TrialSessionRow } from "@/lib/trial-config";
-import { SessionStatusBadge, Stars, TeacherDetails, TeacherProfileSheet } from "@/screens/trial/parts";
-import { formatWhen, isCancellable, isJoinable, localPreview } from "@/screens/trial/shared";
-import { useTheme } from "@/theme/ThemeContext";
-import { radius } from "@/theme/palette";
-import { Badge, Banner, Button, Card, Icon, Row, T, confirmAsync } from "@/ui";
+import { Quote, SessionStatusBadge, Stars, TeacherProfileSheet } from "@/screens/trial/parts";
+import { isCancellable, isJoinable, localPreview } from "@/screens/trial/shared";
+import { Avatar, Badge, Banner, Button, Card, confirmAsync, Row, T } from "@/ui";
 
 interface TrialCardProps {
   session: TrialSessionRow;
   onReview: (session: TrialSessionRow) => void;
   /** After a change on the server (cancelled): the message to show, and the lists reload */
   onChanged: (message: string) => void;
-  /** The next trial on the home screen gets a blue outline */
-  highlight?: boolean;
+  /** The next trial, resting on the horizon of the home page */
+  lead?: boolean;
 }
 
 /** One trial of the signed-in trial student: when, with whom, how it went, and what they can do with it */
-export function TrialCard({ session, onReview, onChanged, highlight = false }: TrialCardProps) {
-  const { c } = useTheme();
+export function TrialCard({ session, onReview, onChanged, lead = false }: TrialCardProps) {
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState("");
   const [showTeacher, setShowTeacher] = useState(false);
@@ -37,12 +35,9 @@ export function TrialCard({ session, onReview, onChanged, highlight = false }: T
   const reviewMinutesLeft = session.review ? editMinutesLeft(session.review.submittedAt, now) : 0;
   const canReview = session.status === "completed" && (!session.review || reviewMinutesLeft > 0);
 
-  const meta = [
-    "Bangladesh time",
-    local ? `${local} your time` : "",
-    session.status === "scheduled" && session.scheduledAt ? relativeFromNow(session.scheduledAt, now) : "",
-    session.scheduledAt ? `${session.durationMinutes} min` : "",
-  ].filter(Boolean);
+  const scheduled = session.status === "scheduled" && session.scheduledAt;
+  // Only what is not said by the date and time above
+  const meta = [scheduled ? relativeFromNow(session.scheduledAt as string, now) : "", "Bangladesh time", local ? `${local} where you are` : ""].filter(Boolean).join(", ");
 
   const cancel = async () => {
     const yes = await confirmAsync({ title: "Cancel this trial class?", message: "You can request another trial afterwards.", confirmText: "Cancel trial", cancelText: "Keep it", destructive: true });
@@ -60,122 +55,81 @@ export function TrialCard({ session, onReview, onChanged, highlight = false }: T
   };
 
   return (
-    <Card padding={0} style={highlight ? { borderColor: c.primary, borderWidth: 2 } : undefined}>
-      <Row justify="space-between" align="flex-start" gap={10} style={{ paddingHorizontal: 16, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: c.border }}>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Row gap={8} align="flex-start">
-            <Icon name="calendar" size={16} color={c.primaryText} style={{ marginTop: 2 }} />
-            <T variant="bodyStrong" style={{ flex: 1 }}>
-              {session.status === "requested" ? "Requested for " : ""}
-              {formatWhen(when)}
-            </T>
-          </Row>
-          <T variant="caption" color="muted">
-            {meta.join(" · ")}
+    <Card padding={18} style={{ gap: 14, borderRadius: lead ? 24 : undefined }}>
+      <View style={{ gap: 2 }}>
+        <Row justify="space-between" gap={10}>
+          <T variant="smallStrong" color="primary" style={{ flex: 1 }}>
+            {when ? formatDate(when, "weekday") : "Day not set"}
           </T>
-        </View>
-        <SessionStatusBadge status={session.status} />
-      </Row>
-
-      <View style={{ padding: 16, gap: 14 }}>
-        {session.course ? (
-          <Row gap={8}>
-            <Icon name="book-open" size={15} color={c.textFaint} />
-            <T variant="body" color="muted" style={{ flex: 1 }}>
-              {session.course.title}
-            </T>
-          </Row>
-        ) : null}
-
-        {session.teacher ? (
-          <View style={{ padding: 12, borderRadius: radius.md, backgroundColor: c.surfaceAlt, gap: 10 }}>
-            <T variant="label" color="faint">
-              {session.status === "completed" ? "Your trial teacher" : "Your teacher"}
-            </T>
-            <TeacherDetails teacher={session.teacher} />
-            <Pressable onPress={() => setShowTeacher(true)} hitSlop={6} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" }}>
-              <T variant="smallStrong" color="primary">
-                View full profile
-              </T>
-              <Icon name="chevron-right" size={15} color={c.primaryText} />
-            </Pressable>
-            <TeacherProfileSheet teacherId={showTeacher ? session.teacher._id : null} teacherName={session.teacher.fullName} onClose={() => setShowTeacher(false)} />
-          </View>
-        ) : session.status === "requested" ? (
-          <Banner tone="warning" icon="clock" message="We are choosing the best teacher for you and will confirm the time soon." />
-        ) : null}
-
-        {session.requestNote ? (
-          <T variant="small" color="muted" style={{ fontStyle: "italic" }}>
-            “{session.requestNote}”
+          <T variant="smallStrong" color="muted">
+            {when ? formatClock(when) : ""}
+            {session.scheduledAt ? `, ${session.durationMinutes} min` : ""}
           </T>
-        ) : null}
-
-        {session.status === "completed" && (session.teacherFeedback || session.assessedLevel) ? (
-          <View style={{ padding: 12, borderRadius: radius.md, backgroundColor: c.successSoft, gap: 6 }}>
-            <Row justify="space-between" gap={8}>
-              <Row gap={6}>
-                <Icon name="clipboard" size={13} color={c.successText} />
-                <T variant="label" color="success">
-                  Teacher&apos;s notes
-                </T>
-              </Row>
-              {session.assessedLevel ? <Badge label={`Level: ${ASSESSED_LEVEL_LABELS[session.assessedLevel]}`} tone="success" solid /> : null}
-            </Row>
-            {session.teacherFeedback ? <T variant="body">{session.teacherFeedback}</T> : null}
-          </View>
-        ) : null}
-
-        {session.status === "cancelled" && session.cancelReason ? (
-          <T variant="small" color="muted">
-            Reason: {session.cancelReason}
+        </Row>
+        {when ? (
+          <T variant="small" color="faint">
+            {meta}
           </T>
-        ) : null}
-
-        {session.review ? (
-          <Row gap={10} align="flex-start" style={{ padding: 12, borderRadius: radius.md, backgroundColor: c.warningSoft }}>
-            <Icon name="message-square" size={15} color={c.warningText} style={{ marginTop: 1 }} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Stars value={session.review.rating} />
-              {session.review.comment ? <T variant="body">{session.review.comment}</T> : null}
-            </View>
-          </Row>
-        ) : null}
-
-        {error ? <Banner tone="danger" message={error} /> : null}
-
-        {session.status === "scheduled" || canReview || canCancel ? (
-          <Row gap={8} wrap>
-            {session.status === "scheduled" && session.meetLink ? (
-              <Button
-                title={canJoin ? "Join trial now" : "Class link"}
-                icon="video"
-                iconRight="external-link"
-                variant={canJoin ? "success" : "outline"}
-                onPress={() => void openExternal(session.meetLink)}
-              />
-            ) : null}
-            {session.status === "scheduled" && !session.meetLink ? (
-              <Row gap={6} style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.md, backgroundColor: c.surfaceAlt }}>
-                <Icon name="clock" size={13} color={c.textMuted} />
-                <T variant="caption" color="muted">
-                  The class link will appear here before your trial
-                </T>
-              </Row>
-            ) : null}
-            {canReview ? <Button title={session.review ? "Edit your review" : "Rate this trial"} icon="star" variant="gold" onPress={() => onReview(session)} /> : null}
-            {canCancel ? <Button title="Cancel" icon="x-circle" variant="secondary" loading={cancelling} onPress={() => void cancel()} /> : null}
-          </Row>
-        ) : null}
-        {canReview && session.review ? (
-          <Row gap={6}>
-            <Icon name="clock" size={12} color={c.textFaint} />
-            <T variant="caption" color="faint">
-              You can change it for {reviewMinutesLeft} more min
-            </T>
-          </Row>
         ) : null}
       </View>
+
+      <Row gap={13}>
+        <Avatar uri={session.teacher?.avatar || null} name={session.teacher?.fullName || "?"} size={50} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T variant="h2" numberOfLines={3}>
+            {session.course ? `${session.course.title} trial` : "Free trial class"}
+          </T>
+          <T color="muted" numberOfLines={2}>
+            {session.teacher ? session.teacher.fullName : session.status === "requested" ? "We are choosing your teacher" : "Teacher not set"}
+          </T>
+        </View>
+        {session.status === "scheduled" ? null : <SessionStatusBadge status={session.status} />}
+      </Row>
+
+      {session.requestNote ? (
+        <T variant="small" color="muted">
+          Your note: {session.requestNote}
+        </T>
+      ) : null}
+
+      {session.status === "completed" && (session.teacherFeedback || session.assessedLevel) ? (
+        <Quote title="From your teacher" right={session.assessedLevel ? <Badge label={ASSESSED_LEVEL_LABELS[session.assessedLevel]} tone="success" /> : undefined}>
+          {session.teacherFeedback ? <T>{session.teacherFeedback}</T> : null}
+        </Quote>
+      ) : null}
+      {session.status === "cancelled" && session.cancelReason ? (
+        <T variant="small" color="muted">
+          Reason: {session.cancelReason}
+        </T>
+      ) : null}
+      {session.review ? (
+        <Quote title="Your review" right={<Stars value={session.review.rating} />}>
+          {session.review.comment ? <T>{session.review.comment}</T> : null}
+        </Quote>
+      ) : null}
+
+      {error ? <Banner tone="danger" message={error} /> : null}
+
+      {canJoin ? <Button title="Join trial now" icon="video" iconWeight="fill" size="lg" block onPress={() => void openExternal(session.meetLink)} /> : null}
+      {canReview ? <Button title={session.review ? "Edit your review" : "Rate this trial"} icon="star" iconWeight="fill" variant="soft" block onPress={() => onReview(session)} /> : null}
+      {session.teacher || canCancel ? (
+        <Row gap={10}>
+          {session.teacher ? <Button title="View teacher" variant={canJoin || canReview ? "secondary" : "soft"} block style={{ flex: 1 }} onPress={() => setShowTeacher(true)} /> : null}
+          {canCancel ? <Button title={session.status === "requested" ? "Cancel request" : "Cancel trial"} variant="secondary" block style={{ flex: 1 }} loading={cancelling} onPress={() => void cancel()} /> : null}
+        </Row>
+      ) : null}
+
+      {session.status === "scheduled" && !canJoin ? (
+        <T variant="small" color="faint">
+          {session.meetLink ? "The button to join appears here 15 minutes before your trial." : "The class link appears here before your trial starts."}
+        </T>
+      ) : null}
+      {canReview && session.review ? (
+        <T variant="small" color="faint">
+          You can change your review for {reviewMinutesLeft} more minute{reviewMinutesLeft === 1 ? "" : "s"}.
+        </T>
+      ) : null}
+      <TeacherProfileSheet teacherId={showTeacher && session.teacher ? session.teacher._id : null} onClose={() => setShowTeacher(false)} />
     </Card>
   );
 }

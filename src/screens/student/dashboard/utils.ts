@@ -1,4 +1,4 @@
-import { DAY_NAMES, MONTH_NAMES, MONTH_SHORT, formatMoney } from "@/lib/format";
+import { MONTH_SHORT, formatMoney } from "@/lib/format";
 import { dateKeyOf } from "@/lib/student-dashboard-shared";
 
 /** ৳1,200: whole taka, as the website's dashboard shows fees */
@@ -15,5 +15,3 @@ export function academyMonthDay(value: string | number | Date): { month: string;
   return { month: MONTH_SHORT[month - 1] ?? "", day };
 }
 
-/** "Thursday, November 5, 2026" by the phone's own clock (the greeting follows the person's own day, as on the website) */
-export const deviceDateText = (date: Date) => `${DAY_NAMES[date.getDay()]}, ${MONTH_NAMES[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;

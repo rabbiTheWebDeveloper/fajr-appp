@@ -1,20 +1,20 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, Pressable, ScrollView, View } from "react-native";
 
-import { absoluteUrl } from "@/api/client";
-import { openExternal, successFeedback } from "@/lib/device";
+import { copyText, openExternal, successFeedback } from "@/lib/device";
+import { formatDate } from "@/lib/format";
 import { EditTicketSheet } from "@/screens/teacher/helpdesk/EditTicketSheet";
 import {
   QUICK_REPLIES,
   RATING_LABELS,
   assigneeName,
   dayLabel,
-  formatTicketDate,
   formatTicketTime,
   isActiveStatus,
   isFinalStatus,
   isOwnMessage,
   resolveCategory,
+  priorityMeta,
   statusMeta,
   ticketCode,
   ticketMutation,
@@ -22,10 +22,10 @@ import {
   type TicketItem,
   type TicketMessage,
 } from "@/screens/teacher/helpdesk/helpdesk-utils";
-import { PriorityChip, StaffAvatar, StatusChip, Stepper } from "@/screens/teacher/helpdesk/parts";
+import { TicketProgress } from "@/screens/teacher/helpdesk/parts";
 import { useTheme } from "@/theme/ThemeContext";
-import { radius, toneColors } from "@/theme/palette";
-import { Avatar, Banner, Button, Card, Icon, IconChip, Input, Row, Sheet, StarRating, T, type ScrollViewRef } from "@/ui";
+import { radius } from "@/theme/palette";
+import { Badge, Banner, Button, Card, Icon, Input, ListGroup, ListItem, PressScale, Row, type ScrollViewRef, Section, Sheet, StarRating, T, TextInput, TextLink } from "@/ui";
 
 export interface SheetNotice {
   id: number;
@@ -37,8 +37,6 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   ticket: TicketItem | null;
-  teacherName: string;
-  teacherAvatar: string;
   /** Messages for the teacher while the sheet is open (the app's toasts sit behind an open sheet) */
   notice: SheetNotice | null;
   onDismissNotice: () => void;
@@ -55,7 +53,7 @@ export function TicketDetailSheet(props: Props) {
   return <DetailSheet {...props} ticket={props.ticket} />;
 }
 
-function DetailSheet({ visible, onClose, ticket, teacherName, teacherAvatar, notice, onDismissNotice, notify, onSync, onReload }: Props & { ticket: TicketItem }) {
+function DetailSheet({ visible, onClose, ticket, notice, onDismissNotice, notify, onSync, onReload }: Props & { ticket: TicketItem }) {
   const { c } = useTheme();
   const [replyContent, setReplyContent] = useState("");
   const [sendingReply, setSendingReply] = useState(false);
@@ -77,7 +75,8 @@ function DetailSheet({ visible, onClose, ticket, teacherName, teacherAvatar, not
   const final = isFinalStatus(ticket.status);
   const messages = visibleMessages(ticket);
   const feedbackDone = !!ticket.feedback?.submittedAt;
-  const railColor = toneColors(c, statusMeta(ticket.status).tone).solid;
+  const meta = statusMeta(ticket.status);
+  const pressing = ticket.priority === "high" || ticket.priority === "urgent";
 
   // Keep the conversation pinned to the latest message: on opening, and whenever a message arrives
   const messageCount = messages.length;
@@ -101,43 +100,43 @@ function DetailSheet({ visible, onClose, ticket, teacherName, teacherAvatar, not
     if (!content || sendingReply) return;
     setSendingReply(true);
     setReplyError("");
-    const result = await ticketMutation("POST", { action: "reply", ticketId: ticket._id, content }, "Could not send reply.");
+    const result = await ticketMutation("POST", { action: "reply", ticketId: ticket._id, content }, "The reply could not be sent.");
     setSendingReply(false);
     if (result.data?.ticket) {
       setReplyContent("");
       onSync(result.data.ticket);
       onReload();
     } else {
-      setReplyError(result.error || "Could not send reply.");
+      setReplyError(result.error || "The reply could not be sent.");
     }
   };
 
   const closeTicket = async () => {
     setClosing(true);
-    const result = await ticketMutation("PATCH", { ticketId: ticket._id, status: "closed" }, "Could not close the ticket.");
+    const result = await ticketMutation("PATCH", { ticketId: ticket._id, status: "closed" }, "The ticket could not be closed.");
     setClosing(false);
     if (result.data) {
       successFeedback();
       onSync(result.data.ticket ?? { ...ticket, status: "closed" });
       setConfirmClose(false);
-      notify("success", `Ticket #${ticketCode(ticket)} closed. You can now rate the support you received.`);
+      notify("success", "Ticket closed. You can now rate the help you got.");
       onReload();
     } else {
-      notify("error", result.error || "Could not close the ticket.");
+      notify("error", result.error || "The ticket could not be closed.");
     }
   };
 
   const submitFeedback = async () => {
     if (feedbackRating === 0 || submittingFeedback) return;
     setSubmittingFeedback(true);
-    const result = await ticketMutation("POST", { action: "feedback", ticketId: ticket._id, rating: feedbackRating, comment: feedbackComment.trim() }, "Could not submit feedback.");
+    const result = await ticketMutation("POST", { action: "feedback", ticketId: ticket._id, rating: feedbackRating, comment: feedbackComment.trim() }, "The rating could not be sent.");
     setSubmittingFeedback(false);
     if (result.data?.ticket) {
       successFeedback();
       onSync(result.data.ticket);
-      notify("success", "Thank you! Your feedback helps us improve.");
+      notify("success", "Thank you, your rating is sent.");
     } else {
-      notify("error", result.error || "Could not submit feedback.");
+      notify("error", result.error || "The rating could not be sent.");
     }
   };
 
@@ -151,28 +150,17 @@ function DetailSheet({ visible, onClose, ticket, teacherName, teacherAvatar, not
   const composer = active ? (
     <>
       {confirmClose ? (
-        <View accessibilityRole="alert" style={{ gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: c.dangerSoft }}>
-          <T variant="smallStrong" color="danger">
-            Close this ticket? Once closed it cannot be reopened.
-          </T>
-          <Row gap={8} justify="flex-end">
-            <Button title="Keep open" variant="outline" size="sm" onPress={() => setConfirmClose(false)} />
-            <Button title="Close ticket" variant="danger" size="sm" icon="lock" loading={closing} onPress={() => void closeTicket()} />
+        <Banner tone="danger" title="Close this ticket?" message="It cannot be opened again.">
+          <Row gap={8} style={{ marginTop: 10 }}>
+            <Button title="Keep open" variant="secondary" size="sm" style={{ flex: 1 }} block onPress={() => setConfirmClose(false)} />
+            <Button title="Close ticket" variant="danger" size="sm" style={{ flex: 1 }} block loading={closing} onPress={() => void closeTicket()} />
           </Row>
-        </View>
+        </Banner>
       ) : null}
+      {replyError ? <Banner tone="danger" message={replyError} /> : null}
 
-      {replyError ? (
-        <Row gap={6} align="flex-start">
-          <Icon name="alert-circle" size={13} color={c.dangerText} style={{ marginTop: 2 }} />
-          <T variant="smallStrong" color="danger" style={{ flex: 1 }}>
-            {replyError}
-          </T>
-        </Row>
-      ) : null}
-
-      <Row gap={6}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: "center" }}>
+      {replyContent ? null : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
           {QUICK_REPLIES.map((quick) => (
             <Pressable
               key={quick}
@@ -181,150 +169,91 @@ function DetailSheet({ visible, onClose, ticket, teacherName, teacherAvatar, not
                 replyRef.current?.focus();
               }}
               accessibilityRole="button"
-              style={{ height: 32, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, justifyContent: "center" }}
+              style={{ height: 38, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: c.surfaceAlt, justifyContent: "center" }}
             >
-              <T variant="caption" weight="600" color="muted">
+              <T variant="small" color="muted">
                 {quick}
               </T>
             </Pressable>
           ))}
         </ScrollView>
-        {!confirmClose ? (
-          <Pressable onPress={() => setConfirmClose(true)} accessibilityRole="button" hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 8 }}>
-            <Icon name="lock" size={12} color={c.dangerText} />
-            <T variant="caption" weight="700" color="danger">
-              Close ticket
-            </T>
-          </Pressable>
-        ) : null}
-      </Row>
+      )}
 
-      <Row gap={8} align="flex-end">
+      <Row gap={10} align="flex-end">
         <TextInput
           ref={replyRef}
           value={replyContent}
           onChangeText={setReplyContent}
           multiline
           maxLength={2000}
-          placeholder="Write a reply…"
+          placeholder="Write a reply"
           placeholderTextColor={c.placeholder}
           accessibilityLabel="Write a reply"
-          style={{ flex: 1, minHeight: 46, maxHeight: 130, paddingHorizontal: 14, paddingVertical: 11, borderRadius: radius.lg, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.inputBg, color: c.text, fontSize: 14, textAlignVertical: "center" }}
+          style={{ flex: 1, minHeight: 48, maxHeight: 130, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 24, backgroundColor: c.surfaceAlt, color: c.text, fontSize: 16, textAlignVertical: "center" }}
         />
-        <Pressable
+        <PressScale
           onPress={() => void sendReply()}
           disabled={!replyContent.trim() || sendingReply}
           accessibilityRole="button"
           accessibilityLabel="Send reply"
-          style={{ width: 46, height: 46, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: c.primary, opacity: !replyContent.trim() || sendingReply ? 0.4 : 1 }}
+          style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: c.primary, opacity: !replyContent.trim() || sendingReply ? 0.4 : 1 }}
         >
-          {sendingReply ? <ActivityIndicator size="small" color="#ffffff" /> : <Icon name="send" size={19} color="#ffffff" />}
-        </Pressable>
+          {sendingReply ? <ActivityIndicator size="small" color={c.onPrimary} /> : <Icon name="send" size={22} color={c.onPrimary} weight="fill" />}
+        </PressScale>
       </Row>
     </>
   ) : undefined;
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={ticket.title || cat.label} subtitle={`#${ticketCode(ticket)} · ${cat.short}`} full scroll={false} footer={composer}>
-      <View style={{ height: 3, backgroundColor: railColor }} />
+    <Sheet visible={visible} onClose={onClose} title={ticket.title || cat.short} full scroll={false} footer={composer}>
       {notice ? (
-        <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 6 }}>
           <Banner key={notice.id} tone={notice.type === "success" ? "success" : "danger"} message={notice.text} onClose={onDismissNotice} />
         </View>
       ) : null}
 
-      <ScrollView ref={scrollRef} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14 }}>
-        {/* Status, priority, date and who is handling it */}
-        <View style={{ gap: 8 }}>
-          <Row gap={8} wrap>
-            <StatusChip status={ticket.status} />
-            <PriorityChip priority={ticket.priority} />
-          </Row>
-          <Row gap={14} wrap>
-            <Row gap={5}>
-              <Icon name="calendar" size={13} color={c.textFaint} />
-              <T variant="small" color="muted">
-                {formatTicketDate(ticket.createdAt)}
-              </T>
-            </Row>
-            <Row gap={6}>
-              {staff ? <StaffAvatar name={staff} size={20} /> : <Icon name="user" size={13} color={c.textFaint} />}
-              <T variant="small" color="muted">
-                {staff || "Unassigned"}
-              </T>
-            </Row>
-          </Row>
-        </View>
+      <ScrollView ref={scrollRef} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 24, gap: 20 }}>
+        <Row gap={8} wrap>
+          <Badge label={meta.label} tone={meta.tone} />
+          <Badge label={cat.short} />
+          {pressing ? <Badge label={priorityMeta(ticket.priority).label} tone="danger" /> : null}
+        </Row>
+        <TicketProgress ticket={ticket} />
+        <T variant="small" color="muted">
+          Sent {formatDate(ticket.createdAt, "short")}. {staff ? `${staff} is looking after it.` : active ? "Waiting for a coordinator." : ""}
+        </T>
 
-        <Card padding={14}>
-          <Stepper ticket={ticket} />
+        {/* Only a ticket no coordinator has picked up yet can be edited */}
+        <Card style={{ gap: 4 }}>
+          <Row justify="space-between" gap={12}>
+            <T variant="smallStrong" color="muted">
+              What you wrote
+            </T>
+            {ticket.status === "open" ? <TextLink title="Edit" onPress={openEdit} style={{ paddingVertical: 2 }} /> : null}
+          </Row>
+          <T selectable>{ticket.description}</T>
         </Card>
 
-        {/* Original request */}
-        <View style={{ padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceAlt, gap: 6 }}>
-          <Row justify="space-between">
-            <T variant="label" color="faint">
-              Original request
-            </T>
-            {/* Only a ticket no coordinator has picked up yet can be edited */}
-            {ticket.status === "open" ? <Button title="Edit" icon="edit-2" variant="ghost" size="sm" onPress={openEdit} /> : null}
-          </Row>
-          <T variant="body" selectable style={{ lineHeight: 21 }}>
-            {ticket.description}
-          </T>
-        </View>
+        {ticket.resolutionNote ? <Banner tone="success" icon="seal-check" title="How it was solved" message={ticket.resolutionNote} /> : null}
 
-        {/* Resolution note */}
-        {ticket.resolutionNote ? (
-          <View style={{ flexDirection: "row", gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: c.successSoft }}>
-            <IconChip mIcon="check-decagram" tone="success" size={32} />
-            <View style={{ flex: 1 }}>
-              <T variant="smallStrong" color="success">
-                Resolution from the support team
-              </T>
-              <T variant="body" color="success" selectable style={{ marginTop: 3, lineHeight: 21 }}>
-                {ticket.resolutionNote}
-              </T>
-            </View>
-          </View>
-        ) : null}
-
-        {/* Conversation */}
-        <View style={{ gap: 10 }}>
-          <Row gap={10}>
-            <T variant="label" color="faint">
-              Conversation{messages.length ? ` · ${messages.length}` : ""}
-            </T>
-            <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
-          </Row>
-
+        <View style={{ gap: 14 }}>
           {messages.length === 0 ? (
-            <View style={{ alignItems: "center", paddingHorizontal: 20, paddingVertical: 24, borderRadius: radius.lg, borderWidth: 1, borderStyle: "dashed", borderColor: c.borderStrong, gap: 4 }}>
-              <IconChip icon="message-circle" tone="primary" size={42} />
-              <T variant="bodyStrong" center style={{ marginTop: 8 }}>
-                {active ? "Waiting for a coordinator" : "No replies on this ticket"}
-              </T>
-              {active ? (
-                <T variant="small" color="muted" center>
-                  {"You'll see their reply here. Add more details below anytime."}
-                </T>
-              ) : null}
-            </View>
+            <T color="muted" center style={{ paddingVertical: 12 }}>
+              {active ? "Replies show here. You can add details below at any time." : "Nobody wrote in this ticket."}
+            </T>
           ) : (
             messages.map((message, index) => {
               const day = dayLabel(message.sentAt);
               const showDay = day !== lastDay;
               lastDay = day;
               return (
-                <View key={message._id || index} style={{ gap: 10 }}>
+                <View key={message._id || index} style={{ gap: 14 }}>
                   {showDay && day ? (
-                    <View style={{ alignSelf: "center", paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: c.surfaceAlt, marginVertical: 4 }}>
-                      <T variant="label" color="muted">
-                        {day}
-                      </T>
-                    </View>
+                    <T variant="small" color="faint" center>
+                      {day}
+                    </T>
                   ) : null}
-                  <MessageBubble message={message} teacherName={teacherName} teacherAvatar={teacherAvatar} />
+                  <MessageBubble message={message} />
                 </View>
               );
             })
@@ -333,55 +262,36 @@ function DetailSheet({ visible, onClose, ticket, teacherName, teacherAvatar, not
 
         {/* Feedback: once the ticket is resolved or closed */}
         {final ? (
-          <Card tone="warning" padding={16}>
-            {feedbackDone ? (
-              <Row gap={12} align="flex-start">
-                <IconChip icon="star" tone="warning" size={40} />
-                <View style={{ flex: 1, gap: 5 }}>
-                  <T variant="bodyStrong">Thanks for your feedback!</T>
-                  <Row gap={8}>
-                    <StarRating value={ticket.feedback?.rating ?? 0} readOnly size={16} />
-                    <T variant="smallStrong" color="muted">
-                      {RATING_LABELS[ticket.feedback?.rating ?? 0] ?? ""}
-                    </T>
-                  </Row>
-                  {ticket.feedback?.comment ? (
-                    <T variant="body" color="muted" style={{ fontStyle: "italic" }}>
-                      “{ticket.feedback.comment}”
-                    </T>
-                  ) : null}
-                </View>
+          <Section title={feedbackDone ? "Your rating" : "How was the help?"}>
+            <Card style={{ gap: 14 }}>
+              <Row gap={12}>
+                <StarRating value={feedbackDone ? (ticket.feedback?.rating ?? 0) : feedbackRating} onChange={feedbackDone ? undefined : setFeedbackRating} readOnly={feedbackDone} size={feedbackDone ? 22 : 32} />
+                <T variant="bodyStrong" color="muted">
+                  {RATING_LABELS[feedbackDone ? (ticket.feedback?.rating ?? 0) : feedbackRating] ?? ""}
+                </T>
               </Row>
-            ) : (
-              <View style={{ gap: 12 }}>
-                <View>
-                  <T variant="bodyStrong">How was your support experience?</T>
-                  <T variant="small" color="muted">
-                    Your rating is shared with the support team to help them improve.
-                  </T>
-                </View>
-                <Row gap={12}>
-                  <StarRating value={feedbackRating} onChange={setFeedbackRating} size={28} />
-                  {feedbackRating > 0 ? (
-                    <T variant="bodyStrong" color="warning">
-                      {RATING_LABELS[feedbackRating]}
-                    </T>
-                  ) : null}
-                </Row>
-                <Input value={feedbackComment} onChangeText={setFeedbackComment} multiline maxLength={500} accessibilityLabel="Feedback comment" placeholder="Anything we could have done better? (optional)" />
-                <Button title="Submit feedback" icon="send" variant="navy" disabled={feedbackRating === 0} loading={submittingFeedback} onPress={() => void submitFeedback()} />
-              </View>
-            )}
-          </Card>
+              {feedbackDone ? (
+                ticket.feedback?.comment ? (
+                  <T color="muted">“{ticket.feedback.comment}”</T>
+                ) : null
+              ) : (
+                <>
+                  <Input value={feedbackComment} onChangeText={setFeedbackComment} multiline maxLength={500} accessibilityLabel="What could be better?" placeholder="What could be better?" />
+                  <Button title="Send rating" block disabled={feedbackRating === 0} loading={submittingFeedback} onPress={() => void submitFeedback()} />
+                </>
+              )}
+            </Card>
+          </Section>
         ) : null}
 
+        <ListGroup>
+          <ListItem icon="copy" title="Copy ticket number" subtitle={ticketCode(ticket)} chevron={false} onPress={() => void copyText(ticketCode(ticket), "Ticket number copied")} />
+          {active ? <ListItem icon="check-circle" title="My problem is solved" subtitle="Close this ticket" chevron={false} onPress={() => setConfirmClose(true)} /> : null}
+        </ListGroup>
         {final ? (
-          <Row gap={6} justify="center" align="flex-start" style={{ paddingHorizontal: 8 }}>
-            <Icon name="lock" size={12} color={c.textFaint} style={{ marginTop: 2 }} />
-            <T variant="caption" color="faint" center style={{ flexShrink: 1 }}>
-              {"This ticket is finalized and can't be reopened. Raise a new ticket for new concerns."}
-            </T>
-          </Row>
+          <T variant="small" color="muted" center>
+            This ticket is finished. For something new, start a new one.
+          </T>
         ) : null}
       </ScrollView>
 
@@ -393,64 +303,39 @@ function DetailSheet({ visible, onClose, ticket, teacherName, teacherAvatar, not
         ticket={ticket}
         onSaved={(updated) => {
           onSync(updated);
-          notify("success", "Ticket updated successfully.");
+          notify("success", "Ticket saved");
         }}
       />
     </Sheet>
   );
 }
 
-function MessageBubble({ message, teacherName, teacherAvatar }: { message: TicketMessage; teacherName: string; teacherAvatar: string }) {
+/** Own words on the right in the app's colour, the coordinator's on the left */
+function MessageBubble({ message }: { message: TicketMessage }) {
   const { c } = useTheme();
   const own = isOwnMessage(message);
   const files = (message.attachments || []).filter((file) => !!file.url);
-  const fg = own ? "#ffffff" : c.text;
+  const color = own ? c.onPrimary : c.text;
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, justifyContent: own ? "flex-end" : "flex-start" }}>
-      {!own ? <StaffAvatar name={message.senderName} /> : null}
-      <View style={{ maxWidth: "80%", alignItems: own ? "flex-end" : "flex-start" }}>
-        {!own ? (
-          <Row gap={6} style={{ marginBottom: 3, paddingHorizontal: 4 }}>
-            <T variant="caption" weight="700" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {message.senderName || "Support Team"}
-            </T>
-            <View style={{ paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, backgroundColor: c.warningSoft }}>
-              <Text style={{ color: c.warningText, fontSize: 9, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase" }}>Staff</Text>
-            </View>
-          </Row>
-        ) : null}
-        <View
-          style={{
-            paddingHorizontal: 14,
-            paddingVertical: 9,
-            borderRadius: 16,
-            borderBottomRightRadius: own ? 5 : 16,
-            borderBottomLeftRadius: own ? 16 : 5,
-            backgroundColor: own ? c.primary : c.surfaceAlt,
-            borderWidth: own ? 0 : 1,
-            borderColor: c.border,
-            gap: 6,
-          }}
-        >
-          <Text selectable style={{ color: fg, fontSize: 13.5, lineHeight: 20 }}>
-            {message.content}
-          </Text>
-          {files.map((file, index) => (
-            <Pressable key={file._id || index} onPress={() => void openExternal(file.url)} accessibilityRole="link" style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 }}>
-              <Icon name="paperclip" size={13} color={fg} />
-              <Text numberOfLines={1} style={{ color: fg, fontSize: 12.5, fontWeight: "600", textDecorationLine: "underline", flexShrink: 1 }}>
-                {file.title || "Attachment"}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <T variant="caption" color="faint" style={{ marginTop: 3, paddingHorizontal: 4, fontSize: 10 }}>
-          {own ? "You · " : ""}
-          {formatTicketTime(message.sentAt)}
+    <View style={{ alignSelf: own ? "flex-end" : "flex-start", alignItems: own ? "flex-end" : "flex-start", maxWidth: "84%", gap: 4 }}>
+      <View style={{ paddingHorizontal: 15, paddingVertical: 11, borderRadius: 20, borderBottomRightRadius: own ? 6 : 20, borderBottomLeftRadius: own ? 20 : 6, backgroundColor: own ? c.primary : c.surface, gap: 6 }}>
+        <T selectable color={color}>
+          {message.content}
         </T>
+        {files.map((file, index) => (
+          <Pressable key={file._id || index} onPress={() => void openExternal(file.url)} accessibilityRole="link" hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 }}>
+            <Icon name="paperclip" size={17} color={color} />
+            <T variant="smallStrong" color={color} numberOfLines={1} style={{ textDecorationLine: "underline", flexShrink: 1 }}>
+              {file.title || "Attachment"}
+            </T>
+          </Pressable>
+        ))}
       </View>
-      {own ? <Avatar uri={teacherAvatar ? absoluteUrl(teacherAvatar) : null} name={teacherName || "You"} size={30} /> : null}
+      <T variant="small" color="faint" style={{ paddingHorizontal: 4 }}>
+        {own ? "" : `${message.senderName || "Coordinator"}, `}
+        {formatTicketTime(message.sentAt)}
+      </T>
     </View>
   );
 }

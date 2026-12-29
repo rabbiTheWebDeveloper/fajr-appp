@@ -3,114 +3,88 @@ import { FlatList, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useFetch } from "@/lib/hooks";
-import { useTheme } from "@/theme/ThemeContext";
-import { Avatar, Badge, Card, EmptyState, ErrorState, Row, SearchBar, SkeletonList, T } from "@/ui";
-
 import { formatHistoryDate, photoUrl, type HistoryEvent, type HistoryReply } from "@/screens/teacher/students/shared";
+import { useTheme } from "@/theme/ThemeContext";
+import { Avatar, EmptyState, ErrorState, GroupRow, PAGE, Row, SearchBar, SkeletonList, T } from "@/ui";
 
-function HistoryCard({ event }: { event: HistoryEvent }) {
-  const { c } = useTheme();
-  const active = !!event.isActive;
+function HistoryRow({ event }: { event: HistoryEvent }) {
+  const { student } = event;
   return (
-    <Card padding={0} style={{ flexDirection: "row", overflow: "hidden", borderColor: active ? `${c.primary}66` : c.border }}>
-      <View style={{ width: 5, backgroundColor: active ? c.primary : c.warning }} />
-      <View style={{ flex: 1, padding: 14, gap: 10 }}>
-        <Row gap={12} align="flex-start">
-          <Avatar uri={photoUrl(event.student.avatar)} name={event.student.fullName || "S"} size={40} />
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <T variant="bodyStrong" numberOfLines={1}>
-              {event.student.fullName}
-            </T>
-            <Row wrap gap={8}>
-              <T variant="mono" color="muted" style={{ fontSize: 11.5 }} selectable>
-                {event.student.studentId}
-              </T>
-              {event.student.course?.title ? (
-                <T variant="small" color="primary" weight="600" numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {event.student.course.title}
-                </T>
-              ) : null}
-            </Row>
-            <Badge tone={active ? "primary" : "warning"} label={active ? "STILL ASSIGNED" : "UNASSIGNED"} />
-          </View>
-        </Row>
-
-        <View style={{ gap: 4 }}>
-          <Row gap={8}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.success }} />
-            <T variant="small" color="muted" style={{ flex: 1 }}>
-              <T variant="smallStrong" color="muted">
-                Assigned:
-              </T>{" "}
-              {formatHistoryDate(event.assignedAt)}
-            </T>
-          </Row>
-          {event.unassignedAt ? (
-            <Row gap={8}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.warning }} />
-              <T variant="small" color="muted" style={{ flex: 1 }}>
-                <T variant="smallStrong" color="muted">
-                  Unassigned:
-                </T>{" "}
-                {formatHistoryDate(event.unassignedAt)}
-              </T>
-            </Row>
-          ) : null}
-          {event.note ? (
-            <T variant="caption" color="faint" style={{ fontStyle: "italic", marginTop: 2 }}>
-              “{event.note}”
-            </T>
-          ) : null}
-        </View>
+    <Row gap={14} align="flex-start" style={{ paddingVertical: 14, paddingHorizontal: 16 }}>
+      <Avatar uri={photoUrl(student?.avatar)} name={student?.fullName || "S"} size={44} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <T variant="bodyStrong" numberOfLines={1}>
+          {student?.fullName || "Student"}
+        </T>
+        <T variant="small" color="muted" selectable>
+          {[student?.course?.title, student?.studentId].filter(Boolean).join(", ")}
+        </T>
+        <T variant="small" color="faint">
+          Assigned {formatHistoryDate(event.assignedAt)}
+        </T>
+        {event.unassignedAt ? (
+          <T variant="small" color="warning">
+            Unassigned {formatHistoryDate(event.unassignedAt)}
+          </T>
+        ) : event.isActive ? (
+          <T variant="small" color="success">
+            Still with you
+          </T>
+        ) : null}
+        {event.note ? (
+          <T variant="small" color="muted">
+            “{event.note}”
+          </T>
+        ) : null}
       </View>
-    </Card>
+    </Row>
   );
 }
 
-/** "Unassign History": every period a student was assigned to this teacher, newest change first */
-export function HistoryTab() {
+/** Every period a student was assigned to this teacher, newest change first */
+export function HistoryTab({ switcher }: { switcher: React.ReactNode }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { data, loading, refreshing, error, refresh, retry } = useFetch<HistoryReply>("/api/teacher-portal/student-history");
   const [search, setSearch] = useState("");
 
   const failed = !loading && (!!error || data?.success === false);
+  const history = useMemo(() => (data?.success ? (data.history ?? []) : []), [data]);
   const filtered = useMemo(() => {
-    const history = data?.success ? (data.history ?? []) : [];
-    const query = search.toLowerCase();
-    return history.filter(
-      (ev) => ev.student?.fullName?.toLowerCase().includes(query) || ev.student?.studentId?.toLowerCase().includes(query) || ev.student?.phone?.includes(search)
-    );
-  }, [data, search]);
+    const query = search.trim().toLowerCase();
+    return history.filter((ev) => ev.student?.fullName?.toLowerCase().includes(query) || ev.student?.studentId?.toLowerCase().includes(query) || ev.student?.phone?.includes(query));
+  }, [history, search]);
+  const rows = loading || failed ? [] : filtered;
 
   return (
     <FlatList
-      data={loading || failed ? [] : filtered}
+      data={rows}
       keyExtractor={(item, index) => `${item.student?._id ?? "s"}-${item.assignedAt ?? ""}-${index}`}
-      renderItem={({ item }) => <HistoryCard event={item} />}
+      renderItem={({ item, index }) => (
+        <GroupRow index={index} count={rows.length} inset={74}>
+          <HistoryRow event={item} />
+        </GroupRow>
+      )}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 12, paddingBottom: 24 + insets.bottom }}
+      contentContainerStyle={{ paddingHorizontal: PAGE, paddingTop: 6, paddingBottom: 40 + insets.bottom }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[c.primary]} tintColor={c.primary} progressBackgroundColor={c.surface} />}
+      ListHeaderComponentStyle={{ marginBottom: 16 }}
       ListHeaderComponent={
-        <View style={{ gap: 8 }}>
-          <SearchBar value={search} onChangeText={setSearch} placeholder="Search by name, ID, or phone..." />
-          {!loading && !failed ? (
-            <T variant="small" color="muted" weight="500">
-              {filtered.length} record{filtered.length !== 1 ? "s" : ""}
-            </T>
-          ) : null}
+        <View style={{ gap: 14 }}>
+          <SearchBar value={search} onChangeText={setSearch} placeholder="Search by name, ID or phone" />
+          {switcher}
         </View>
       }
       ListEmptyComponent={
         loading ? (
           <SkeletonList count={4} lines={3} />
         ) : failed ? (
-          <ErrorState message={error || data?.message || "Failed to load history."} onRetry={retry} />
+          <ErrorState message={error || data?.message} onRetry={retry} />
+        ) : search && history.length ? (
+          <EmptyState icon="search" title="Nobody found" message="Try another name, ID or number." />
         ) : (
-          <Card>
-            <EmptyState icon="clipboard" title="No history yet" message="When you unassign students, they will appear here with timestamps." />
-          </Card>
+          <EmptyState icon="clock" title="No history yet" message="Students you were given, and those who left your list, show here with the dates." />
         )
       }
     />

@@ -7,6 +7,9 @@ import { useTheme } from "@/theme/ThemeContext";
 /** The type of a ref to a ScrollView (React Native 0.88 separates the component from its instance) */
 export type ScrollViewRef = React.ComponentRef<typeof ScrollView>;
 
+/** The space at the left and right edge of every page */
+export const PAGE = 20;
+
 /** True for screens shown inside the bottom tab bar (set by the navigators) */
 export const InTabsContext = createContext(false);
 
@@ -22,7 +25,7 @@ interface ScreenProps {
   refreshing?: boolean;
   /** Set false when the screen's own FlatList does the scrolling */
   scroll?: boolean;
-  /** Page padding (16) and the gap between children (16). Set false for edge-to-edge layouts. */
+  /** Page padding (20) and the gap between children (20). Set false for edge-to-edge layouts. */
   padded?: boolean;
   /** Pinned under the scrolling area (a primary action bar) */
   footer?: React.ReactNode;
@@ -39,7 +42,8 @@ interface ScreenProps {
 
 /**
  * The page container every screen starts with: themed background, padding, vertical scrolling,
- * pull-to-refresh and keyboard avoidance. The navy app bar above it comes from the navigator.
+ * pull-to-refresh and keyboard avoidance. The title above it comes from the navigator (pages that open with the
+ * sky use SkyScreen instead).
  */
 export function Screen({ children, onRefresh, refreshing = false, scroll = true, padded = true, footer, header, contentStyle, style, scrollRef, scrollProps, loading = false }: ScreenProps) {
   const { c } = useTheme();
@@ -47,7 +51,7 @@ export function Screen({ children, onRefresh, refreshing = false, scroll = true,
   // Inside the tab bar the bar itself already covers the bottom safe area
   const inTabs = useContext(InTabsContext);
   const insets = { bottom: inTabs ? 0 : safe.bottom };
-  const padding: ViewStyle = padded ? { padding: 16, gap: 16 } : {};
+  const padding: ViewStyle = padded ? { paddingHorizontal: PAGE, paddingTop: 6, gap: 20 } : {};
 
   return (
     // The app draws edge to edge, so Android does not shrink the window for the keyboard: the page pads itself instead
@@ -59,7 +63,7 @@ export function Screen({ children, onRefresh, refreshing = false, scroll = true,
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           {...scrollProps}
-          contentContainerStyle={[padding, { paddingBottom: (padded ? 16 : 0) + 24 + (footer ? 0 : insets.bottom) }, contentStyle]}
+          contentContainerStyle={[padding, { paddingBottom: (padded ? 20 : 0) + 20 + (footer ? 0 : insets.bottom) }, contentStyle]}
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} colors={[c.primary]} tintColor={c.primary} progressBackgroundColor={c.surface} /> : undefined}
         >
           {children}
@@ -67,7 +71,7 @@ export function Screen({ children, onRefresh, refreshing = false, scroll = true,
       ) : (
         <View style={[{ flex: 1 }, padding, contentStyle]}>{children}</View>
       )}
-      {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border }}>{footer}</View> : null}
+      {footer ? <View style={{ paddingHorizontal: PAGE, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border }}>{footer}</View> : null}
       {loading ? (
         <View accessibilityRole="progressbar" accessibilityLabel="Loading" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: c.bg, opacity: 0.92 }}>
           <ActivityIndicator size="large" color={c.primary} />

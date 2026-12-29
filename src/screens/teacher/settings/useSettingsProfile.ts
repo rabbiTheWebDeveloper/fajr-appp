@@ -179,7 +179,7 @@ export function useSettingsProfile() {
       if (!alive.current) return;
       setProfile((prev) => ({ ...prev, avatar: url }));
       successFeedback();
-      toast.success("Profile photo updated!");
+      toast.success("Photo updated");
       // The app bar, More tab and onboarding checklist read the shared profile
       void refreshProfile().catch(() => {});
     } catch (e) {
@@ -203,7 +203,7 @@ export function useSettingsProfile() {
       if (!alive.current) return;
       setProfile((prev) => ({ ...prev, nidOrBirthCertificatePicture: url }));
       setUnsaved((prev) => ({ ...prev, personal: true }));
-      toast.success("Document uploaded! Tap 'Save Personal Changes' to apply.");
+      toast.success("Document uploaded. Save to keep it.");
     } catch (e) {
       const text = failureText(e, "Failed to upload document.", "Failed to upload document due to a network error.");
       setError(text);
@@ -214,7 +214,8 @@ export function useSettingsProfile() {
   }, []);
 
   const save = useCallback(
-    async (mode: SaveMode) => {
+    /** Resolves with whether it was saved */
+    async (mode: SaveMode): Promise<boolean> => {
       setError("");
       if (mode !== "portfolio") {
         const problem = personalProblem(profile);
@@ -222,7 +223,7 @@ export function useSettingsProfile() {
           setError(problem);
           toast.error(problem);
           warningFeedback();
-          return;
+          return false;
         }
       }
 
@@ -235,27 +236,29 @@ export function useSettingsProfile() {
       setSavingMode(mode);
       try {
         const reply = await api.put<ProfileReply>(PROFILE_PATH, payload);
-        if (!alive.current) return;
+        if (!alive.current) return false;
         if (!reply.success) {
           const text = reply.message || "Failed to update profile.";
           setError(text);
           toast.error(text);
-          return;
+          return false;
         }
         // The payout details are saved on the Salary page; keep the copy already on screen
         setProfile((prev) => ({ ...prev, ...reply.teacher, paymentInfo: prev?.paymentInfo || reply.teacher?.paymentInfo }));
         setUnsaved((prev) => (mode === "all" ? { personal: false, portfolio: false } : { ...prev, [mode]: false }));
         successFeedback();
         toast.success(
-          mode === "personal" ? "Personal & contact information saved successfully!" : mode === "portfolio" ? "Portfolio & career showcase saved successfully!" : "All profile settings saved successfully!"
+          "Saved"
         );
         // The header, avatar and the onboarding checklist read the shared profile
-        await refreshProfile().catch(() => {});
+        void refreshProfile().catch(() => {});
+        return true;
       } catch (e) {
-        if (!alive.current) return;
+        if (!alive.current) return false;
         const text = failureText(e, "Failed to update profile.");
         setError(text);
         toast.error(text);
+        return false;
       } finally {
         if (alive.current) setSavingMode(null);
       }
@@ -269,7 +272,7 @@ export function useSettingsProfile() {
       setProfile((p) => ({ ...p, emailVerified: true, verifiedEmail: p?.email, emailVerifiedAt: verifiedAt }));
       setError("");
       successFeedback();
-      toast.success("Your email address has been verified!");
+      toast.success("Your email is verified");
       void refreshProfile();
     },
     [refreshProfile]

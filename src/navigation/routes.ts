@@ -3,11 +3,12 @@
  * (notifications and dashboard shortcuts arrive as website paths such as "/student/classes").
  */
 
-export const STUDENT_TABS = ["StudentDashboard", "StudentClasses", "StudentTools", "StudentSchedule", "StudentMore"] as const;
-export const STUDENT_PAGES = ["StudentPayments", "StudentCertificate", "StudentFeedback", "StudentLeaderboard", "StudentSettings"] as const;
+export const STUDENT_TABS = ["StudentDashboard", "StudentClasses", "StudentSchedule", "StudentTools", "StudentMore"] as const;
+export const STUDENT_PAGES = ["StudentPayments", "StudentCertificate", "StudentFeedback", "StudentLeaderboard", "StudentSettings", "StudentQuran", "StudentDuas"] as const;
 
 export const TEACHER_TABS = ["TeacherDashboard", "TeacherClasses", "TeacherSchedule", "TeacherSalary", "TeacherMore"] as const;
 export const TEACHER_PAGES = [
+  "TeacherSlots",
   "TeacherMonthlyReport",
   "TeacherStudents",
   "TeacherTrials",
@@ -20,22 +21,24 @@ export const TEACHER_PAGES = [
   "TeacherSettings",
 ] as const;
 
-/** The trial portal (people taking a free trial class): five tabs, no pages of their own */
+/** The trial portal (people taking a free trial class): five tabs and the admission page */
 export const TRIAL_TABS = ["TrialHome", "TrialTrials", "TrialCourses", "TrialReviews", "TrialProfile"] as const;
+export const TRIAL_PAGES = ["TrialAdmission"] as const;
 
-/** What anyone can use without signing in: four tabs, plus the welcome, trial sign-up and login pages */
+/** What anyone can use without signing in: four tabs, plus the pages around signing in, the teachers and the ID check */
 export const GUEST_TABS = ["GuestHome", "GuestPrayer", "GuestQuran", "GuestDuas"] as const;
-export const GUEST_PAGES = ["GuestWelcome", "GuestTrial", "GuestLogin"] as const;
+export const GUEST_PAGES = ["GuestWelcome", "GuestTrial", "GuestLogin", "GuestReset", "GuestVerify", "GuestTeachers"] as const;
 
 export type StudentTabName = (typeof STUDENT_TABS)[number];
 export type StudentPageName = (typeof STUDENT_PAGES)[number];
 export type TeacherTabName = (typeof TEACHER_TABS)[number];
 export type TeacherPageName = (typeof TEACHER_PAGES)[number];
 export type TrialTabName = (typeof TRIAL_TABS)[number];
+export type TrialPageName = (typeof TRIAL_PAGES)[number];
 export type GuestRouteName = (typeof GUEST_TABS)[number] | (typeof GUEST_PAGES)[number];
 
 /** Any screen that can be opened with useNav().go(...) */
-export type RouteName = StudentTabName | StudentPageName | TeacherTabName | TeacherPageName | TrialTabName | GuestRouteName | "Notifications";
+export type RouteName = StudentTabName | StudentPageName | TeacherTabName | TeacherPageName | TrialTabName | TrialPageName | GuestRouteName | "Notifications";
 
 export type RouteParams = Record<string, unknown> | undefined;
 
@@ -62,9 +65,9 @@ export function roleOfRoute(name: RouteName): "student" | "teacher" | "trial" | 
 }
 
 export const ROUTE_TITLES: Record<RouteName, string> = {
-  StudentDashboard: "Dashboard",
-  StudentClasses: "My Classes",
-  StudentTools: "Islamic Tools",
+  StudentDashboard: "Home",
+  StudentClasses: "My classes",
+  StudentTools: "Ibadah",
   StudentSchedule: "Schedule",
   StudentMore: "More",
   StudentPayments: "Payments",
@@ -72,33 +75,40 @@ export const ROUTE_TITLES: Record<RouteName, string> = {
   StudentFeedback: "Feedback",
   StudentLeaderboard: "Leaderboard",
   StudentSettings: "Settings",
-  TeacherDashboard: "Dashboard",
-  TeacherClasses: "My Classes",
+  StudentQuran: "Qur'an practice",
+  StudentDuas: "Daily du'as",
+  TeacherDashboard: "Home",
+  TeacherClasses: "Classes",
   TeacherSchedule: "Schedule",
+  TeacherSlots: "আগ্রহী স্লট",
   TeacherSalary: "Salary",
   TeacherMore: "More",
-  TeacherMonthlyReport: "Monthly Report",
-  TeacherStudents: "My Students",
-  TeacherTrials: "Trial Classes",
-  TeacherLearningMaterials: "Learning Materials",
-  TeacherHelpdesk: "Teacher's Helpdesk",
-  TeacherCeoRequest: "CEO Direct Line",
-  TeacherFeedback: "Student Feedback",
+  TeacherMonthlyReport: "Monthly report",
+  TeacherStudents: "My students",
+  TeacherTrials: "Trial classes",
+  TeacherLearningMaterials: "Learning materials",
+  TeacherHelpdesk: "Helpdesk",
+  TeacherCeoRequest: "CEO direct line",
+  TeacherFeedback: "Student feedback",
   TeacherLeaderboard: "Leaderboard",
   TeacherAnnouncements: "Announcements",
   TeacherSettings: "Settings",
   TrialHome: "Home",
-  TrialTrials: "My Trials",
+  TrialTrials: "My trials",
   TrialCourses: "Courses",
   TrialReviews: "Reviews",
   TrialProfile: "Profile",
+  TrialAdmission: "Admission",
   GuestHome: "Fajr Academy",
-  GuestPrayer: "Prayer Times",
+  GuestPrayer: "Prayer times",
   GuestQuran: "Qur'an",
-  GuestDuas: "Du'a & Masala",
+  GuestDuas: "Du'a and masala",
   GuestWelcome: "Welcome",
-  GuestTrial: "Free Trial",
-  GuestLogin: "Sign In",
+  GuestTrial: "Free trial",
+  GuestLogin: "Log in",
+  GuestReset: "New password",
+  GuestVerify: "Check an ID",
+  GuestTeachers: "Our teachers",
   Notifications: "Notifications",
 };
 
@@ -114,9 +124,12 @@ export const ROUTE_PATHS: Record<RouteName, string> = {
   StudentFeedback: "/student/feedback",
   StudentLeaderboard: "/student/leaderboard",
   StudentSettings: "/student/settings",
+  StudentQuran: "/student/daily-tools",
+  StudentDuas: "/student/daily-tools",
   TeacherDashboard: "/teacher",
   TeacherClasses: "/teacher/class",
   TeacherSchedule: "/teacher/schedule",
+  TeacherSlots: "/teacher/schedule",
   TeacherSalary: "/teacher/salary",
   TeacherMore: "/teacher",
   TeacherMonthlyReport: "/teacher/class/monthly",
@@ -134,6 +147,7 @@ export const ROUTE_PATHS: Record<RouteName, string> = {
   TrialCourses: "/trial/courses",
   TrialReviews: "/trial/reviews",
   TrialProfile: "/trial/profile",
+  TrialAdmission: "/payment/admission",
   // Only in the app: the website has no pages for these
   GuestHome: "",
   GuestPrayer: "",
@@ -142,6 +156,9 @@ export const ROUTE_PATHS: Record<RouteName, string> = {
   GuestWelcome: "",
   GuestTrial: "",
   GuestLogin: "",
+  GuestReset: "",
+  GuestVerify: "",
+  GuestTeachers: "",
   Notifications: "",
 };
 
@@ -176,8 +193,8 @@ const PATH_TABLE: [string, RouteName][] = [
   ["/trial/profile", "TrialProfile"],
   ["/trial/trials", "TrialTrials"],
   ["/trial", "TrialHome"],
-  // The website's admission result page: in the app the home screen shows the payment's state
-  ["/payment/admission", "TrialHome"],
+  // The website's admission result page: in the app the admission page shows how that payment went
+  ["/payment/admission", "TrialAdmission"],
 ];
 
 /**

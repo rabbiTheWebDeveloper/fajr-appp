@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Image, Text, View, type TextStyle } from "react-native";
+import { Image, View, type TextStyle } from "react-native";
 
 import {
   CARD_BACKGROUND,
@@ -15,7 +15,7 @@ import {
   type IdCardModel,
 } from "@/screens/student/settings/id-card";
 import { idCardPhotoUrl } from "@/lib/id-card-photo";
-import { Icon } from "@/ui";
+import { Icon, Text } from "@/ui";
 
 /**
  * The portrait fills its box and keeps the top of the picture (the face) in view, like the website's
@@ -84,7 +84,7 @@ export function IdCardFront({ model, width }: { model: IdCardModel; width: numbe
         <Text
           allowFontScaling={false}
           numberOfLines={2}
-          style={[white, { fontSize: 21 * k, lineHeight: 26 * k, fontWeight: "900", letterSpacing: 0.5 * k, textTransform: "uppercase", textShadowColor: "rgba(0,0,0,0.25)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 }]}
+          style={[white, { fontSize: 21 * k, lineHeight: 26 * k, fontWeight: "700", letterSpacing: 0.5 * k, textTransform: "uppercase", textShadowColor: "rgba(0,0,0,0.25)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 }]}
         >
           {model.fullName}
         </Text>

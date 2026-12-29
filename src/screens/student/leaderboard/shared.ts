@@ -46,14 +46,6 @@ export function sortValue(entry: LeaderboardEntry, column: SortColumn): number {
   return entry.sessionRate;
 }
 
-/** Green from 85, amber from 70, blue from 50, red below */
-export function scoreColor(c: Palette, score: number): string {
-  if (score >= 85) return c.success;
-  if (score >= 70) return c.warning;
-  if (score >= 50) return c.primary;
-  return c.danger;
-}
-
 /** Green from 85%, amber from 70%, red below */
 export function attendanceColor(c: Palette, rate: number): string {
   if (rate >= 85) return c.success;
@@ -68,11 +60,3 @@ export function statusTone(status?: string | null): Tone {
   return "neutral";
 }
 
-/** Gold, silver and bronze, from the theme so they hold up in dark mode */
-export function medalColor(c: Palette, rank: number): string {
-  if (rank === 1) return c.gold;
-  if (rank === 2) return c.textFaint;
-  return c.warning;
-}
-
-export const MEDAL_EMOJI: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };

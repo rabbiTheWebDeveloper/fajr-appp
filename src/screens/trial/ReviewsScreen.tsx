@@ -5,8 +5,7 @@ import { MONTH_SHORT } from "@/lib/format";
 import { useFetch } from "@/lib/hooks";
 import { Stars } from "@/screens/trial/parts";
 import { formatDay, type TrialReviewsData } from "@/screens/trial/shared";
-import { useTheme } from "@/theme/ThemeContext";
-import { Card, EmptyState, ErrorState, GradientCard, Icon, Row, Screen, SectionHeader, SkeletonList, SkeletonTiles, T } from "@/ui";
+import { Card, EmptyState, ErrorState, ListGroup, Row, Screen, Section, Skeleton, SkeletonList, T } from "@/ui";
 
 /** "2026-03" → "Mar 2026" */
 function monthLabel(ym: string): string {
@@ -16,106 +15,78 @@ function monthLabel(ym: string): string {
   return month >= 1 && month <= 12 ? `${MONTH_SHORT[month - 1]} ${match[1]}` : "";
 }
 
+function Review({ rating, text, by, when }: { rating: number; text?: string; by: string; when: string }) {
+  return (
+    <View style={{ gap: 6, padding: 16 }}>
+      <Row justify="space-between" gap={12}>
+        <T variant="bodyStrong" style={{ flex: 1 }}>
+          {by}
+        </T>
+        <Stars value={rating} />
+      </Row>
+      {text ? <T color="muted">{text}</T> : null}
+      {when ? (
+        <T variant="small" color="faint">
+          {when}
+        </T>
+      ) : null}
+    </View>
+  );
+}
+
 /** What students and trial families say: the overall rating, the trial student's own reviews, and the rest */
 export default function TrialReviewsScreen() {
-  const { c } = useTheme();
   const { data, loading, refreshing, error, refresh, retry } = useFetch<TrialReviewsData>("/api/trial-portal/reviews");
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
-      <View style={{ gap: 4 }}>
-        <T variant="h1">Reviews</T>
-        <T variant="small" color="muted">
-          What our students and trial families say about learning at Fajr Academy.
-        </T>
-      </View>
-
       {!data && loading ? (
         <>
-          <SkeletonTiles count={2} />
+          <Skeleton height={92} rounded={18} />
           <SkeletonList count={3} />
         </>
       ) : !data && error ? (
         <ErrorState message={error} onRetry={retry} />
       ) : data ? (
         <>
-          <GradientCard gradient="amber" padding={18}>
+          <Card padding={18}>
             <Row gap={16}>
-              <T style={{ color: "#ffffff", fontSize: 46, lineHeight: 52, fontWeight: "900" }}>{data.summary.count ? data.summary.average.toFixed(1) : "—"}</T>
+              <T style={{ fontSize: 48, lineHeight: 56, fontWeight: "700" }}>{data.summary.count ? data.summary.average.toFixed(1) : "—"}</T>
               <View style={{ flex: 1, gap: 4 }}>
-                <Stars value={data.summary.average} size={16} />
-                <T variant="small" color="onDark">
+                <Stars value={data.summary.average} size={20} />
+                <T variant="small" color="muted">
                   {data.summary.count ? `Average of ${data.summary.count.toLocaleString("en-US")} ratings from students and trial families` : "No ratings yet"}
                 </T>
+                {data.summary.recommendPercent !== null ? (
+                  <T variant="small" color="muted">
+                    {data.summary.recommendPercent}% of students would recommend us
+                  </T>
+                ) : null}
               </View>
             </Row>
-          </GradientCard>
-          <GradientCard gradient="emerald" padding={16}>
-            <Row gap={12}>
-              <Icon name="thumbs-up" size={30} color="#ffffff" />
-              <View style={{ flex: 1 }}>
-                <T style={{ color: "#ffffff", fontSize: 28, lineHeight: 34, fontWeight: "800" }}>{data.summary.recommendPercent !== null ? `${data.summary.recommendPercent}%` : "—"}</T>
-                <T variant="caption" color="onDark">
-                  of students would recommend us
-                </T>
-              </View>
-            </Row>
-          </GradientCard>
+          </Card>
 
           {data.mine.length > 0 ? (
-            <View style={{ gap: 10 }}>
-              <SectionHeader title="Your reviews" />
-              {data.mine.map((review) => (
-                <Card key={review._id} tone="warning">
-                  <View style={{ gap: 8 }}>
-                    <Row justify="space-between" gap={8}>
-                      <Stars value={review.rating} />
-                      {review.scheduledAt ? (
-                        <T variant="caption" color="muted">
-                          {formatDay(review.scheduledAt)}
-                        </T>
-                      ) : null}
-                    </Row>
-                    {review.comment ? <T variant="body">{review.comment}</T> : null}
-                    <T variant="caption" color="muted">
-                      Trial{review.teacher ? ` with ${review.teacher}` : ""}
-                      {review.course ? ` · ${review.course}` : ""}
-                    </T>
-                  </View>
-                </Card>
-              ))}
-            </View>
+            <Section title="Your reviews">
+              <ListGroup inset={16}>
+                {data.mine.map((review) => (
+                  <Review key={review._id} rating={review.rating} text={review.comment} by={[review.course ? `${review.course} trial` : "Trial class", review.teacher ? `with ${review.teacher}` : ""].filter(Boolean).join(" ")} when={review.scheduledAt ? formatDay(review.scheduledAt) : ""} />
+                ))}
+              </ListGroup>
+            </Section>
           ) : null}
 
-          <View style={{ gap: 10 }}>
-            <SectionHeader title="From our learners" />
-            {data.items.length === 0 ? (
-              <Card>
-                <EmptyState compact icon="message-square" title="No reviews yet" message="Reviews from our students will appear here." />
-              </Card>
-            ) : (
-              data.items.map((review) => (
-                <Card key={review._id}>
-                  <View style={{ gap: 8 }}>
-                    <Icon name="message-circle" size={18} color={c.gold} />
-                    <T variant="body">{review.text}</T>
-                    <Row justify="space-between" gap={8} wrap style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: 10 }}>
-                      <Row gap={5}>
-                        <Icon name="star" size={13} color={c.warning} />
-                        <T variant="smallStrong">{review.rating}/5</T>
-                        <T variant="caption" color="muted">
-                          · {review.kind === "trial" ? "Trial family" : "Student"}
-                        </T>
-                      </Row>
-                      <T variant="caption" color="muted" style={{ flexShrink: 1 }}>
-                        {[review.course, monthLabel(review.at)].filter(Boolean).join(" · ")}
-                      </T>
-                    </Row>
-                  </View>
-                </Card>
-              ))
-            )}
-          </View>
+          {data.items.length === 0 ? (
+            <EmptyState compact icon="message-square" title="No reviews yet" message="Reviews from our students will appear here." />
+          ) : (
+            <Section title="From our learners">
+              <ListGroup inset={16}>
+                {data.items.map((review) => (
+                  <Review key={review._id} rating={review.rating} text={review.text} by={review.kind === "trial" ? "Trial family" : "Student"} when={[review.course, monthLabel(review.at)].filter(Boolean).join(", ")} />
+                ))}
+              </ListGroup>
+            </Section>
+          )}
         </>
       ) : null}
     </Screen>

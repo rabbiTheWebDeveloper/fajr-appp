@@ -6,7 +6,7 @@ import { STORE_URL, findAppUpdate, remindLater, type AppUpdate } from "@/lib/app
 import { openExternal } from "@/lib/device";
 import { useAppForeground } from "@/lib/hooks";
 import { useTheme } from "@/theme/ThemeContext";
-import { Button, T, ToastHost, isReduceMotion } from "@/ui";
+import { Button, isReduceMotion, T, ToastHost } from "@/ui";
 
 /** The store is asked a moment after the app opens, so the first screen's own loading comes first */
 const ASK_AFTER_MS = 3000;

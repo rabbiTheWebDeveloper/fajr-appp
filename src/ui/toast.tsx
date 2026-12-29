@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Animated, Platform, Pressable, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
+import { Alert, Animated, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/theme/ThemeContext";
+import { Icon } from "@/ui/icons";
 import { EASE, isReduceMotion } from "@/ui/motion";
+import { Text } from "@/ui/text";
 
 type ToastKind = "success" | "error" | "info";
 
@@ -37,7 +38,7 @@ export const toast = {
 
 /** Mounted at the root of the app, and by Sheet inside every open bottom sheet */
 export function ToastHost() {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [item, setItem] = useState<ToastItem | null>(null);
   const opacity = useRef(new Animated.Value(0)).current;
@@ -69,9 +70,10 @@ export function ToastHost() {
   if (!item) return null;
 
   const look = {
-    success: { bg: c.success, icon: "check-circle" as const },
-    error: { bg: c.danger, icon: "alert-circle" as const },
-    info: { bg: c.navy, icon: "info" as const },
+    success: { bg: c.success, fg: c.onPrimary, icon: "check-circle" as const },
+    error: { bg: c.danger, fg: c.onPrimary, icon: "alert-circle" as const },
+    // Night blue would be lost on a dark page
+    info: { bg: isDark ? c.primary : c.navy, fg: isDark ? c.onPrimary : c.onDark, icon: "info" as const },
   }[item.kind];
 
   return (
@@ -80,10 +82,10 @@ export function ToastHost() {
         <Pressable
           onPress={() => setItem(null)}
           accessibilityRole="alert"
-          style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: look.bg, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}
+          style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: look.bg, paddingVertical: 13, paddingHorizontal: 16, borderRadius: 16, shadowColor: c.shadow, shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}
         >
-          <Feather name={look.icon} size={18} color="#ffffff" />
-          <Text style={{ color: "#ffffff", fontSize: 13.5, fontWeight: "600", flexShrink: 1 }}>{item.message}</Text>
+          <Icon name={look.icon} size={20} color={look.fg} weight="fill" />
+          <Text style={{ color: look.fg, fontSize: 14.5, lineHeight: 20, fontWeight: "600", flexShrink: 1 }}>{item.message}</Text>
         </Pressable>
       </Animated.View>
     </View>

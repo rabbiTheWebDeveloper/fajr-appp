@@ -3,24 +3,19 @@ import { FlatList, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { tapFeedback } from "@/lib/device";
-import { Podium, RankRow } from "@/screens/student/leaderboard/parts";
+import { RankRow, avatarUri } from "@/screens/student/leaderboard/parts";
 import { SORT_COLUMNS, sortValue, type SortColumn } from "@/screens/student/leaderboard/shared";
 import { useLeaderboard } from "@/screens/student/leaderboard/useLeaderboard";
+import { useStudent } from "@/screens/student/StudentContext";
 import { useTheme } from "@/theme/ThemeContext";
-import { toneColors, type Tone } from "@/theme/palette";
-import { Badge, Button, Card, Chip, EmptyState, ErrorState, Row, Screen, SearchBar, SectionHeader, SkeletonList, SkeletonTiles, StatTile, T, TileGrid } from "@/ui";
-
-const SCORE_RULES: { title: string; text: string; tone: Tone }[] = [
-  { title: "60% — Attendance Rate", text: "Based on present / total attendance records from your classes.", tone: "primary" },
-  { title: "40% — Session Presence", text: "Session attendance marked when ending each class session.", tone: "violet" },
-  { title: "Bonus Points", text: "+5 active status · +5 for ≥90% attendance · +2 for ≥80%", tone: "success" },
-];
+import { Chip, EmptyState, ErrorState, InfoRow, ListGroup, ListItem, PAGE, Podium, Row, Screen, SearchBar, Section, Skeleton, SkeletonList, T } from "@/ui";
 
 /** Student Leaderboard: students ranked by attendance rate, session presence and performance score */
 export default function StudentLeaderboardScreen() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { leaderboard, totalStudents, loading, refreshing, error, refresh, retry } = useLeaderboard();
+  const { student } = useStudent();
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortColumn>("score");
   const [sortDir, setSortDir] = useState<"desc" | "asc">("desc");
@@ -47,7 +42,7 @@ export default function StudentLeaderboardScreen() {
   if (loading) {
     return (
       <Screen>
-        <SkeletonTiles count={4} />
+        <Skeleton height={200} rounded={18} />
         <SkeletonList count={5} />
       </Screen>
     );
@@ -61,79 +56,34 @@ export default function StudentLeaderboardScreen() {
     );
   }
 
-  const top3 = leaderboard.slice(0, 3);
-  const avgScore = leaderboard.length > 0 ? Math.round(leaderboard.reduce((s, e) => s + e.score, 0) / leaderboard.length) : 0;
-  const avgAtt = leaderboard.length > 0 ? Math.round(leaderboard.reduce((s, e) => s + e.attendanceRate, 0) / leaderboard.length) : 0;
-  const topScore = leaderboard[0]?.score || 0;
+  const average = leaderboard.length > 0 ? Math.round(leaderboard.reduce((sum, entry) => sum + entry.score, 0) / leaderboard.length) : 0;
   const hasStudents = leaderboard.length > 0;
 
-  const header = (
-    <View style={{ gap: 16 }}>
-      <Row gap={12} align="flex-start">
-        <View style={{ flex: 1 }}>
-          <T variant="h2">Student Leaderboard</T>
-          <T variant="small" color="muted">
-            Ranked by attendance rate, session presence & performance score
-          </T>
-        </View>
-        <Button title="Refresh" icon="refresh-cw" size="sm" variant="secondary" onPress={refresh} loading={refreshing} />
+  const header = hasStudents ? (
+    <View style={{ gap: 18, paddingBottom: 12 }}>
+      <Podium places={leaderboard.slice(0, 3).map((entry) => ({ key: entry._id, name: entry.fullName, label: entry._id === student?._id ? "You" : undefined, avatar: avatarUri(entry), score: String(entry.score) }))} />
+      <T variant="small" color="muted" center>
+        {totalStudents} students this month, average score {average}
+      </T>
+      <SearchBar value={search} onChangeText={setSearch} placeholder="Name, student ID or course" />
+      <Row gap={8} wrap>
+        {SORT_COLUMNS.map((col) => (
+          <Chip key={col.key} label={col.label} selected={sortBy === col.key} icon={sortBy === col.key ? (sortDir === "desc" ? "arrow-down" : "arrow-up") : undefined} onPress={() => toggleSort(col.key)} />
+        ))}
       </Row>
-
-      <TileGrid>
-        <StatTile label="Total Students" value={String(totalStudents)} icon="users" gradient="blue" />
-        <StatTile label="Avg. Score" value={`${avgScore}/100`} icon="star" gradient="amber" />
-        <StatTile label="Avg. Attendance" value={`${avgAtt}%`} icon="check-square" gradient="emerald" />
-        <StatTile label="Top Score" value={String(topScore)} mIcon="trophy" gradient="rose" />
-      </TileGrid>
-
-      {hasStudents ? (
-        <>
-          <Podium top3={top3} />
-
-          {/* Search + sort */}
-          <Card padding={12}>
-            <View style={{ gap: 12 }}>
-              <SearchBar value={search} onChangeText={setSearch} placeholder="Search by name, student ID, or course..." style={{ backgroundColor: c.surfaceAlt }} />
-              <Row gap={8} wrap>
-                <T variant="smallStrong" color="muted">
-                  Sort:
-                </T>
-                {SORT_COLUMNS.map((col) => (
-                  <Chip key={col.key} label={col.label} selected={sortBy === col.key} icon={sortBy === col.key ? (sortDir === "desc" ? "chevron-down" : "chevron-up") : undefined} onPress={() => toggleSort(col.key)} style={{ height: 40 }} />
-                ))}
-              </Row>
-            </View>
-          </Card>
-
-          <SectionHeader title="Full Rankings" icon="bar-chart-2" action={<Badge label={`${filtered.length} students`} tone="neutral" style={{ alignSelf: "center" }} />} />
-        </>
-      ) : (
-        <Card>
-          <EmptyState icon="users" tone="neutral" title="No students yet" message="Students will appear here once attendance is recorded." />
-        </Card>
-      )}
     </View>
+  ) : (
+    <EmptyState icon="users" title="No students yet" message="Students appear here once this month's attendance is recorded." />
   );
 
   const footer = hasStudents ? (
-    <Card style={{ marginTop: 4 }}>
-      <View style={{ gap: 12 }}>
-        <SectionHeader title="How Scores Are Calculated" icon="zap" />
-        {SCORE_RULES.map((rule) => {
-          const tone = toneColors(c, rule.tone);
-          return (
-            <View key={rule.title} style={{ padding: 12, borderRadius: 12, backgroundColor: tone.bg, gap: 3 }}>
-              <T variant="smallStrong" color={tone.fg}>
-                {rule.title}
-              </T>
-              <T variant="small" color="muted">
-                {rule.text}
-              </T>
-            </View>
-          );
-        })}
-      </View>
-    </Card>
+    <Section title="How the score works" style={{ marginTop: 22 }}>
+      <ListGroup inset={16}>
+        <InfoRow label="Attendance rate" value="60%" sub="Classes you were present in" />
+        <InfoRow label="Session presence" value="40%" sub="Marked when a class ends" />
+        <ListItem title="Bonus points" subtitle="5 for active students, 5 more from 90% attendance or 2 from 80%" />
+      </ListGroup>
+    </Section>
   ) : undefined;
 
   return (
@@ -142,17 +92,17 @@ export default function StudentLeaderboardScreen() {
         data={hasStudents ? filtered : []}
         keyExtractor={(entry) => entry._id}
         extraData={expandedId}
-        renderItem={({ item }) => <RankRow entry={item} expanded={expandedId === item._id} onToggle={() => setExpandedId((id) => (id === item._id ? null : item._id))} />}
+        renderItem={({ item, index }) => (
+          <RankRow entry={item} me={item._id === student?._id} first={index === 0} last={index === filtered.length - 1} expanded={expandedId === item._id} onToggle={() => setExpandedId((id) => (id === item._id ? null : item._id))} />
+        )}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         ListEmptyComponent={
           hasStudents ? (
-            <Card>
-              <EmptyState icon="search" tone="neutral" compact title="No students match your search." />
-            </Card>
+            <EmptyState icon="search" compact title="No student matches your search" />
           ) : undefined
         }
-        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 24 + insets.bottom }}
+        contentContainerStyle={{ paddingHorizontal: PAGE, paddingTop: 10, paddingBottom: 24 + insets.bottom }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[c.primary]} tintColor={c.primary} progressBackgroundColor={c.surface} />}

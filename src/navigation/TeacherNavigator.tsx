@@ -1,6 +1,6 @@
 import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppHeader } from "@/navigation/AppHeader";
@@ -26,6 +26,7 @@ import SettingsScreen from "@/screens/teacher/SettingsScreen";
 import StudentsScreen from "@/screens/teacher/StudentsScreen";
 import { TeacherNoticeModal, TeacherPage, TeacherShellProvider } from "@/screens/teacher/shell/TeacherShell";
 import { TeacherProvider } from "@/screens/teacher/TeacherContext";
+import TeachingSlotsScreen from "@/screens/teacher/TeachingSlotsScreen";
 import TrialsScreen from "@/screens/teacher/TrialsScreen";
 import { useTheme } from "@/theme/ThemeContext";
 
@@ -51,6 +52,7 @@ const TabSchedule = inTabs(page("TeacherSchedule", ScheduleScreen));
 const TabSalary = inTabs(page("TeacherSalary", SalaryScreen));
 const TabMore = inTabs(MoreScreen);
 
+const Slots = page("TeacherSlots", TeachingSlotsScreen);
 const MonthlyReport = page("TeacherMonthlyReport", MonthlyReportScreen);
 const Students = page("TeacherStudents", StudentsScreen);
 const Trials = page("TeacherTrials", TrialsScreen);
@@ -63,23 +65,23 @@ const Announcements = page("TeacherAnnouncements", AnnouncementsScreen);
 const Settings = page("TeacherSettings", SettingsScreen);
 
 function TeacherTabs() {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   useReminderSync(loadTeacherReminderPlan);
   return (
-    <Tab.Navigator screenOptions={tabBarOptions(c, isDark, insets.bottom)} screenListeners={tabListeners} backBehavior="firstRoute">
-      <Tab.Screen name="TeacherDashboard" component={TabDashboard} options={tabOptions("TeacherDashboard", "bar-chart-2", "Home", c, isDark)} />
-      <Tab.Screen name="TeacherClasses" component={TabClasses} options={tabOptions("TeacherClasses", "calendar", "Classes", c, isDark)} />
-      <Tab.Screen name="TeacherSchedule" component={TabSchedule} options={tabOptions("TeacherSchedule", "clipboard", "Schedule", c, isDark)} />
-      <Tab.Screen name="TeacherSalary" component={TabSalary} options={tabOptions("TeacherSalary", "dollar-sign", "Salary", c, isDark)} />
-      <Tab.Screen name="TeacherMore" component={TabMore} options={tabOptions("TeacherMore", "menu", "More", c, isDark)} />
+    <Tab.Navigator screenOptions={tabBarOptions(c, insets.bottom)} screenListeners={tabListeners} backBehavior="firstRoute">
+      <Tab.Screen name="TeacherDashboard" component={TabDashboard} options={tabOptions("TeacherDashboard", "home", "Home", c)} />
+      <Tab.Screen name="TeacherClasses" component={TabClasses} options={tabOptions("TeacherClasses", "video", "Classes", c)} />
+      <Tab.Screen name="TeacherSchedule" component={TabSchedule} options={tabOptions("TeacherSchedule", "calendar", "Schedule", c)} />
+      <Tab.Screen name="TeacherSalary" component={TabSalary} options={tabOptions("TeacherSalary", "wallet", "Salary", c)} />
+      <Tab.Screen name="TeacherMore" component={TabMore} options={tabOptions("TeacherMore", "squares-four", "More", c)} />
     </Tab.Navigator>
   );
 }
 
-const pushed = (route: RouteName) => ({ header: () => <AppHeader title={ROUTE_TITLES[route]} canGoBack hideBell={route === "Notifications"} /> });
+const pushed = (route: RouteName): NativeStackNavigationOptions => ({ header: ({ options }) => <AppHeader title={ROUTE_TITLES[route]} canGoBack right={options.headerRight?.({ canGoBack: true })} /> });
 
-/** The teacher portal: five tabs, plus the pages reached from More, the dashboard and notifications */
+/** The teacher portal: five tabs, plus the pages reached from More, the home page and notifications */
 export default function TeacherNavigator() {
   const stackOptions = useStackOptions();
   return (
@@ -88,6 +90,7 @@ export default function TeacherNavigator() {
         <NotificationsProvider>
           <Stack.Navigator screenOptions={stackOptions}>
             <Stack.Screen name={TEACHER_TABS_HOST} component={TeacherTabs} options={{ headerShown: false }} />
+            <Stack.Screen name="TeacherSlots" component={Slots} options={pushed("TeacherSlots")} />
             <Stack.Screen name="TeacherMonthlyReport" component={MonthlyReport} options={pushed("TeacherMonthlyReport")} />
             <Stack.Screen name="TeacherStudents" component={Students} options={pushed("TeacherStudents")} />
             <Stack.Screen name="TeacherTrials" component={Trials} options={pushed("TeacherTrials")} />

@@ -1,26 +1,29 @@
-import React, { useMemo, useState } from "react";
-import { Animated, FlatList, RefreshControl, Text, View } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, FlatList, RefreshControl, ScrollView, View } from "react-native";
 
 import { api, errorMessage } from "@/api/client";
 import { successFeedback } from "@/lib/device";
 import { academyDateKey, academyMinutesNow, academyMonthKey } from "@/lib/format";
 import { useAppForeground, useFetch, useNow } from "@/lib/hooks";
-import { useNav } from "@/navigation/nav";
+import { useHeaderAction } from "@/navigation/AppHeader";
+import { useNav, useRouteParams } from "@/navigation/nav";
 import { useTeacher } from "@/screens/teacher/TeacherContext";
 import { useTheme } from "@/theme/ThemeContext";
-import { Banner, Button, Card, Chip, EmptyState, ErrorState, Icon, Pagination, PressScale, Row, Screen, Segmented, SkeletonList, T, confirmAsync, monthOrder, toast, useSlideIn } from "@/ui";
+import { Chip, confirmAsync, EmptyState, ErrorState, GroupRow, monthOrder, PAGE, Pagination, Screen, SearchBar, Segmented, SkeletonList, T, TextLink, toast, useSlideIn } from "@/ui";
 
 import { AttendanceClassRow, AttendanceStudentRow, AttendanceSummary, type AttendanceTab } from "@/screens/teacher/classes/AttendanceView";
 import { ClassCard } from "@/screens/teacher/classes/ClassCard";
+import { ClassDetailsSheet } from "@/screens/teacher/classes/ClassDetailsSheet";
 import { ClassTypeSheet, MeetLinkSheet } from "@/screens/teacher/classes/ClassSheets";
 import { EndClassSheet } from "@/screens/teacher/classes/EndClassSheet";
 import { KpiStrip } from "@/screens/teacher/classes/KpiStrip";
 import { NewClassSheet } from "@/screens/teacher/classes/NewClassSheet";
 import { MonthFilter, toastAfterSheet } from "@/screens/teacher/classes/parts";
-import { StudentRow, StudentsToolbar } from "@/screens/teacher/classes/StudentsView";
-import { TodayPanel } from "@/screens/teacher/classes/TodayPanel";
+import { StudentRow } from "@/screens/teacher/classes/StudentsView";
+import { TodayStudentCard } from "@/screens/teacher/classes/TodayStudentCard";
 import {
   BLANK_FORM,
+  CLASS_TYPE_LABELS,
   LIMIT,
   bdClientTime,
   bdDayKey,
@@ -65,11 +68,12 @@ const TABS: Tab[] = ["scheduled", "in-progress", "completed"];
 /** The page is one scrolling list; what its rows are depends on the view on show */
 type RowItem =
   | { kind: "class"; key: string; cls: ClassSession }
-  | { kind: "student"; key: string; student: Student; index: number }
-  | { kind: "attClass"; key: string; cls: ClassSession; index: number }
+  | { kind: "today"; key: string; item: TodayScheduleItem }
+  | { kind: "student"; key: string; student: Student }
+  | { kind: "attClass"; key: string; cls: ClassSession }
   | { kind: "attStudent"; key: string; row: StudentAttendanceRow };
 
-/** Teacher "My Classes": today's classes, starting / pausing / ending them, scheduling new ones, students and attendance */
+/** Teacher "Classes": today's classes, starting / pausing / ending them, scheduling new ones, students and attendance */
 export default function TeacherClassesScreen() {
   const { c } = useTheme();
   const nav = useNav();
@@ -88,7 +92,7 @@ export default function TeacherClassesScreen() {
   const [filterMonth, setFilterMonth] = useState(() => academyMonthKey());
   const [pages, setPages] = useState<Record<Tab, number>>({ scheduled: 1, "in-progress": 1, completed: 1 });
   const [search, setSearch] = useState("");
-  const [attTab, setAttTab] = useState<AttendanceTab>("classes");
+  const [attTab, setAttTab] = useState<AttendanceTab>("students");
 
   /* ── Sheets and in-flight actions ── */
   const [showForm, setShowForm] = useState(false);
@@ -99,6 +103,7 @@ export default function TeacherClassesScreen() {
   const [acting, setActing] = useState<string | null>(null);
   const [endTarget, setEndTarget] = useState<ClassSession | null>(null);
   const [endError, setEndError] = useState("");
+  const [moreTarget, setMoreTarget] = useState<ClassSession | null>(null);
   const [linkTarget, setLinkTarget] = useState<ClassSession | null>(null);
   const [typeTarget, setTypeTarget] = useState<ClassSession | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -107,7 +112,7 @@ export default function TeacherClassesScreen() {
   // Today's scheduled classes are a small set: asked for by weekday, all at once. Everything else is paged.
   const todayOnly = tab === "scheduled" && scheduledFilter === "today";
   const page = pages[tab];
-  const list = useKeyedFetch<ClassListReply>(CLASS_API, todayOnly ? { status: tab, month: filterMonth, dayOfWeek: todayDayKey, all: true } : { status: tab, month: filterMonth, page, limit: LIMIT });
+  const list = useKeyedFetch<ClassListReply>(CLASS_API, todayOnly ? { status: tab, month: academyMonthKey(now), dayOfWeek: todayDayKey, all: true } : { status: tab, month: filterMonth, page, limit: LIMIT });
   const stats = useFetch<StatsReply>(`${CLASS_API}/stats`, { month: filterMonth });
   const studentsQ = useFetch<StudentsReply>("/api/teacher-portal/students", { all: true });
   const coursesQ = useFetch<CoursesReply>("/api/teacher-portal/courses");
@@ -141,13 +146,19 @@ export default function TeacherClassesScreen() {
   /* ── Today's schedule panel: students with a class today × the classes created today ── */
   const todayItems = useMemo<TodayScheduleItem[]>(() => {
     const items: TodayScheduleItem[] = [];
+    const minutesOf = (item: TodayScheduleItem) => {
+      const time = normalizeTime(item.slot.startTime);
+      return time ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) : 1440;
+    };
     for (const student of students) {
       const slot = todayScheduleFor(student, todayDayKey);
       if (!slot) continue;
       const todayClass = todayClasses.find((cl) => classStudentId(cl) === String(student._id));
       items.push({ student, todayClass, status: (todayClass?.status as TodaySessionStatus | undefined) ?? "uncreated", slot });
     }
-    return items;
+    // The running class first, then what is still to come, then what is done; each by its time
+    const place = (item: TodayScheduleItem) => (item.status === "in-progress" || item.status === "paused" ? 0 : item.status === "completed" || item.status === "cancelled" ? 2 : 1);
+    return items.sort((a, b) => place(a) - place(b) || minutesOf(a) - minutesOf(b));
   }, [students, todayClasses, todayDayKey]);
 
   const filteredStudents = useMemo(() => {
@@ -182,14 +193,36 @@ export default function TeacherClassesScreen() {
   const setPage = (key: Tab, next: number) => setPages((prev) => ({ ...prev, [key]: next }));
   const resetPages = () => setPages({ scheduled: 1, "in-progress": 1, completed: 1 });
 
-  /** Show a tab; when it is already open its list is re-read instead */
+  /** Show a tab; when it is already open its list is re-read instead. The list of today shows a class in every state, so it stays. */
   const openTab = (target: Tab) => {
-    if (target === tab) void list.reload();
+    if (target === tab || todayOnly) void list.reload();
     else setTab(target);
   };
 
-  const patchListClass = (classId: string, patch: (cls: ClassSession) => ClassSession) =>
-    list.setData((prev) => (prev ? { ...prev, classes: (prev.classes ?? []).map((cl) => (cl._id === classId ? patch(cl) : cl)) } : prev));
+  /** Changes a class on screen straight away, in the list and among today's classes */
+  const patchClass = (classId: string, patch: (cls: ClassSession) => ClassSession) => {
+    const patched = (prev: ClassListReply | null) => (prev ? { ...prev, classes: (prev.classes ?? []).map((cl) => (cl._id === classId ? patch(cl) : cl)) } : prev);
+    list.setData(patched);
+    today.setData(patched);
+  };
+
+  const openEnd = (cls: ClassSession) => {
+    setEndError("");
+    setEndTarget(cls);
+  };
+
+  // "End class" on the home page opens the page with this: the class that is running is asked about straight away
+  const { end } = useRouteParams<{ end?: number }>();
+  const answered = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!end || answered.current === end || !today.data) return;
+    answered.current = end;
+    setViewMode("classes");
+    setTab("scheduled");
+    setScheduledFilter("today");
+    const running = todayClasses.filter((cl) => cl.status === "in-progress" || cl.status === "paused");
+    if (running.length === 1) openEnd(running[0]);
+  }, [end, today.data, todayClasses]);
 
   /* ── Create ── */
   const openBlankForm = () => {
@@ -249,6 +282,8 @@ export default function TeacherClassesScreen() {
     setShowForm(true);
   };
 
+  useHeaderAction("plus", "New class", openBlankForm);
+
   const handleCreate = async () => {
     const missing: string[] = [];
     if (!form.studentId) missing.push("Student");
@@ -283,7 +318,7 @@ export default function TeacherClassesScreen() {
       setShowForm(false);
       setViewMode("classes");
       setForm((prev) => ({ ...prev, studentId: "", courseId: "", duration: "45", notes: "", meetLink: "", topic: "", classType: "regular" }));
-      toastAfterSheet("success", "Class scheduled successfully! 🎯");
+      toastAfterSheet("success", "Class scheduled");
       // Its 30 / 10 / 5-minute "create the class" reminders are no longer needed
       requestReminderSync();
       successFeedback();
@@ -316,24 +351,27 @@ export default function TeacherClassesScreen() {
       if (!json.success) throw new Error(json.message || "The class could not be updated.");
 
       if (action === "start") {
+        patchClass(classId, (cl) => ({ ...cl, status: "in-progress", startedAt: json.class?.startedAt ?? new Date().toISOString() }));
         openTab("in-progress");
         const penalty = json.earlyStartPenalty?.applied ? json.earlyStartPenalty : null;
-        toast.success(penalty ? `Class started! Good luck! 🎯\n${penalty.gems} 💎 gems (started ${penalty.earlyByMinutes} min early)` : "Class started! Good luck! 🎯");
+        toast.success(penalty ? `Class started\n${penalty.gems} gems: it began ${penalty.earlyByMinutes} minutes early` : "Class started");
       } else if (action === "end") {
         setEndTarget(null);
+        patchClass(classId, (cl) => ({ ...cl, status: "completed", studentAttendance: attendanceMark ?? cl.studentAttendance, topic: topic || cl.topic, actualDuration: json.class?.actualDuration ?? cl.actualDuration }));
         openTab("completed");
         // Summed from the breakdown, which already holds the streak bonus
         const earned = json.gems?.breakdown?.reduce((sum, item) => sum + (Number(item.gems) || 0), 0);
         if (json.gems?.tooShort) toastAfterSheet("info", `Class saved. No gems: it ended before ${json.gems.minMinutes} minutes.`);
-        else toastAfterSheet("success", typeof earned === "number" && earned !== 0 ? `Class ended & saved! ✅\n${earned > 0 ? `+${earned}` : earned} 💎 gems` : "Class ended & saved! ✅");
+        else toastAfterSheet("success", typeof earned === "number" && earned !== 0 ? `Class saved\n${earned > 0 ? `+${earned}` : earned} gems` : "Class saved");
         successFeedback();
       } else if (action === "reset") {
+        patchClass(classId, (cl) => ({ ...cl, status: "scheduled", startedAt: null }));
         openTab("scheduled");
-        toast.info("Class rescheduled.");
+        toast.info("The class is back in Scheduled");
       } else {
         // Pause / resume: the card changes in place
         const updated = json.class;
-        if (updated) patchListClass(classId, () => updated);
+        if (updated) patchClass(classId, () => updated);
       }
       void stats.reload();
       void today.reload();
@@ -355,8 +393,8 @@ export default function TeacherClassesScreen() {
         setEndError(json.message || "Failed to update topic");
         return false;
       }
-      toast.success("Class topic updated successfully");
-      patchListClass(classId, (cl) => ({ ...cl, topic }));
+      toast.success("Topic saved");
+      patchClass(classId, (cl) => ({ ...cl, topic }));
       setEndTarget((prev) => (prev && prev._id === classId ? { ...prev, topic } : prev));
       void today.reload();
       return true;
@@ -375,8 +413,8 @@ export default function TeacherClassesScreen() {
         toast.error(json.message || "Failed to update class type");
         return;
       }
-      toast.success(`Class type changed to ${classType}`);
-      patchListClass(cls._id, (cl) => ({ ...cl, classType }));
+      toast.success(`Now a ${CLASS_TYPE_LABELS[classType].toLowerCase()}`);
+      patchClass(cls._id, (cl) => ({ ...cl, classType }));
       void today.reload();
     } catch (e) {
       toast.error(errorMessage(e, "Failed to update class type"));
@@ -392,8 +430,8 @@ export default function TeacherClassesScreen() {
       const json = await api.patch<ClassActionReply>(CLASS_API, { classId: cls._id, action: "updateMeetLink", meetLink });
       if (!json.success) return json.message || "Failed to update meeting link";
       setLinkTarget(null);
-      toastAfterSheet("success", "Meeting link updated successfully!");
-      patchListClass(cls._id, (cl) => ({ ...cl, meetLink }));
+      toastAfterSheet("success", "Meeting link saved");
+      patchClass(cls._id, (cl) => ({ ...cl, meetLink }));
       void today.reload();
       return "";
     } catch (e) {
@@ -404,8 +442,8 @@ export default function TeacherClassesScreen() {
   /* ── Delete ── */
   const handleDelete = async (cls: ClassSession) => {
     const confirmed = await confirmAsync({
-      title: "Delete Class?",
-      message: `${classStudent(cls)?.fullName || "—"} · ${cls.course?.title || "—"}\n${cls.classId ? `${cls.classId} · ` : ""}${capitalize(cls.dayOfWeek)} · ${time12(cls.startTime)} – ${time12(cls.endTime)}`,
+      title: "Delete this class?",
+      message: `${classStudent(cls)?.fullName || "Student not found"}, ${capitalize(cls.dayOfWeek)} at ${time12(cls.startTime)}${cls.classId ? ` (${cls.classId})` : ""}`,
       confirmText: "Delete",
       destructive: true,
     });
@@ -438,82 +476,55 @@ export default function TeacherClassesScreen() {
   let emptyState: React.ReactElement;
 
   if (viewMode === "classes") {
-    rows = classes.map<RowItem>((cls) => ({ kind: "class", key: cls._id, cls }));
-    if (list.pending) {
+    // Today: every student with a class today in whatever state it is, then the other classes scheduled for the weekday
+    const known = new Set(todayItems.map((item) => item.todayClass?._id));
+    const extra = todayClasses.filter((cl) => (cl.status === "in-progress" || cl.status === "paused") && !known.has(cl._id));
+    extra.forEach((cl) => known.add(cl._id));
+    rows = todayOnly
+      ? [
+          ...extra.map<RowItem>((cls) => ({ kind: "class", key: cls._id, cls })),
+          ...todayItems.map<RowItem>((item) => (item.todayClass ? { kind: "class", key: item.todayClass._id, cls: item.todayClass } : { kind: "today", key: item.student._id, item })),
+          ...classes.filter((cl) => !known.has(cl._id)).map<RowItem>((cls) => ({ kind: "class", key: cls._id, cls })),
+        ]
+      : classes.map<RowItem>((cls) => ({ kind: "class", key: cls._id, cls }));
+    if (list.pending || (todayOnly && studentsQ.loading)) {
       emptyState = <SkeletonList count={3} lines={3} />;
     } else if (list.error) {
-      emptyState = (
-        <Card padding={0}>
-          <ErrorState compact message={list.error} onRetry={list.retry} />
-        </Card>
-      );
+      emptyState = <ErrorState message={list.error} onRetry={list.retry} />;
     } else if (tab === "scheduled") {
       const offerAll = scheduledFilter === "today" && (kpiStats?.scheduled ?? 0) > 0;
       emptyState = (
-        <Card padding={0}>
-          <EmptyState
-            icon="list"
-            tone="neutral"
-            title={scheduledFilter === "today" ? `No classes scheduled for today (${bdTodayFormatted(now)})` : "No scheduled classes found"}
-            message={'Tap "New Class" to schedule a session, or switch to All Scheduled to view your upcoming classes.'}
-            actionLabel={offerAll ? `View All Scheduled (${kpiStats?.scheduled})` : undefined}
-            onAction={offerAll ? () => setScheduledFilter("all") : undefined}
-          />
-        </Card>
+        <EmptyState
+          icon="calendar"
+          title={scheduledFilter === "today" ? "No classes today" : "No scheduled classes"}
+          message={scheduledFilter === "today" ? bdTodayFormatted(now) : "Tap the plus above to schedule one."}
+          actionLabel={offerAll ? `See all ${kpiStats?.scheduled} scheduled` : undefined}
+          onAction={offerAll ? () => setScheduledFilter("all") : undefined}
+        />
       );
     } else if (tab === "in-progress") {
-      emptyState = (
-        <Card padding={0}>
-          <EmptyState icon="clock" tone="warning" title="No class currently in progress" message="Start a scheduled class from the Scheduled tab." />
-        </Card>
-      );
+      emptyState = <EmptyState icon="video" title="No class in progress" message="A class shows here from the moment you start it." />;
     } else {
-      emptyState = (
-        <Card padding={0}>
-          <EmptyState icon="check-circle" tone="success" title="No completed classes yet" message="Ended classes will appear here with attendance history." />
-        </Card>
-      );
+      emptyState = <EmptyState icon="check-circle" title="No completed classes yet" message="Classes you have ended show here with their attendance." />;
     }
   } else if (viewMode === "students") {
     const studentsFailed = !!studentsQ.error && !studentsQ.data;
-    rows = studentsQ.loading || studentsFailed ? [] : filteredStudents.map<RowItem>((student, index) => ({ kind: "student", key: student._id, student, index }));
+    rows = studentsQ.loading || studentsFailed ? [] : filteredStudents.map<RowItem>((student) => ({ kind: "student", key: student._id, student }));
     if (studentsQ.loading) {
       emptyState = <SkeletonList count={4} lines={3} />;
     } else if (studentsFailed) {
-      emptyState = (
-        <Card padding={0}>
-          <ErrorState compact message={studentsQ.error} onRetry={studentsQ.retry} />
-        </Card>
-      );
+      emptyState = <ErrorState message={studentsQ.error} onRetry={studentsQ.retry} />;
     } else {
-      emptyState = (
-        <Card padding={0}>
-          <EmptyState icon="users" tone="neutral" title="No students found" message={search ? "No students match your search." : "You have no students assigned yet."} />
-        </Card>
-      );
+      emptyState = <EmptyState icon="student" title={search ? "Nobody found" : "No students yet"} message={search ? "Try another name, ID or number." : "Students the office gives you show here."} />;
     }
   } else {
-    rows = attTab === "classes" ? completed.map<RowItem>((cls, index) => ({ kind: "attClass", key: cls._id, cls, index })) : studentAttendance.map<RowItem>((row) => ({ kind: "attStudent", key: row.key, row }));
+    rows = attTab === "classes" ? completed.map<RowItem>((cls) => ({ kind: "attClass", key: cls._id, cls })) : studentAttendance.map<RowItem>((row) => ({ kind: "attStudent", key: row.key, row }));
     if (attendance.pending) {
       emptyState = <SkeletonList count={4} lines={3} />;
     } else if (attendance.error) {
-      emptyState = (
-        <Card padding={0}>
-          <ErrorState compact message={attendance.error} onRetry={attendance.retry} />
-        </Card>
-      );
-    } else if (attTab === "classes") {
-      emptyState = (
-        <Card padding={0}>
-          <EmptyState icon="clipboard" tone="neutral" title="No completed sessions yet" message="Attendance will appear here once classes are ended." />
-        </Card>
-      );
+      emptyState = <ErrorState message={attendance.error} onRetry={attendance.retry} />;
     } else {
-      emptyState = (
-        <Card padding={0}>
-          <EmptyState icon="users" tone="neutral" title="No student attendance data yet" message="End a class session to record attendance." />
-        </Card>
-      );
+      emptyState = <EmptyState icon="clipboard" title="No attendance yet" message="It shows here once you have ended a class." />;
     }
   }
 
@@ -531,82 +542,49 @@ export default function TeacherClassesScreen() {
     />
   );
 
+  const filters: { key: string; label: string; count?: number; on: boolean; open: () => void }[] = [
+    { key: "today", label: "Today", on: todayOnly, open: () => (setTab("scheduled"), setScheduledFilter("today")) },
+    { key: "scheduled", label: "Scheduled", count: scheduledCount, on: tab === "scheduled" && !todayOnly, open: () => (setTab("scheduled"), setScheduledFilter("all"), setPage("scheduled", 1)) },
+    { key: "in-progress", label: "In progress", count: inProgressCount, on: tab === "in-progress", open: () => setTab("in-progress") },
+    { key: "completed", label: "Completed", count: completedCount, on: tab === "completed", open: () => setTab("completed") },
+  ];
+
   const header = (
-    <View style={{ gap: 14 }}>
-      <Row gap={10} justify="space-between" align="center">
-        <T variant="small" color="muted" style={{ flex: 1 }}>
-          Manage your daily classes, schedule sessions, and track attendance.
-        </T>
-        <Button title="Monthly Report" icon="bar-chart-2" variant="outline" size="sm" onPress={() => nav.go("TeacherMonthlyReport")} />
-      </Row>
-
-      <KpiStrip stats={kpiStats} loading={stats.loading} error={stats.error} onRetry={stats.retry} />
-
+    <View style={{ gap: 16 }}>
       <Segmented<ViewMode>
         value={viewMode}
         onChange={setViewMode}
         options={[
-          { value: "classes", label: "Classes", icon: "calendar" },
-          { value: "students", label: "Students", icon: "users", count: students.length > 0 ? students.length : undefined },
-          { value: "attendance", label: "Attendance", icon: "clipboard" },
+          { value: "classes", label: "Classes" },
+          { value: "students", label: "Students" },
+          { value: "attendance", label: "Attendance" },
         ]}
       />
 
       {viewMode === "classes" ? (
-        <Animated.View style={[{ gap: 14 }, viewSlide]}>
-          <Segmented<Tab>
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: "scheduled", label: "Scheduled", count: scheduledCount > 0 ? scheduledCount : undefined },
-              { value: "in-progress", label: "In Progress", count: inProgressCount > 0 ? inProgressCount : undefined },
-              { value: "completed", label: "Completed", count: completedCount > 0 ? completedCount : undefined },
-            ]}
-          />
-
-          {monthFilter}
-        </Animated.View>
-      ) : null}
-
-      {viewMode === "classes" && tab === "scheduled" ? (
-        <Animated.View style={[{ gap: 14 }, tabSlide]}>
-          <Row gap={8} wrap>
-            {(["today", "all"] as const).map((filter) => (
-              <Chip
-                key={filter}
-                label={filter === "today" ? `Today (${todayDayKey})` : `All Scheduled (${scheduledCount})`}
-                selected={scheduledFilter === filter}
-                onPress={() => {
-                  setScheduledFilter(filter);
-                  setPage("scheduled", 1);
-                }}
-              />
+        <Animated.View style={[{ gap: 16 }, viewSlide]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -PAGE }} contentContainerStyle={{ paddingHorizontal: PAGE, gap: 8 }}>
+            {filters.map((filter) => (
+              <Chip key={filter.key} label={filter.label} count={filter.count || undefined} selected={filter.on} onPress={filter.open} />
             ))}
-          </Row>
-
-          {todayOnly && todayItems.length > 0 ? (
-            <TodayPanel
-              items={todayItems}
-              todayDayKey={todayDayKey}
-              nowMinutes={nowMinutes}
-              actingId={acting}
-              onStart={(cls) => void handleAction(cls._id, "start")}
-              onShowInProgress={() => setTab("in-progress")}
-              onCreate={handleQuickCreate}
-            />
-          ) : null}
-        </Animated.View>
-      ) : null}
-
-      {viewMode === "classes" && tab === "in-progress" && total > 0 ? (
-        <Animated.View style={tabSlide}>
-          <Banner tone="warning" icon="clock" message="Live class in progress! Tap End Class when the session is over." />
+          </ScrollView>
+          {todayOnly ? null : (
+            <Animated.View style={[{ gap: 14 }, tabSlide]}>
+              {monthFilter}
+              {tab === "completed" ? (
+                <View>
+                  <KpiStrip stats={kpiStats} loading={stats.loading} error={stats.error} onRetry={stats.retry} />
+                  <TextLink title="Open the monthly report" onPress={() => nav.go("TeacherMonthlyReport")} style={{ alignSelf: "flex-start", marginTop: 4 }} />
+                </View>
+              ) : null}
+            </Animated.View>
+          )}
         </Animated.View>
       ) : null}
 
       {viewMode === "students" ? (
         <Animated.View style={viewSlide}>
-          <StudentsToolbar shown={filteredStudents.length} total={students.length} loading={studentsQ.loading} search={search} onSearchChange={setSearch} />
+          <SearchBar value={search} onChangeText={setSearch} placeholder="Search by name, ID, email or phone" />
         </Animated.View>
       ) : null}
 
@@ -619,29 +597,28 @@ export default function TeacherClassesScreen() {
     </View>
   );
 
-  const renderRow = (item: RowItem) => {
+  const renderRow = (item: RowItem, index: number) => {
     switch (item.kind) {
       case "class":
         return (
           <ClassCard
             cls={item.cls}
+            today={todayOnly}
             busy={acting === item.cls._id}
             onAction={(action) => void handleAction(item.cls._id, action)}
-            onEndRequest={() => {
-              setEndError("");
-              setEndTarget(item.cls);
-            }}
-            onDelete={() => void handleDelete(item.cls)}
-            onChangeType={() => setTypeTarget(item.cls)}
+            onEndRequest={() => openEnd(item.cls)}
             onEditLink={() => setLinkTarget(item.cls)}
+            onMore={() => setMoreTarget(item.cls)}
           />
         );
-      case "student":
-        return <StudentRow student={item.student} index={item.index} />;
-      case "attClass":
-        return <AttendanceClassRow cls={item.cls} index={item.index} />;
+      case "today":
+        return <TodayStudentCard item={item.item} nowMinutes={nowMinutes} onCreate={handleQuickCreate} />;
       default:
-        return <AttendanceStudentRow row={item.row} />;
+        return (
+          <GroupRow index={index} count={rows.length} inset={72}>
+            {item.kind === "student" ? <StudentRow student={item.student} /> : item.kind === "attClass" ? <AttendanceClassRow cls={item.cls} /> : <AttendanceStudentRow row={item.row} />}
+          </GroupRow>
+        );
     }
   };
 
@@ -652,49 +629,23 @@ export default function TeacherClassesScreen() {
         keyExtractor={(item) => `${item.kind}-${item.key}`}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 104 }}
+        contentContainerStyle={{ paddingHorizontal: PAGE, paddingTop: 6, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} colors={[c.primary]} tintColor={c.primary} progressBackgroundColor={c.surface} />}
         ListHeaderComponent={header}
+        ListHeaderComponentStyle={{ marginBottom: 16 }}
         ListEmptyComponent={<Animated.View style={rowSlide}>{emptyState}</Animated.View>}
         ListFooterComponent={
           showPagination ? (
-            <View style={{ gap: 10, paddingTop: 4 }}>
+            <View style={{ gap: 10, paddingTop: 16 }}>
               <T variant="small" color="muted" center>
-                Showing <T variant="smallStrong">{from}</T> to <T variant="smallStrong">{to}</T> of <T variant="smallStrong">{total}</T> {tab} classes
+                {from} to {to} of {total}
               </T>
               <Pagination page={page} totalPages={totalPages} onChange={(next) => setPage(tab, next)} />
             </View>
           ) : undefined
         }
-        renderItem={({ item }) => <Animated.View style={rowSlide}>{renderRow(item)}</Animated.View>}
+        renderItem={({ item, index }) => <Animated.View style={[rowSlide, index > 0 && (item.kind === "class" || item.kind === "today") ? { marginTop: 12 } : null]}>{renderRow(item, index)}</Animated.View>}
       />
-
-      {/* New Class: always within reach, above the tab bar */}
-      <PressScale
-        onPress={openBlankForm}
-        accessibilityRole="button"
-        accessibilityLabel="New Class"
-        style={{
-          position: "absolute",
-          right: 16,
-          bottom: 16,
-          height: 52,
-          paddingHorizontal: 18,
-          borderRadius: 26,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          backgroundColor: c.primary,
-          elevation: 6,
-          shadowColor: c.shadow,
-          shadowOpacity: 0.25,
-          shadowRadius: 8,
-          shadowOffset: { width: 0, height: 4 },
-        }}
-      >
-        <Icon name="plus" size={20} color="#ffffff" />
-        <Text style={{ color: "#ffffff", fontSize: 14, fontWeight: "700" }}>New Class</Text>
-      </PressScale>
 
       <NewClassSheet
         visible={showForm}
@@ -723,6 +674,14 @@ export default function TeacherClassesScreen() {
         onUpdateTopic={handleUpdateTopic}
       />
 
+      <ClassDetailsSheet
+        cls={moreTarget}
+        onClose={() => setMoreTarget(null)}
+        onChangeType={setTypeTarget}
+        onEditLink={setLinkTarget}
+        onReset={(cls) => void handleAction(cls._id, "reset")}
+        onDelete={(cls) => void handleDelete(cls)}
+      />
       <MeetLinkSheet cls={linkTarget} onClose={() => setLinkTarget(null)} onSave={handleUpdateMeetLink} />
       <ClassTypeSheet cls={typeTarget} onClose={() => setTypeTarget(null)} onPick={(cls, classType) => void handleUpdateClassType(cls, classType)} />
     </Screen>

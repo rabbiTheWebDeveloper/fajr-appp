@@ -17,26 +17,21 @@ export const PRAYER_ORDER: PrayerSlot[] = [
 ];
 
 /**
- * The next prayer after `now` (Fajr tomorrow once Isha has passed) and the time left to it, e.g. "1h 5m 30s".
+ * The next prayer after `now` (Fajr tomorrow once Isha has passed) and the seconds left to it.
  * Like the website's widget this reads the phone's own clock: the schedule is worked out for the phone's time zone.
  */
-export function nextPrayerAfter(schedule: PrayerTimeSchedule, now: Date): { nextPrayer: PrayerSlot; countdown: string } {
+export function nextPrayerAfter(schedule: PrayerTimeSchedule, now: Date): { nextPrayer: PrayerSlot; secondsLeft: number } {
   const nowSecs = (now.getHours() * 60 + now.getMinutes()) * 60 + now.getSeconds();
-  const left = (diffSecs: number) => {
-    const h = Math.floor(diffSecs / 3600);
-    const m = Math.floor((diffSecs % 3600) / 60);
-    return `${h > 0 ? `${h}h ` : ""}${m}m ${diffSecs % 60}s`;
-  };
 
   for (const p of PRAYER_ORDER) {
     const [ph, pm] = schedule[p.key].split(":").map(Number);
     const prayerSecs = (ph * 60 + pm) * 60;
-    if (prayerSecs > nowSecs) return { nextPrayer: p, countdown: left(prayerSecs - nowSecs) };
+    if (prayerSecs > nowSecs) return { nextPrayer: p, secondsLeft: prayerSecs - nowSecs };
   }
 
   // Past Isha: the next prayer is Fajr tomorrow
   const [fh, fm] = schedule.fajr.split(":").map(Number);
-  return { nextPrayer: PRAYER_ORDER[0], countdown: left((24 * 60 + fh * 60 + fm) * 60 - nowSecs) };
+  return { nextPrayer: PRAYER_ORDER[0], secondsLeft: (24 * 60 + fh * 60 + fm) * 60 - nowSecs };
 }
 
 /** The same key the website keeps in localStorage */

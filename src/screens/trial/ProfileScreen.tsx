@@ -1,19 +1,19 @@
-import React, { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import React, { useEffect, useState } from "react";
 import Constants from "expo-constants";
 
 import { api, errorMessage } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
-import { callPhone, openWhatsApp, successFeedback, tapFeedback } from "@/lib/device";
-import { formatDate } from "@/lib/format";
+import { copyText, successFeedback } from "@/lib/device";
+import { formatDate, titleCase } from "@/lib/format";
 import type { TeacherPreference, TrialLanguage } from "@/lib/trial-config";
 import { useRouteParams } from "@/navigation/nav";
 import { RemindersCard } from "@/notifications/RemindersCard";
+import { AppearanceSheet, themeModeLabel } from "@/screens/shared/AppearanceSheet";
+import { HelpSheet, type HelpDesk } from "@/screens/shared/HelpSheet";
 import { useTrial } from "@/screens/trial/TrialContext";
 import { loadTrialReminderPlan, type TrialMe } from "@/screens/trial/shared";
-import { useTheme, type ThemeMode } from "@/theme/ThemeContext";
-import { radius } from "@/theme/palette";
-import { Banner, Button, Card, ErrorState, Icon, Input, KeyValue, Row, Screen, Segmented, Select, SkeletonList, T, confirmAsync, toast, type IconName, type Option, type ScrollViewRef } from "@/ui";
+import { useTheme } from "@/theme/ThemeContext";
+import { Avatar, Banner, Button, confirmAsync, ErrorState, IconButton, InfoRow, Input, ListGroup, ListItem, type Option, Screen, Section, Select, Sheet, SkeletonList, T, toast, useSheetPresence } from "@/ui";
 
 const LANGUAGE_OPTIONS: Option<TrialLanguage>[] = [
   { value: "", label: "No preference" },
@@ -28,23 +28,8 @@ const TEACHER_OPTIONS: Option<TeacherPreference>[] = [
   { value: "male", label: "Male teacher" },
 ];
 
-const THEME_OPTIONS: { value: ThemeMode; label: string; icon: IconName }[] = [
-  { value: "light", label: "Light", icon: "sun" },
-  { value: "dark", label: "Dark", icon: "moon" },
-  { value: "system", label: "Auto", icon: "smartphone" },
-];
-
-function CardTitle({ icon, title }: { icon: IconName; title: string }) {
-  const { c } = useTheme();
-  return (
-    <Row gap={8}>
-      <Icon name={icon} size={16} color={c.textFaint} />
-      <T variant="title">{title}</T>
-    </Row>
-  );
-}
-
-function PreferencesForm({ profile, onSaved }: { profile: TrialMe["profile"]; onSaved: (message: string) => void }) {
+/** Guardian, contact, class language and teacher: what the office goes by when it arranges a trial */
+function PreferencesSheet({ profile, visible, onClose, onSaved }: { profile: TrialMe["profile"]; visible: boolean; onClose: () => void; onSaved: (message: string) => void }) {
   const [guardianName, setGuardianName] = useState(profile.guardianName);
   const [whatsappNumber, setWhatsappNumber] = useState(profile.whatsappNumber);
   const [country, setCountry] = useState(profile.country);
@@ -74,22 +59,18 @@ function PreferencesForm({ profile, onSaved }: { profile: TrialMe["profile"]; on
   };
 
   return (
-    <Card>
-      <View style={{ gap: 14 }}>
-        <CardTitle icon="sliders" title="Preferences" />
-        <Input label="Guardian's name" value={guardianName} onChangeText={setGuardianName} maxLength={120} autoCapitalize="words" />
-        <Input label="WhatsApp number" value={whatsappNumber} onChangeText={setWhatsappNumber} maxLength={30} keyboardType="phone-pad" />
-        <Input label="Country" value={country} onChangeText={setCountry} maxLength={60} autoCapitalize="words" />
-        <Select label="Class language" value={preferredLanguage} options={LANGUAGE_OPTIONS} onChange={setPreferredLanguage} icon="globe" />
-        <Select label="Preferred teacher" value={preferredTeacherGender} options={TEACHER_OPTIONS} onChange={setPreferredTeacherGender} icon="user" />
-        {error ? <Banner tone="danger" message={error} /> : null}
-        <Button title="Save preferences" icon="save" variant="navy" block loading={busy} onPress={() => void save()} />
-      </View>
-    </Card>
+    <Sheet visible={visible} onClose={busy ? () => {} : onClose} title="Preferences" subtitle="We go by these when we choose your teacher and time." footer={<Button title="Save" size="lg" block loading={busy} onPress={() => void save()} />}>
+      <Select label="Class language" value={preferredLanguage} options={LANGUAGE_OPTIONS} onChange={setPreferredLanguage} />
+      <Select label="Preferred teacher" value={preferredTeacherGender} options={TEACHER_OPTIONS} onChange={setPreferredTeacherGender} />
+      <Input label="Guardian's name" value={guardianName} onChangeText={setGuardianName} maxLength={120} autoCapitalize="words" />
+      <Input label="WhatsApp number" value={whatsappNumber} onChangeText={setWhatsappNumber} maxLength={30} keyboardType="phone-pad" />
+      <Input label="Country" value={country} onChangeText={setCountry} maxLength={60} autoCapitalize="words" />
+      {error ? <Banner tone="danger" message={error} /> : null}
+    </Sheet>
   );
 }
 
-function PasswordForm({ onSaved }: { onSaved: (message: string) => void }) {
+function PasswordSheet({ visible, onClose, onSaved }: { visible: boolean; onClose: () => void; onSaved: (message: string) => void }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -117,41 +98,37 @@ function PasswordForm({ onSaved }: { onSaved: (message: string) => void }) {
   };
 
   return (
-    <Card>
-      <View style={{ gap: 14 }}>
-        <CardTitle icon="key" title="Change password" />
-        <T variant="small" color="muted">
-          If you take admission, you will sign in as a student with this same password.
-        </T>
-        <Input label="Current password" value={current} onChangeText={setCurrent} secure autoComplete="current-password" textContentType="password" />
-        <Input label="New password" value={next} onChangeText={setNext} secure autoComplete="new-password" textContentType="newPassword" hint="At least 6 characters" />
-        <Input label="Repeat new password" value={confirm} onChangeText={setConfirm} secure autoComplete="new-password" textContentType="newPassword" />
-        {error ? <Banner tone="danger" message={error} /> : null}
-        <Button title="Update password" icon="lock" variant="secondary" block loading={busy} onPress={() => void save()} />
-      </View>
-    </Card>
+    <Sheet visible={visible} onClose={busy ? () => {} : onClose} title="Change password" subtitle="If you take admission, you log in as a student with this same password." footer={<Button title="Change password" size="lg" block loading={busy} onPress={() => void save()} />}>
+      <Input label="Current password" icon="lock" value={current} onChangeText={setCurrent} secure autoComplete="current-password" textContentType="password" />
+      <Input label="New password" icon="lock" value={next} onChangeText={setNext} secure autoComplete="new-password" textContentType="newPassword" hint="At least 6 characters" />
+      <Input label="New password again" icon="lock" value={confirm} onChangeText={setConfirm} secure autoComplete="new-password" textContentType="newPassword" />
+      {error ? <Banner tone="danger" message={error} /> : null}
+    </Sheet>
   );
 }
 
-/** The trial student's profile tab: details, preferences, password, notifications, appearance, help and sign-out */
+const DESKS: HelpDesk[] = [{ title: "Your trial class", text: "Time, teacher and the class link", whatsapp: "8801641028312", phone: "01857381244" }];
+
+type OpenSheet = "preferences" | "password" | "notifications" | "appearance" | "help" | null;
+
+const labelOf = <V extends string>(options: Option<V>[], value: V) => options.find((option) => option.value === value)?.label ?? "—";
+
+/** The trial student's profile tab: details, preferences, password, notifications, appearance, help and log out */
 export default function TrialProfileScreen() {
-  const { c, mode, setMode } = useTheme();
+  const { mode } = useTheme();
   const { signOut } = useAuth();
   const { me, loading, error, reloadMe } = useTrial();
-  const { section } = useRouteParams<{ section?: string }>();
+  const params = useRouteParams<{ section?: string }>();
   const [refreshing, setRefreshing] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const scrollRef = useRef<ScrollViewRef>(null);
-  const notificationsY = useRef<number | null>(null);
+  const [sheet, setSheet] = useState<OpenSheet>(null);
+  const preferencesPresent = useSheetPresence(sheet === "preferences");
+  const passwordPresent = useSheetPresence(sheet === "password");
 
-  // Opened for its notifications section (the Settings button on the notifications page): scroll there
+  // Opened from the Settings button on the notifications page
   useEffect(() => {
-    if (section !== "notifications" || !me) return;
-    const timer = setTimeout(() => {
-      if (notificationsY.current !== null) scrollRef.current?.scrollTo({ y: Math.max(0, notificationsY.current - 12), animated: true });
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [section, me]);
+    if (params.section === "notifications") setSheet("notifications");
+  }, [params]);
 
   const refresh = async () => {
     setRefreshing(true);
@@ -159,13 +136,8 @@ export default function TrialProfileScreen() {
     setRefreshing(false);
   };
 
-  const saved = (message: string) => {
-    toast.success(message);
-    void reloadMe();
-  };
-
   const handleSignOut = async () => {
-    const yes = await confirmAsync({ title: "Log out?", message: "You will need your password to sign in again.", confirmText: "Log out", destructive: true });
+    const yes = await confirmAsync({ title: "Log out?", message: "You will need your password to log in again.", confirmText: "Log out", destructive: true });
     if (!yes) return;
     setSigningOut(true);
     await signOut();
@@ -187,90 +159,77 @@ export default function TrialProfileScreen() {
   }
 
   const { profile } = me;
-  const gender = profile.gender ? profile.gender[0].toUpperCase() + profile.gender.slice(1) : "";
+  const close = () => setSheet(null);
+  const saved = (message: string) => {
+    toast.success(message);
+    close();
+    void reloadMe();
+  };
+  const preference = (title: string, value: string) => (
+    <ListItem
+      title={title}
+      accessibilityLabel={`${title}: ${value}. Change`}
+      onPress={() => setSheet("preferences")}
+      chevron
+      right={
+        <T color="muted" numberOfLines={1} style={{ maxWidth: "50%" }}>
+          {value}
+        </T>
+      }
+    />
+  );
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing} scrollRef={scrollRef}>
-      <Card>
-        <View style={{ gap: 12 }}>
-          <Row gap={12}>
-            <View style={{ width: 56, height: 56, borderRadius: radius.lg, backgroundColor: c.navy, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="user" size={28} color={c.gold} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T variant="h2" numberOfLines={1}>
-                {profile.fullName}
-              </T>
-              <T variant="mono" color="muted" selectable>
-                {profile.trialUserId}
-              </T>
-            </View>
-          </Row>
-          <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}>
-            <KeyValue label="Phone" value={profile.phone || "—"} />
-            <KeyValue label="Email" value={profile.email || "—"} />
-            <KeyValue label="Gender" value={gender || "—"} />
-            <KeyValue label="Age" value={profile.age ? String(profile.age) : "—"} />
-            <KeyValue label="Course of interest" value={profile.preferredCourse?.title || "—"} />
-            <KeyValue label="Trial member since" value={formatDate(profile.memberSince, "long")} />
-          </View>
-          <T variant="caption" color="faint">
-            To change your name, phone or email, please contact our team.
-          </T>
-        </View>
-      </Card>
+    <Screen onRefresh={refresh} refreshing={refreshing}>
+      <ListGroup>
+        <ListItem left={<Avatar name={profile.fullName} size={56} />} title={profile.fullName} titleLines={2} subtitle={`Trial ID ${profile.trialUserId}`} right={<IconButton icon="copy" accessibilityLabel="Copy your Trial ID" onPress={() => void copyText(profile.trialUserId, "Trial ID copied")} />} />
+      </ListGroup>
 
-      <PreferencesForm key={`${profile.memberSince}${profile.preferredTeacherGender}${profile.preferredLanguage}`} profile={profile} onSaved={saved} />
-      <PasswordForm onSaved={(message) => toast.success(message)} />
+      <Section title="Preferences">
+        <ListGroup inset={16}>
+          {preference("Class language", labelOf(LANGUAGE_OPTIONS, profile.preferredLanguage))}
+          {preference("Preferred teacher", labelOf(TEACHER_OPTIONS, profile.preferredTeacherGender))}
+          {preference("Guardian", profile.guardianName || "Not given")}
+          {preference("WhatsApp", profile.whatsappNumber || "Not given")}
+          {preference("Country", profile.country || "Not given")}
+        </ListGroup>
+      </Section>
 
-      <View
-        style={{ gap: 8 }}
-        onLayout={(event) => {
-          notificationsY.current = event.nativeEvent.layout.y;
-        }}
-      >
-        <T variant="label" color="faint">
-          Notifications
+      <Section title="Your details">
+        <ListGroup inset={16}>
+          <InfoRow label="Phone" value={profile.phone || "—"} />
+          {profile.email ? <InfoRow label="Email" value={profile.email} /> : null}
+          {profile.gender ? <InfoRow label="Gender" value={titleCase(profile.gender)} /> : null}
+          {profile.age ? <InfoRow label="Age" value={String(profile.age)} /> : null}
+          {profile.preferredCourse?.title ? <InfoRow label="Course of interest" value={profile.preferredCourse.title} /> : null}
+          <InfoRow label="With us since" value={formatDate(profile.memberSince, "short")} />
+        </ListGroup>
+        <T variant="small" color="faint" style={{ marginHorizontal: 2 }}>
+          To change your name, phone or email, please message our team.
         </T>
-        <RemindersCard loadPlan={loadTrialReminderPlan} role="trial" />
-      </View>
+      </Section>
 
-      <View style={{ gap: 8 }}>
-        <T variant="label" color="faint">
-          Appearance
-        </T>
-        <Segmented
-          value={mode}
-          onChange={(next) => {
-            tapFeedback();
-            setMode(next);
-          }}
-          options={THEME_OPTIONS}
-        />
-      </View>
+      <Section title="App">
+        <ListGroup>
+          <ListItem icon="bell" title="Notifications" onPress={() => setSheet("notifications")} />
+          <ListItem icon="moon" title="Appearance" chevron right={<T color="muted">{themeModeLabel(mode)}</T>} onPress={() => setSheet("appearance")} />
+          <ListItem icon="lock" title="Change password" onPress={() => setSheet("password")} />
+          <ListItem icon="whatsapp" title="Help on WhatsApp" onPress={() => setSheet("help")} />
+        </ListGroup>
+      </Section>
 
-      <View style={{ gap: 8 }}>
-        <T variant="label" color="faint">
-          Need help?
-        </T>
-        <Row>
-          <Button
-            title="WhatsApp"
-            icon="message-circle"
-            variant="secondary"
-            style={{ flex: 1 }}
-            block
-            onPress={() => void openWhatsApp("8801641028312", `Hello Fajr Academy Support, I am ${profile.fullName} (${profile.trialUserId}) and I need help with my trial class.`)}
-          />
-          <Button title="Call support" icon="phone" variant="secondary" style={{ flex: 1 }} block onPress={() => void callPhone("01857381244")} />
-        </Row>
-      </View>
-
-      <Button title={signingOut ? "Signing out…" : "Log Out"} icon="log-out" variant="dangerSoft" size="lg" block loading={signingOut} onPress={() => void handleSignOut()} />
-
-      <T variant="caption" color="faint" center>
-        Fajr Academy · version {Constants.expoConfig?.version ?? "2.0.0"}
+      <Button title={signingOut ? "Logging out…" : "Log out"} icon="log-out" variant="dangerSoft" size="lg" block loading={signingOut} onPress={() => void handleSignOut()} />
+      <T variant="small" color="faint" center>
+        Fajr Academy {Constants.expoConfig?.version ?? ""}
       </T>
+
+      {preferencesPresent ? <PreferencesSheet visible={sheet === "preferences"} profile={profile} onClose={close} onSaved={saved} /> : null}
+      {passwordPresent ? <PasswordSheet visible={sheet === "password"} onClose={close} onSaved={saved} /> : null}
+      <Sheet visible={sheet === "notifications"} onClose={close} title="Notifications">
+        <RemindersCard loadPlan={loadTrialReminderPlan} role="trial" />
+      </Sheet>
+      <AppearanceSheet visible={sheet === "appearance"} onClose={close} />
+      <HelpSheet visible={sheet === "help"} onClose={close} desks={DESKS} message={`Hello Fajr Academy Support, I am ${profile.fullName} (${profile.trialUserId}) and I need help with my trial class.`} />
     </Screen>
   );
 }

@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Image, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Image, Pressable, View, useWindowDimensions } from "react-native";
 
 import { openWhatsApp, tapFeedback } from "@/lib/device";
 import { shareHtmlAsPdf } from "@/lib/files";
 import { idCardPhotoForExport, idCardPhotoUrl } from "@/lib/id-card-photo";
-import { darkPalette } from "@/theme/palette";
-import { useTheme } from "@/theme/ThemeContext";
-import { Button, GradientCard, Icon, Row, Segmented, Sheet, SwitchView, T, toast } from "@/ui";
+import { Button, Card, EmptyState, Icon, PAGE, Row, Segmented, SwitchView, T, Text, toast } from "@/ui";
 
 import {
   ACCENT_GOLD,
@@ -24,27 +22,23 @@ import {
   idCardHtml,
   type CardSide,
 } from "@/screens/teacher/settings/id-card";
-import { OnDarkPill } from "@/screens/teacher/settings/parts";
 import type { TeacherProfileData } from "@/screens/teacher/settings/types";
 
 const SIDE_OPTIONS: { value: CardSide; label: string }[] = [
-  { value: "front", label: "Front Side" },
-  { value: "back", label: "Back Side" },
+  { value: "front", label: "Front" },
+  { value: "back", label: "Back" },
 ];
 
 /** The portrait takes the top 250 of the card's 520 */
 const PORTRAIT_HEIGHT = 250;
-/** The locked card of a rejected request: deep red into slate, as on the website */
-const REJECTED_GRADIENT = ["#4c0519", "#0f172a"] as const;
 
 const SUPPORT_WHATSAPP = "8801410764581";
 const APPROVAL_REQUEST = "Hello Fajr Academy Support, I would like to request Teacher ID Card approval.";
 
-/** Tab: the official teacher ID card once an admin approved it, and the locked notice until then */
+/** The official teacher ID card once an admin approved it, and the locked notice until then */
 export function IdCardTab({ profile }: { profile: TeacherProfileData | null }) {
   const { width: windowWidth } = useWindowDimensions();
   const [side, setSide] = useState<CardSide>("front");
-  const [showFull, setShowFull] = useState(false);
   const [exporting, setExporting] = useState<CardSide | null>(null);
 
   const status = profile?.idCardStatus;
@@ -71,98 +65,41 @@ export function IdCardTab({ profile }: { profile: TeacherProfileData | null }) {
 
   if (status !== "approved") {
     return (
-      <GradientCard gradient={rejected ? REJECTED_GRADIENT : "navy"} style={{ gap: 14 }}>
-        <OnDarkPill
-          label={rejected ? "ID CARD VERIFICATION REJECTED" : "ID CARD VERIFICATION PENDING ADMIN REVIEW"}
-          tone={rejected ? "danger" : "warning"}
-          icon={rejected ? "alert-circle" : "lock"}
-        />
-        <T variant="h1" color="onDark">
-          {rejected ? "Digital ID Card Approval Required" : "Digital ID Card is Locked"}
-        </T>
-        <T color="onDarkMuted">
-          {rejected
-            ? "Your ID card approval request was not approved. Please ensure your photo, designation, and verification documents are up to date, or reach out to administration."
-            : "Your official Digital Teacher ID Card is currently under verification. Once approved by an administrator, your full card preview and download will be unlocked automatically."}
-        </T>
-        <Button title="Request Approval via WhatsApp Support" variant="success" block onPress={() => void openWhatsApp(SUPPORT_WHATSAPP, APPROVAL_REQUEST)} />
-
-        <View style={{ alignItems: "center", gap: 6, padding: 20, borderRadius: 20, backgroundColor: "rgba(0,0,0,0.35)", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" }}>
-          <View style={{ width: 64, height: 64, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", marginBottom: 4 }}>
-            <Icon name="lock" size={30} color={rejected ? darkPalette.dangerText : darkPalette.warningText} />
-          </View>
-          <T variant="label" color="onDark" center>
-            {rejected ? "Approval Rejected" : "Approval Required"}
-          </T>
-          <T variant="caption" color="onDarkMuted" center>
-            Admin must verify your profile credentials before download.
-          </T>
-        </View>
-      </GradientCard>
+      <>
+        <Card padding={0}>
+          <EmptyState
+            icon={rejected ? "alert-circle" : "id-card"}
+            title={rejected ? "Your card was not approved" : "Your card is being checked"}
+            message={
+              rejected
+                ? "Check that your photo, designation and NID are up to date, then ask the office again."
+                : "The office looks at your photo and details first. Your card opens here as soon as it is approved."
+            }
+          />
+        </Card>
+        <Button title="Ask the office on WhatsApp" icon="whatsapp" variant="soft" block onPress={() => void openWhatsApp(SUPPORT_WHATSAPP, APPROVAL_REQUEST)} />
+      </>
     );
   }
 
   // The card keeps the website's 320 x 520 shape and shrinks only when the phone is narrower than that
-  const cardWidth = Math.min(CARD_WIDTH, windowWidth - 64);
-  const fullWidth = Math.min(CARD_WIDTH, windowWidth - 48);
+  const cardWidth = Math.min(CARD_WIDTH, windowWidth - 2 * PAGE);
 
   return (
     <>
-      <GradientCard gradient="navy" style={{ gap: 14 }}>
-        <OnDarkPill label="VERIFIED OFFICIAL DIGITAL ID CARD" tone="success" icon="check-circle" />
-        <T variant="h1" color="onDark">
-          Your Official Fajr Academy ID Card
-        </T>
-        <T color="onDarkMuted">
-          Formatted dynamically with your portrait, full name, designation, teacher ID, and blood group. You can preview both Front & Back sides or download print-ready files.
-        </T>
-
-        <Segmented value={side} onChange={setSide} options={SIDE_OPTIONS} />
-
-        <Pressable onPress={flip} accessibilityRole="button" accessibilityLabel={`ID card, ${side} side. Tap to flip`} style={{ alignSelf: "center" }}>
-          <SwitchView index={side === "front" ? 0 : 1}>
-            <IdCardView profile={profile} side={side} width={cardWidth} />
-          </SwitchView>
-        </Pressable>
-        <T variant="caption" color="onDarkMuted" center>
-          Tap the card to flip side
-        </T>
-
-        <Row gap={10}>
-          <Button title="Fullscreen View" icon="eye" variant="gold" style={{ flex: 1 }} block onPress={() => setShowFull(true)} />
-          <Button
-            title={exporting === side ? "Exporting..." : `Download ${side === "front" ? "Front" : "Back"}`}
-            icon="download"
-            style={{ flex: 1 }}
-            block
-            loading={exporting === side}
-            disabled={exporting !== null}
-            onPress={() => void share(side)}
-          />
-        </Row>
-      </GradientCard>
-
-      <Sheet
-        visible={showFull}
-        onClose={() => setShowFull(false)}
-        title="Official Teacher ID Card"
-        subtitle="Fajr Academy Verified Identity Card"
-        full
-        footer={
-          <>
-            <Row gap={10}>
-              <Button title="Download Front" icon="download" style={{ flex: 1 }} block loading={exporting === "front"} disabled={exporting !== null} onPress={() => void share("front")} />
-              <Button title="Download Back" icon="download" variant="navy" style={{ flex: 1 }} block loading={exporting === "back"} disabled={exporting !== null} onPress={() => void share("back")} />
-            </Row>
-            <Button title="Done" variant="secondary" block onPress={() => setShowFull(false)} />
-          </>
-        }
-      >
-        <Segmented value={side} onChange={setSide} options={SIDE_OPTIONS} />
-        <Pressable onPress={flip} accessibilityRole="button" accessibilityLabel={`ID card, ${side} side. Tap to flip`} style={{ alignSelf: "center" }}>
-          <IdCardView profile={profile} side={side} width={fullWidth} />
-        </Pressable>
-      </Sheet>
+      <Segmented value={side} onChange={setSide} options={SIDE_OPTIONS} />
+      <Pressable onPress={flip} accessibilityRole="button" accessibilityLabel={`Your ID card, ${side}`} accessibilityHint="Turns the card over" style={{ alignSelf: "center" }}>
+        <SwitchView index={side === "front" ? 0 : 1}>
+          <IdCardView profile={profile} side={side} width={cardWidth} />
+        </SwitchView>
+      </Pressable>
+      <Row gap={10}>
+        <Button title="Save front" icon="download" style={{ flex: 1 }} block loading={exporting === "front"} disabled={exporting !== null} onPress={() => void share("front")} />
+        <Button title="Save back" icon="download" variant="outline" style={{ flex: 1 }} block loading={exporting === "back"} disabled={exporting !== null} onPress={() => void share("back")} />
+      </Row>
+      <T variant="small" color="muted" center>
+        Tap the card to turn it over. Each side is saved as a PDF.
+      </T>
     </>
   );
 }
@@ -231,7 +168,7 @@ function IdCardView({ profile, side, width }: { profile: TeacherProfileData | nu
           numberOfLines={2}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
-          style={[line, { fontWeight: "900", fontSize: fields.nameSize * k, lineHeight: fields.nameSize * 1.15 * k, letterSpacing: fields.nameSize * 0.025 * k, alignSelf: "stretch" }]}
+          style={[line, { fontWeight: "700", fontSize: fields.nameSize * k, lineHeight: fields.nameSize * 1.15 * k, letterSpacing: fields.nameSize * 0.025 * k, alignSelf: "stretch" }]}
         >
           {fields.fullName}
         </Text>

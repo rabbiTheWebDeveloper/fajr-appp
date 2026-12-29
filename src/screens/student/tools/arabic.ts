@@ -4,7 +4,6 @@ import type { TextStyle } from "react-native";
 export const arabicText: TextStyle = {
   writingDirection: "rtl",
   textAlign: "right",
-  fontSize: 24,
-  lineHeight: 46,
-  fontWeight: "700",
+  fontSize: 27,
+  lineHeight: 54,
 };

@@ -171,25 +171,23 @@ export function Sheet(props: SheetProps) {
           // A sheet on its way out no longer takes taps, so nothing is sent twice
           pointerEvents={visible ? "auto" : "none"}
           style={{
-            backgroundColor: c.surface,
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
+            backgroundColor: c.bg,
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
             maxHeight: full ? "94%" : "88%",
             height: full ? "94%" : undefined,
-            paddingBottom: Math.max(insets.bottom, 12),
-            borderTopWidth: 1,
-            borderColor: c.border,
+            paddingBottom: Math.max(insets.bottom, 16),
             // Without movement the sheet fades with the dim behind it
             opacity: dim.interpolate({ inputRange: [0, 1], outputRange: [isReduceMotion() ? 0 : 1, 1] }),
             transform: [{ translateY: y }],
           }}
         >
           <View {...drag.panHandlers}>
-            <View style={{ alignItems: "center", paddingTop: 8, paddingBottom: title ? 0 : 8 }}>
-              <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.borderStrong }} />
+            <View style={{ alignItems: "center", paddingTop: 10, paddingBottom: title ? 4 : 12 }}>
+              <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: c.borderStrong }} />
             </View>
             {title ? (
-              <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 18, paddingRight: 8, paddingTop: 8, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.border }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12 }}>
                 <View style={{ flex: 1 }}>
                   <T variant="h2" numberOfLines={2}>
                     {title}
@@ -200,18 +198,18 @@ export function Sheet(props: SheetProps) {
                     </T>
                   ) : null}
                 </View>
-                <IconButton icon="x" onPress={onClose} accessibilityLabel="Close" />
+                <IconButton icon="x" size={36} background={c.surfaceAlt} onPress={onClose} accessibilityLabel="Close" />
               </View>
             ) : null}
           </View>
           {scroll ? (
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[{ padding: 18, gap: 14 }, contentStyle]} style={{ flexGrow: 0, flexShrink: 1 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 12, gap: 16 }, contentStyle]} style={{ flexGrow: 0, flexShrink: 1 }}>
               {children}
             </ScrollView>
           ) : (
             <View style={[{ flexShrink: 1, flexGrow: full ? 1 : 0 }, contentStyle]}>{children}</View>
           )}
-          {footer ? <View style={{ paddingHorizontal: 18, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.border, gap: 10 }}>{footer}</View> : null}
+          {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 10 }}>{footer}</View> : null}
         </Animated.View>
       </KeyboardAvoidingView>
       {/* Pop-up messages raised while the sheet is open show above it */}

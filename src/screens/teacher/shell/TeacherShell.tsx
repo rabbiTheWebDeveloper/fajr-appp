@@ -26,6 +26,8 @@ export function TeacherPage({ route, children }: { route: RouteName; children: R
   // Steps are finished on other screens, so each screen coming into view checks the list again
   useOnboardingReloadOnFocus();
 
+  // The home page opens with the sky, so it places the notices itself
+  if (route === "TeacherDashboard") return <>{children}</>;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <WarningTicker />
@@ -33,6 +35,16 @@ export function TeacherPage({ route, children }: { route: RouteName; children: R
       <View style={{ flex: 1 }}>
         <OnboardingGate route={route}>{children}</OnboardingGate>
       </View>
+    </View>
+  );
+}
+
+/** The same two notices inside the home page */
+export function ShellNotices() {
+  return (
+    <View style={{ gap: 10 }}>
+      <WarningTicker inPage />
+      <SalaryLockBanner inPage />
     </View>
   );
 }

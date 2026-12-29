@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { api } from "@/api/client";
-import { DAY_NAMES, MONTH_NAMES, MONTH_SHORT, academyDateKey, formatDate } from "@/lib/format";
+import { DAY_NAMES, MONTH_NAMES, academyDateKey, formatDate } from "@/lib/format";
 import { useFetch, type FetchState } from "@/lib/hooks";
-import type { Palette } from "@/theme/palette";
 
 /** GET /api/teacher-portal/class-monthly. Read only: attendance is marked when a class is ended, the office corrects it later. */
 export const CLASS_MONTHLY_PATH = "/api/teacher-portal/class-monthly";
@@ -124,9 +123,9 @@ export function sessionDateKey(s: Session): string {
   return Number.isNaN(d.getTime()) ? "" : academyDateKey(d);
 }
 
-/** "Nov 5, 2026" */
+/** "5 Nov 2026" */
 export function sessionDateLabel(s: Session): string {
-  return formatDate(sessionInstant(s), "medium");
+  return formatDate(sessionInstant(s), "short");
 }
 
 /** Minutes taught: the real length when the class was held, otherwise the planned length */
@@ -139,22 +138,10 @@ function parts(dateKey: string): { y: number; m: number; d: number } {
   return { y, m, d };
 }
 
-/** "2026-11-05" -> "Nov 5" */
-export function monthDayLabel(dateKey: string): string {
-  const { m, d } = parts(dateKey);
-  return `${MONTH_SHORT[m - 1] ?? ""} ${d}`;
-}
-
-/** "2026-11-05" -> "November 5, 2026" */
-export function longDateLabel(dateKey: string): string {
-  const { y, m, d } = parts(dateKey);
-  return `${MONTH_NAMES[m - 1] ?? ""} ${d}, ${y}`;
-}
-
-/** "2026-11-05" -> "Thursday, November 5, 2026" */
+/** "2026-11-05" -> "Thursday, 5 November" */
 export function weekdayDateLabel(dateKey: string): string {
   const { y, m, d } = parts(dateKey);
-  return `${DAY_NAMES[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${longDateLabel(dateKey)}`;
+  return `${DAY_NAMES[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} ${MONTH_NAMES[m - 1] ?? ""}`;
 }
 
 /** 135 -> "2h 15m" (always both parts, as the report shows it) */
@@ -167,10 +154,3 @@ export function capitalizeFirst(text: string): string {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
 }
 
-/** Calendar dot colour: attendance for a finished class, otherwise the class status */
-export function sessionDotColor(s: Session, c: Palette): string {
-  if (s.status === "completed") return s.studentAttendance === "present" ? c.success : s.studentAttendance === "absent" ? c.danger : c.warning;
-  if (s.status === "in-progress" || s.status === "paused") return c.info;
-  if (s.status === "scheduled") return c.violet;
-  return c.textFaint;
-}

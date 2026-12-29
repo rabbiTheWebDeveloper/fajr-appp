@@ -7,7 +7,7 @@ import { useRouteParams } from "@/navigation/nav";
 import { TrialCard } from "@/screens/trial/TrialCard";
 import { useTrial } from "@/screens/trial/TrialContext";
 import { RequestTrialSheet, ReviewSheet } from "@/screens/trial/TrialSheets";
-import { Button, Card, EmptyState, ErrorState, Screen, Segmented, SkeletonList, SwitchView, T, toast } from "@/ui";
+import { Button, EmptyState, ErrorState, Screen, Segmented, SkeletonList, SwitchView, T, toast } from "@/ui";
 
 type Tab = "upcoming" | "history";
 
@@ -50,26 +50,17 @@ export default function TrialTrialsScreen() {
   const list = tab === "upcoming" ? upcoming : history;
 
   return (
-    <Screen onRefresh={onRefresh} refreshing={refreshing}>
-      <View style={{ gap: 4 }}>
-        <T variant="h1">My trials</T>
-        <T variant="small" color="muted">
-          Every trial class you have booked, with the teacher who took it.
-        </T>
-      </View>
-      <Button title="Request a trial" icon="calendar" variant="navy" block disabled={!canRequest || !me} onPress={() => setRequestOpen(true)} />
-      {!canRequest && data ? (
-        <T variant="caption" color="muted" center>
-          You can have up to {MAX_OPEN_TRIALS} open trials at a time.
-        </T>
-      ) : null}
-
+    <Screen
+      onRefresh={onRefresh}
+      refreshing={refreshing}
+      footer={canRequest && me ? <Button title="Request a trial" icon="plus" size="lg" block onPress={() => setRequestOpen(true)} /> : undefined}
+    >
       <Segmented
         value={tab}
         onChange={setTab}
         options={[
-          { value: "upcoming", label: "Upcoming", icon: "clock", count: data ? upcoming.length : undefined },
-          { value: "history", label: "History", icon: "rotate-ccw", count: data ? history.length : undefined },
+          { value: "upcoming", label: "Upcoming", count: data ? upcoming.length : undefined },
+          { value: "history", label: "History", count: data ? history.length : undefined },
         ]}
       />
 
@@ -79,25 +70,21 @@ export default function TrialTrialsScreen() {
         ) : !data && error ? (
           <ErrorState message={error} onRetry={retry} />
         ) : list.length === 0 ? (
-          <Card>
-            {tab === "upcoming" ? (
-              <EmptyState
-                compact
-                icon="calendar"
-                title="No upcoming trials"
-                message="Request a trial and we will arrange a teacher and time for you."
-                actionLabel={canRequest && me ? "Request a trial" : undefined}
-                onAction={canRequest && me ? () => setRequestOpen(true) : undefined}
-              />
-            ) : (
-              <EmptyState compact icon="clock" title="No past trials yet" message="Trials you have attended, missed or cancelled will show here." />
-            )}
-          </Card>
+          tab === "upcoming" ? (
+            <EmptyState icon="calendar" title="No trial coming up" message="Request one and we will arrange a teacher and time for you." />
+          ) : (
+            <EmptyState icon="clock" title="No past trials yet" message="Trials you have attended, missed or cancelled show here." />
+          )
         ) : (
           <View style={{ gap: 14 }}>
             {list.map((session) => (
               <TrialCard key={session._id} session={session} onReview={setReviewing} onChanged={changed} />
             ))}
+            {tab === "upcoming" && !canRequest ? (
+              <T variant="small" color="muted" center>
+                You can have up to {MAX_OPEN_TRIALS} open trials at a time.
+              </T>
+            ) : null}
           </View>
         )}
       </SwitchView>

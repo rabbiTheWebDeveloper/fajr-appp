@@ -3,10 +3,11 @@ import { View } from "react-native";
 
 import { apiRaw } from "@/api/client";
 import { successFeedback, warningFeedback } from "@/lib/device";
+import { RecentLogins } from "@/screens/shared/RecentLogins";
 import type { PageMessage } from "@/screens/student/settings/types";
 import { useTheme } from "@/theme/ThemeContext";
 import type { Palette } from "@/theme/palette";
-import { Banner, Button, Card, Divider, Input, Row, T, toast } from "@/ui";
+import { Banner, Button, Input, Row, T, toast } from "@/ui";
 
 interface PasswordForm {
   currentPassword: string;
@@ -26,7 +27,7 @@ function passwordStrength(password: string, c: Palette): { score: number; label:
   if (/[0-9]/.test(password)) score++;
   if (/[^A-Za-z0-9]/.test(password)) score++;
   const levels = [
-    { label: "Very Weak", color: c.danger },
+    { label: "Very weak", color: c.danger },
     { label: "Weak", color: c.danger },
     { label: "Fair", color: c.warning },
     { label: "Good", color: c.success },
@@ -92,38 +93,31 @@ export function SecurityTab() {
   };
 
   return (
-    <Card style={{ gap: 16 }}>
-      <View>
-        <T variant="title">Change Account Password</T>
-        <T variant="small" color="muted">
-          Ensure your student account uses a strong, secure password
-        </T>
-      </View>
-      <Divider />
-
+    <View style={{ gap: 24 }}>
+      <View style={{ gap: 16 }}>
       {message ? <Banner tone={message.ok ? "success" : "danger"} message={message.text} /> : null}
 
       <Input
-        label="Current Password"
+        label="Current password"
         required
         secure
         icon="lock"
         value={form.currentPassword}
         onChangeText={(currentPassword) => setForm((prev) => ({ ...prev, currentPassword }))}
-        placeholder="Enter current password"
+        placeholder="The one you log in with"
         autoCapitalize="none"
         autoCorrect={false}
       />
 
       <View style={{ gap: 8 }}>
         <Input
-          label="New Password"
+          label="New password"
           required
           secure
           icon="key"
           value={form.newPassword}
           onChangeText={(newPassword) => setForm((prev) => ({ ...prev, newPassword }))}
-          placeholder="Enter new password (min 6 characters)"
+          placeholder="At least 6 characters"
           autoCapitalize="none"
           autoCorrect={false}
         />
@@ -142,19 +136,20 @@ export function SecurityTab() {
       </View>
 
       <Input
-        label="Confirm New Password"
+        label="New password again"
         required
         secure
         icon="key"
         value={form.confirmPassword}
         onChangeText={(confirmPassword) => setForm((prev) => ({ ...prev, confirmPassword }))}
-        placeholder="Re-enter new password"
+        placeholder="Type it once more"
         autoCapitalize="none"
         autoCorrect={false}
       />
 
-      <Divider />
-      <Button title={saving ? "Updating Password..." : "Update Password"} icon="key" block loading={saving} onPress={() => void submit()} />
-    </Card>
+      <Button title={saving ? "Changing…" : "Change password"} size="lg" block loading={saving} onPress={() => void submit()} />
+      </View>
+      <RecentLogins />
+    </View>
   );
 }

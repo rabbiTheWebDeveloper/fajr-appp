@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from "react";
-import { Animated, FlatList, Pressable, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
+import { Animated, FlatList, Platform, Pressable, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Button, Row, T, type IconName } from "@/ui/core";
-import { FORWARD, useGlide } from "@/ui/motion";
+import { Button, Divider, Row, T } from "@/ui/core";
+import { Icon, type IconName } from "@/ui/icons";
+import { FORWARD, PressScale, useGlide } from "@/ui/motion";
 import { Sheet } from "@/ui/Sheet";
+import { Text, TextInput, type TextInputRef } from "@/ui/text";
 
 /* ───────────────────────── Field wrapper ───────────────────────── */
 
@@ -32,11 +33,11 @@ export function Field({ label, required, hint, error, children, style }: FieldPr
       ) : null}
       {children}
       {error ? (
-        <T variant="caption" color="danger">
+        <T variant="small" color="danger">
           {error}
         </T>
       ) : hint ? (
-        <T variant="caption" color="faint">
+        <T variant="small" color="faint">
           {hint}
         </T>
       ) : null}
@@ -57,10 +58,14 @@ export interface InputProps extends Omit<TextInputProps, "style"> {
   /** Something on the right inside the box (a unit, a button) */
   right?: React.ReactNode;
   disabled?: boolean;
+  /** Large bold figures (an amount to pay) */
+  big?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
+  /** To move on to this box from the one before it */
+  ref?: React.Ref<TextInputRef>;
 }
 
-export function Input({ label, required, hint, error, icon, secure, right, disabled, containerStyle, multiline, ...rest }: InputProps) {
+export function Input({ label, required, hint, error, icon, secure, right, disabled, big, containerStyle, multiline, ...rest }: InputProps) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -71,18 +76,18 @@ export function Input({ label, required, hint, error, icon, secure, right, disab
         style={{
           flexDirection: "row",
           alignItems: multiline ? "flex-start" : "center",
-          gap: 8,
-          minHeight: 46,
-          paddingHorizontal: 12,
-          paddingVertical: multiline ? 10 : 0,
+          gap: 10,
+          minHeight: 52,
+          paddingHorizontal: 15,
+          paddingVertical: multiline ? 12 : 0,
           borderRadius: radius.md,
-          borderWidth: 1,
-          borderColor: error ? c.danger : focused ? c.primary : c.borderStrong,
+          borderWidth: 1.5,
+          borderColor: error ? c.danger : focused ? c.primary : c.border,
           backgroundColor: disabled ? c.surfaceAlt : c.inputBg,
           opacity: disabled ? 0.7 : 1,
         }}
       >
-        {icon ? <Feather name={icon} size={16} color={c.textFaint} style={multiline ? { marginTop: 3 } : undefined} /> : null}
+        {icon ? <Icon name={icon} size={20} color={c.textFaint} style={multiline ? { marginTop: 3 } : undefined} /> : null}
         <TextInput
           {...rest}
           multiline={multiline}
@@ -97,11 +102,11 @@ export function Input({ label, required, hint, error, icon, secure, right, disab
             setFocused(false);
             rest.onBlur?.(e);
           }}
-          style={{ flex: 1, color: c.text, fontSize: 14, paddingVertical: multiline ? 0 : 10, minHeight: multiline ? 84 : undefined, textAlignVertical: multiline ? "top" : "center" }}
+          style={{ flex: 1, color: c.text, fontSize: big ? 21 : 16, fontWeight: big ? "700" : undefined, lineHeight: multiline ? 25 : undefined, paddingVertical: multiline ? 0 : 8, minHeight: multiline ? 88 : undefined, textAlignVertical: multiline ? "top" : "center" }}
         />
         {secure ? (
           <Pressable onPress={() => setHidden((v) => !v)} hitSlop={10} accessibilityRole="button" accessibilityLabel={hidden ? "Show password" : "Hide password"}>
-            <Feather name={hidden ? "eye" : "eye-off"} size={17} color={c.textFaint} />
+            <Icon name={hidden ? "eye" : "eye-off"} size={20} color={c.textFaint} />
           </Pressable>
         ) : null}
         {right}
@@ -114,8 +119,8 @@ export function Input({ label, required, hint, error, icon, secure, right, disab
 export function SearchBar({ value, onChangeText, placeholder = "Search", style, onSubmit }: { value: string; onChangeText: (text: string) => void; placeholder?: string; style?: StyleProp<ViewStyle>; onSubmit?: () => void }) {
   const { c } = useTheme();
   return (
-    <View style={[{ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }, style]}>
-      <Feather name="search" size={16} color={c.textFaint} />
+    <View style={[{ flexDirection: "row", alignItems: "center", gap: 10, height: 50, paddingHorizontal: 15, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.inputBg }, style]}>
+      <Icon name="search" size={20} color={c.textFaint} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -125,11 +130,11 @@ export function SearchBar({ value, onChangeText, placeholder = "Search", style, 
         onSubmitEditing={onSubmit}
         autoCapitalize="none"
         autoCorrect={false}
-        style={{ flex: 1, color: c.text, fontSize: 14, paddingVertical: 8 }}
+        style={{ flex: 1, color: c.text, fontSize: 16, paddingVertical: 6 }}
       />
       {value ? (
         <Pressable onPress={() => onChangeText("")} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
-          <Feather name="x-circle" size={16} color={c.textFaint} />
+          <Icon name="x-circle" size={20} color={c.textFaint} weight="fill" />
         </Pressable>
       ) : null}
     </View>
@@ -168,6 +173,8 @@ interface SelectProps<V extends string | number> {
   compact?: boolean;
 }
 
+const OptionLine = () => <Divider inset={16} />;
+
 /** A dropdown: shows the chosen label and opens a sheet with the options */
 export function Select<V extends string | number = string>({ label, required, hint, error, value, options, onChange, placeholder = "Select…", title, icon, disabled, searchable, clearValue, containerStyle, compact }: SelectProps<V>) {
   const { c } = useTheme();
@@ -196,26 +203,26 @@ export function Select<V extends string | number = string>({ label, required, hi
         style={{
           flexDirection: "row",
           alignItems: "center",
-          gap: 8,
-          minHeight: compact ? 36 : 46,
-          paddingHorizontal: 12,
+          gap: compact ? 6 : 10,
+          minHeight: compact ? 38 : 52,
+          paddingHorizontal: 15,
           borderRadius: compact ? radius.pill : radius.md,
-          borderWidth: 1,
-          borderColor: error ? c.danger : compact ? c.border : c.borderStrong,
+          borderWidth: compact ? 0 : 1.5,
+          borderColor: error ? c.danger : c.border,
           backgroundColor: disabled ? c.surfaceAlt : compact ? c.surface : c.inputBg,
           opacity: disabled ? 0.7 : 1,
         }}
       >
-        {icon ? <Feather name={icon} size={compact ? 14 : 16} color={c.textFaint} /> : null}
-        <Text numberOfLines={1} style={{ flex: 1, color: selected ? c.text : c.placeholder, fontSize: compact ? 12.5 : 14, fontWeight: compact ? "600" : "400" }}>
+        {icon ? <Icon name={icon} size={compact ? 16 : 20} color={c.textFaint} /> : null}
+        <Text numberOfLines={1} style={{ flex: 1, color: selected ? c.text : c.placeholder, fontSize: compact ? 14.5 : 16, fontWeight: compact ? "600" : "400" }}>
           {selected?.label ?? placeholder}
         </Text>
-        <Feather name="chevron-down" size={compact ? 14 : 16} color={c.textFaint} />
+        <Icon name="chevron-down" size={compact ? 14 : 16} color={c.textFaint} />
       </Pressable>
 
       <Sheet visible={open} onClose={close} title={title ?? label ?? "Select"} scroll={false}>
         {canSearch ? (
-          <View style={{ paddingHorizontal: 18, paddingTop: 12 }}>
+          <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
             <SearchBar value={query} onChangeText={setQuery} />
           </View>
         ) : null}
@@ -223,8 +230,8 @@ export function Select<V extends string | number = string>({ label, required, hi
           data={visible}
           keyExtractor={(item) => String(item.value)}
           keyboardShouldPersistTaps="handled"
-          style={{ maxHeight: 440 }}
-          contentContainerStyle={{ paddingVertical: 8 }}
+          style={{ maxHeight: 440, marginHorizontal: 20, borderRadius: radius.lg, backgroundColor: c.surface }}
+          ItemSeparatorComponent={OptionLine}
           ListHeaderComponent={
             clearValue !== undefined && value !== clearValue && value !== null && value !== undefined ? (
               <Pressable
@@ -232,7 +239,7 @@ export function Select<V extends string | number = string>({ label, required, hi
                   onChange(clearValue);
                   close();
                 }}
-                style={{ paddingHorizontal: 18, paddingVertical: 12 }}
+                style={{ paddingHorizontal: 16, paddingVertical: 13 }}
               >
                 <T variant="bodyStrong" color="danger">
                   Clear selection
@@ -257,8 +264,9 @@ export function Select<V extends string | number = string>({ label, required, hi
                         close();
                       }
                 }
-                android_ripple={{ color: c.border }}
-                style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: active ? c.primarySoft : "transparent", opacity: item.disabled ? 0.45 : 1 }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active, disabled: !!item.disabled }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 13, opacity: item.disabled ? 0.45 : 1 }}
               >
                 <View style={{ flex: 1 }}>
                   <T variant="bodyStrong" color={active ? "primary" : "text"}>
@@ -270,13 +278,68 @@ export function Select<V extends string | number = string>({ label, required, hi
                     </T>
                   ) : null}
                 </View>
-                {active ? <Feather name="check" size={18} color={c.primary} /> : null}
+                {active ? <Icon name="check-circle" size={24} color={c.primary} weight="fill" /> : null}
               </Pressable>
             );
           }}
         />
       </Sheet>
     </Field>
+  );
+}
+
+/* ───────────────────────── Choices ───────────────────────── */
+
+interface ChoicesProps<V extends string | number> {
+  value: V | null | undefined;
+  options: { value: V; label: string; disabled?: boolean }[];
+  onChange: (value: V) => void;
+  /** Equal widths over the whole row, this many to a line */
+  columns?: number;
+  accessibilityLabel?: string;
+}
+
+/** A few answers side by side, all in sight: one tap chooses */
+export function Choices<V extends string | number>({ value, options, onChange, columns, accessibilityLabel }: ChoicesProps<V>) {
+  const { c } = useTheme();
+  const choice = (option: ChoicesProps<V>["options"][number]) => {
+    const on = option.value === value;
+    return (
+      <PressScale
+        key={String(option.value)}
+        disabled={option.disabled}
+        onPress={() => onChange(option.value)}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: on, disabled: !!option.disabled }}
+        style={{ flex: columns ? 1 : undefined, minHeight: columns ? 50 : 44, paddingHorizontal: columns ? 8 : 15, borderRadius: radius.md, borderWidth: 1.5, borderColor: on ? c.primary : c.border, backgroundColor: on ? c.primarySoft : c.surface, alignItems: "center", justifyContent: "center", opacity: option.disabled ? 0.45 : 1 }}
+      >
+        <T variant="bodyStrong" color={on ? "primary" : columns ? "text" : "muted"} numberOfLines={1}>
+          {option.label}
+        </T>
+      </PressScale>
+    );
+  };
+  if (!columns) {
+    return (
+      <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {options.map(choice)}
+      </View>
+    );
+  }
+  const lines: ChoicesProps<V>["options"][] = [];
+  for (let i = 0; i < options.length; i += columns) lines.push(options.slice(i, i + columns));
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={{ gap: 8 }}>
+      {lines.map((line, i) => (
+        <View key={i} style={{ flexDirection: "row", gap: 8 }}>
+          {line.map(choice)}
+          {/* Keeps the last line's answers as wide as the others */}
+          {Array.from({ length: columns - line.length }, (_, k) => (
+            <View key={`rest-${k}`} style={{ flex: 1 }} />
+          ))}
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -290,14 +353,14 @@ interface SegmentedProps<V extends string> {
 }
 
 /** The space around and between the options of a Segmented */
-const TRACK_GAP = 4;
+const TRACK_GAP = 3;
 
 /**
- * The highlight of a row of equal options with a gap of 4 around and between them. It lies under the chosen
+ * The highlight of a row of equal options with a small gap around and between them. It lies under the chosen
  * option and slides when the choice changes. `index` is -1 while nothing is chosen.
  */
 export function SlidingThumb({ index, count, trackWidth }: { index: number; count: number; trackWidth: number }) {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   const width = (trackWidth - TRACK_GAP * (count + 1)) / count;
   const place = useGlide(index);
   const translateX = useMemo(() => place.interpolate({ inputRange: [0, 1], outputRange: [0, FORWARD * (width + TRACK_GAP)] }), [place, width]);
@@ -311,10 +374,8 @@ export function SlidingThumb({ index, count, trackWidth }: { index: number; coun
         bottom: TRACK_GAP,
         start: TRACK_GAP,
         width,
-        borderRadius: radius.sm + 2,
-        backgroundColor: isDark ? c.navy : c.surface,
-        // Not `elevation`: on Android that would lift the thumb above the labels
-        boxShadow: isDark ? undefined : "0px 1px 3px rgba(15, 23, 42, 0.12)",
+        borderRadius: radius.sm,
+        backgroundColor: c.surface,
         transform: [{ translateX }],
       }}
     />
@@ -323,15 +384,17 @@ export function SlidingThumb({ index, count, trackWidth }: { index: number; coun
 
 /** Equal-width tabs in one rounded track: for 2–4 choices (page tabs, Light/Dark/Auto…). The highlight slides to the chosen one. */
 export function Segmented<V extends string>({ value, onChange, options, style }: SegmentedProps<V>) {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   const [trackWidth, setTrackWidth] = useState(0);
+  // Three or more names need the room more than their icons do
+  const withIcons = options.length < 3;
 
   return (
-    <View accessibilityRole="tablist" onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)} style={[{ flexDirection: "row", backgroundColor: c.surfaceAlt, borderRadius: radius.md, padding: TRACK_GAP, gap: TRACK_GAP }, style]}>
+    <View accessibilityRole="tablist" onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)} style={[{ flexDirection: "row", backgroundColor: c.surfaceAlt, borderRadius: 13, padding: TRACK_GAP, gap: TRACK_GAP }, style]}>
       <SlidingThumb index={options.findIndex((option) => option.value === value)} count={options.length} trackWidth={trackWidth} />
       {options.map((option) => {
         const active = option.value === value;
-        const fg = active ? (isDark ? c.gold : c.navy) : c.textMuted;
+        const fg = active ? c.text : c.textMuted;
         return (
           <Pressable
             key={option.value}
@@ -345,17 +408,17 @@ export function Segmented<V extends string>({ value, onChange, options, style }:
               justifyContent: "center",
               gap: 6,
               minHeight: 38,
-              paddingHorizontal: 6,
-              borderRadius: radius.sm + 2,
+              paddingHorizontal: 4,
+              borderRadius: radius.sm,
               // Until the track has been measured the chosen option carries the highlight itself
-              backgroundColor: active && trackWidth === 0 ? (isDark ? c.navy : c.surface) : "transparent",
+              backgroundColor: active && trackWidth === 0 ? c.surface : "transparent",
             }}
           >
-            {option.icon ? <Feather name={option.icon} size={14} color={fg} /> : null}
-            <Text numberOfLines={1} style={{ color: fg, fontSize: 12.5, fontWeight: "700" }}>
+            {option.icon && withIcons ? <Icon name={option.icon} size={17} color={fg} /> : null}
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: fg, fontSize: 14.5, fontWeight: "600", flexShrink: 1 }}>
               {option.label}
             </Text>
-            {typeof option.count === "number" ? <Text style={{ color: fg, fontSize: 11, fontWeight: "700", opacity: 0.7 }}>{option.count}</Text> : null}
+            {typeof option.count === "number" ? <Text style={{ color: fg, fontSize: 13.5, fontWeight: "600", opacity: 0.72 }}>{option.count}</Text> : null}
           </Pressable>
         );
       })}
@@ -374,8 +437,8 @@ export function Checkbox({ checked, onChange, label, description, disabled, styl
       accessibilityState={{ checked, disabled: !!disabled }}
       style={[{ flexDirection: "row", alignItems: "flex-start", gap: 10, opacity: disabled ? 0.5 : 1, paddingVertical: 4 }, style]}
     >
-      <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: checked ? c.primary : c.borderStrong, backgroundColor: checked ? c.primary : "transparent", alignItems: "center", justifyContent: "center" }}>
-        {checked ? <Feather name="check" size={14} color="#ffffff" /> : null}
+      <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: checked ? c.primary : c.textFaint, backgroundColor: checked ? c.primary : "transparent", alignItems: "center", justifyContent: "center" }}>
+        {checked ? <Icon name="check" size={15} color={c.onPrimary} /> : null}
       </View>
       {label ? (
         <View style={{ flex: 1 }}>
@@ -391,11 +454,31 @@ export function Checkbox({ checked, onChange, label, description, disabled, styl
   );
 }
 
+const SWITCH_TRAVEL = 20;
+
+/** An on/off switch: green on iPhone, the action colour on Android, as each phone's own */
+export function Switch({ value, onChange, disabled, accessibilityLabel }: { value: boolean; onChange: (next: boolean) => void; disabled?: boolean; accessibilityLabel?: string }) {
+  const { c } = useTheme();
+  const place = useGlide(value ? 1 : 0);
+  const translateX = useMemo(() => place.interpolate({ inputRange: [0, 1], outputRange: [0, FORWARD * SWITCH_TRAVEL] }), [place]);
+  return (
+    <Pressable
+      onPress={disabled ? undefined : () => onChange(!value)}
+      hitSlop={8}
+      accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked: value, disabled: !!disabled }}
+      style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: value ? (Platform.OS === "ios" ? c.success : c.primary) : c.textFaint, opacity: disabled ? 0.5 : 1 }}
+    >
+      <Animated.View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: "#FFFFFF", transform: [{ translateX }] }} />
+    </Pressable>
+  );
+}
+
 /** A labelled on/off switch row */
 export function Toggle({ value, onChange, label, description, disabled, style }: { value: boolean; onChange: (next: boolean) => void; label: string; description?: string; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
-  const { c } = useTheme();
   return (
-    <Row justify="space-between" gap={12} style={[{ paddingVertical: 6 }, style]}>
+    <Row justify="space-between" gap={14} style={[{ paddingVertical: 6 }, style]}>
       <View style={{ flex: 1 }}>
         <T variant="bodyStrong">{label}</T>
         {description ? (
@@ -404,7 +487,7 @@ export function Toggle({ value, onChange, label, description, disabled, style }:
           </T>
         ) : null}
       </View>
-      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ false: c.borderStrong, true: c.primary }} thumbColor="#ffffff" />
+      <Switch value={value} onChange={onChange} disabled={disabled} accessibilityLabel={label} />
     </Row>
   );
 }
@@ -414,10 +497,10 @@ export function Toggle({ value, onChange, label, description, disabled, style }:
 export function StarRating({ value, onChange, size = 30, max = 5, readOnly }: { value: number; onChange?: (next: number) => void; size?: number; max?: number; readOnly?: boolean }) {
   const { c } = useTheme();
   return (
-    <Row gap={6}>
+    <Row gap={size >= 28 ? 6 : 2}>
       {Array.from({ length: max }, (_, i) => i + 1).map((star) => (
         <Pressable key={star} disabled={readOnly || !onChange} onPress={() => onChange?.(star)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`${star} star${star === 1 ? "" : "s"}`}>
-          <Feather name="star" size={size} color={star <= value ? c.warning : c.borderStrong} style={star <= value ? { opacity: 1 } : { opacity: 0.9 }} />
+          <Icon name="star" size={size} color={star <= value ? c.gold : c.border} weight="fill" />
         </Pressable>
       ))}
     </Row>
@@ -434,7 +517,7 @@ export function Pagination({ page, totalPages, onChange, total, style }: { page:
       <Button title="Previous" icon="chevron-left" variant="secondary" size="sm" disabled={page <= 1} onPress={() => onChange(page - 1)} />
       <T variant="smallStrong" color="muted">
         Page {page} of {totalPages}
-        {typeof total === "number" ? ` · ${total} total` : ""}
+        {typeof total === "number" ? `, ${total} in all` : ""}
       </T>
       <Button title="Next" iconRight="chevron-right" variant="secondary" size="sm" disabled={page >= totalPages} onPress={() => onChange(page + 1)} />
     </Row>

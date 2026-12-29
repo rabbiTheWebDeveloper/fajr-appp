@@ -6,33 +6,33 @@ import { academyInstant, academyDateKey } from "@/lib/format";
 import { useRouteParams } from "@/navigation/nav";
 import { useGuestLang } from "@/screens/guest/GuestLang";
 import MasalaList from "@/screens/guest/MasalaList";
-import DailyDuaCard from "@/screens/student/tools/DailyDuaCard";
-import PrayerTimesCard from "@/screens/student/tools/PrayerTimesCard";
+import { DuaList } from "@/screens/student/tools/DuaList";
 import QuranPracticePlayer from "@/screens/student/tools/QuranPracticePlayer";
-import { Screen, Segmented, SwitchView } from "@/ui";
+import { PrayerPage } from "@/sky/PrayerPage";
+import { Screen, Segmented, SwitchView, T } from "@/ui";
 
 /** The student portal's Islamic tools, one to a tab, open to everyone */
 
 export function GuestPrayerScreen() {
+  const { lang, tr } = useGuestLang();
   return (
-    <Screen>
-      <PrayerTimesCard />
-    </Screen>
+    <PrayerPage title={tr("নামাজের সময়", "Prayer times")} lang={lang}>
+      <T variant="small" color="muted">
+        {tr("ওয়াক্তের সময় আপনার বেছে নেওয়া শহর অনুযায়ী হিসাব করা।", "The times are worked out for the city you chose.")}
+      </T>
+    </PrayerPage>
   );
 }
 
 export function GuestQuranScreen() {
-  return (
-    <Screen>
-      <QuranPracticePlayer />
-    </Screen>
-  );
+  const { lang } = useGuestLang();
+  return <QuranPracticePlayer lang={lang} />;
 }
 
 type DuasTab = "duas" | "masala";
 
 export function GuestDuasScreen() {
-  const { tr } = useGuestLang();
+  const { lang, tr } = useGuestLang();
   const params = useRouteParams<{ tab: DuasTab }>();
   const [tab, setTab] = useState<DuasTab>(params.tab ?? "duas");
   const today = Math.floor(academyInstant(academyDateKey()).getTime() / 86_400_000);
@@ -57,11 +57,11 @@ export function GuestDuasScreen() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: "duas", label: tr("দোয়া", "Du'as"), icon: "star" },
-          { value: "masala", label: tr("মাসলা", "Masala"), icon: "help-circle" },
+          { value: "duas", label: tr("দোয়া", "Du'as") },
+          { value: "masala", label: tr("মাসলা", "Masala") },
         ]}
       />
-      <SwitchView index={tab === "duas" ? 0 : 1}>{tab === "duas" ? <DailyDuaCard dayIndex={today} /> : <MasalaList />}</SwitchView>
+      <SwitchView index={tab === "duas" ? 0 : 1}>{tab === "duas" ? <DuaList dayIndex={today} bangla={lang === "bn"} /> : <MasalaList />}</SwitchView>
     </Screen>
   );
 }

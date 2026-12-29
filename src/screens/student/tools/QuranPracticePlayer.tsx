@@ -1,46 +1,62 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 
 import { tapFeedback } from "@/lib/device";
 import { PRACTICE_SURAHS, type QuranSurah, type QuranVerse } from "@/lib/islamic-data";
 import { arabicText } from "@/screens/student/tools/arabic";
 import { useTheme } from "@/theme/ThemeContext";
-import { Badge, Button, Card, Chip, GradientCard, Icon, IconButton, IconChip, MIcon, Row, T, toast } from "@/ui";
+import { Icon, type IconName, ListGroup, ListItem, PAGE, PressScale, Sheet, T, Text, toast, useInTabs } from "@/ui";
 
 type RepeatMode = "none" | "verse" | "surah";
 
 const SPEEDS = [0.75, 1.0, 1.25];
-const REPEAT_LABEL: Record<RepeatMode, string> = { none: "Repeat Off", verse: "Verse", surah: "Surah" };
-const REPEAT_HINT: Record<RepeatMode, string> = { none: "Off", verse: "Current Ayah", surah: "Full Surah" };
+/** The player bar floats over the page; the last ayah must be able to scroll clear of it */
+const PLAYER_ROOM = 120;
 
-const ON_NAVY_SOFT = "rgba(255,255,255,0.12)";
+/** Ayah numbers as a mushaf writes them: ﴿٢﴾ */
+const ayahMark = (n: number) => `﴿${String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)])}﴾`;
 
-/** A small button on the navy player bar (speed, repeat) */
-function ControlPill({ label, active, onPress, icon, accessibilityLabel }: { label: string; active?: boolean; onPress: () => void; icon: React.ReactNode; accessibilityLabel: string }) {
+const WORDS = {
+  en: { ayah: (i: number, n: number) => `Ayah ${i} of ${n}`, choose: "Choose a surah", ayahs: (n: number) => `${n} ayahs`, hide: "Hide the meaning", show: "Show the meaning", loading: "Loading…" },
+  bn: { ayah: (i: number, n: number) => `আয়াত ${i} / ${n}`, choose: "সূরা বেছে নিন", ayahs: (n: number) => `${n} আয়াত`, hide: "অর্থ লুকান", show: "অর্থ দেখান", loading: "লোড হচ্ছে…" },
+};
+
+const REPEAT: Record<RepeatMode, { icon: IconName; en: string; bn: string }> = {
+  none: { icon: "repeat", en: "Repeat is off", bn: "রিপিট বন্ধ" },
+  verse: { icon: "repeat-once", en: "Repeating this ayah", bn: "এই আয়াত বারবার" },
+  surah: { icon: "repeat", en: "Repeating the surah", bn: "পুরো সূরা বারবার" },
+};
+
+/** A small control on the night-blue player bar */
+function BarButton({ icon, text, onPress, disabled, on, label }: { icon?: IconName; text?: string; onPress: () => void; disabled?: boolean; on?: boolean; label: string }) {
   const { c } = useTheme();
+  const color = on ? c.gold : c.onDark;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      android_ripple={{ color: "rgba(255,255,255,0.18)" }}
-      style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: active ? c.warning : ON_NAVY_SOFT }}
-    >
-      {icon}
-      <Text style={{ color: "#ffffff", fontSize: 12.5, fontWeight: "700" }}>{label}</Text>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={{ top: 8, bottom: 8 }} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={({ pressed }) => ({ minWidth: 36, height: 44, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.35 : pressed ? 0.6 : 1 })}>
+      {icon ? <Icon name={icon} size={22} color={color} weight={icon.startsWith("skip") ? "fill" : "regular"} /> : null}
+      {text ? (
+        <T variant="smallStrong" color={color}>
+          {text}
+        </T>
+      ) : null}
     </Pressable>
   );
 }
 
 /**
- * The Tajweed practice station: pick a surah, tap an ayah to hear it, and let it run on ayah by ayah.
+ * Qur'an practice, a whole page: pick a surah, tap an ayah to hear it, and let it run on ayah by ayah.
  * One native player is kept for the whole station and each ayah is loaded into it, like the website's single <audio> element.
  */
-export default function QuranPracticePlayer() {
+export default function QuranPracticePlayer({ lang = "en", surahNumber }: { lang?: "en" | "bn"; surahNumber?: number }) {
   const { c } = useTheme();
-  const [selectedSurahIndex, setSelectedSurahIndex] = useState(0);
+  const insets = useSafeAreaInsets();
+  const inTabs = useInTabs();
+  const words = WORDS[lang];
+  const [choosing, setChoosing] = useState(false);
+  const [selectedSurahIndex, setSelectedSurahIndex] = useState(() => Math.max(0, PRACTICE_SURAHS.findIndex((s) => s.number === surahNumber)));
   const [activeAyahIndex, setActiveAyahIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
@@ -130,7 +146,7 @@ export default function QuranPracticePlayer() {
         loadedUrl.current = null;
         setIsPlaying(false);
         setIsBuffering(false);
-        toast.error("Could not play this ayah. Check your internet connection and try again.");
+        toast.error(lang === "bn" ? "আয়াতটি চালানো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।" : "Could not play this ayah. Check your internet connection and try again.");
         return;
       }
       if (status.didJustFinish) {
@@ -149,7 +165,7 @@ export default function QuranPracticePlayer() {
         // The player went away first
       }
     };
-  }, [player, handleAudioEnded]);
+  }, [player, handleAudioEnded, lang]);
 
   // Leaving the screen (another tab, a pushed page) stops the recitation
   useFocusEffect(
@@ -188,138 +204,105 @@ export default function QuranPracticePlayer() {
     setRepeatMode((mode) => (mode === "none" ? "verse" : mode === "verse" ? "surah" : "none"));
   };
 
+  const repeat = REPEAT[repeatMode];
+
   return (
-    <Card>
-      <View style={{ gap: 14 }}>
-        {/* Header & surah selector */}
-        <Row gap={10}>
-          <IconChip icon="book-open" tone="primary" />
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: PAGE, paddingTop: 6, paddingBottom: PLAYER_ROOM + (inTabs ? 0 : insets.bottom), gap: 10 }}>
+        {/* The surah: a tap opens the list */}
+        <PressScale
+          onPress={() => setChoosing(true)}
+          scaleTo={0.985}
+          accessibilityRole="button"
+          accessibilityLabel={`${surah.nameEnglish}, ${words.ayahs(surah.versesCount)}. ${words.choose}`}
+          style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: 18, backgroundColor: c.surface }}
+        >
           <View style={{ flex: 1 }}>
-            <T variant="title">Interactive Tajweed Practice Station</T>
+            <T variant="h2">{surah.nameEnglish}</T>
             <T variant="small" color="muted">
-              Recited by {surah.reciter}
+              {surah.meaning}, {words.ayahs(surah.versesCount)}
             </T>
           </View>
-        </Row>
+          <Text style={{ fontSize: 28, lineHeight: 50, color: c.text }}>{surah.nameArabic}</Text>
+          <Icon name="chevron-down" size={18} color={c.textFaint} />
+        </PressScale>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-          {PRACTICE_SURAHS.map((s, idx) => (
-            <Chip key={s.number} label={`${s.nameEnglish} (${s.nameArabic})`} selected={idx === selectedSurahIndex} onPress={() => handleSurahChange(idx)} style={{ height: 40 }} />
-          ))}
-        </ScrollView>
-
-        {/* Surah banner & player controls */}
-        <GradientCard gradient="navyDeep">
-          <View style={{ gap: 12 }}>
-            <View>
-              <Row gap={6}>
-                <T variant="label" color="onDarkMuted">
-                  Surah #{surah.number}
-                </T>
-                <T variant="caption" color="onDarkMuted">
-                  ·
-                </T>
-                <T variant="caption" color="onDarkMuted">
-                  {surah.versesCount} Ayahs
-                </T>
-              </Row>
-              <Row gap={10} wrap style={{ marginTop: 2 }}>
-                <T variant="h2" color="onDark">
-                  {surah.nameEnglish}
-                </T>
-                <T color="gold" weight="700" style={{ fontSize: 19, lineHeight: 32 }}>
-                  ({surah.nameArabic})
-                </T>
-              </Row>
-              <T variant="small" color="onDarkMuted">
-                Meaning: {surah.meaning}
-              </T>
-            </View>
-
-            <Row gap={10}>
-              <IconButton icon="chevron-left" onPress={() => playAyah(Math.max(0, activeAyahIndex - 1))} disabled={activeAyahIndex === 0} size={44} color="#ffffff" background={ON_NAVY_SOFT} accessibilityLabel="Previous ayah" />
-              <Button title={isPlaying ? "Pause" : "Play Surah"} icon={isPlaying ? "pause" : "play"} onPress={togglePlayPause} style={{ flex: 1 }} />
-              <IconButton
-                icon="chevron-right"
-                onPress={() => playAyah(Math.min(surah.verses.length - 1, activeAyahIndex + 1))}
-                disabled={activeAyahIndex >= surah.verses.length - 1}
-                size={44}
-                color="#ffffff"
-                background={ON_NAVY_SOFT}
-                accessibilityLabel="Next ayah"
-              />
-            </Row>
-
-            <Row gap={8} wrap>
-              <ControlPill label={`${playbackSpeed}x`} onPress={cycleSpeed} icon={<MIcon name="speedometer" size={15} color="#ffffff" />} accessibilityLabel={`Playback speed ${playbackSpeed}x. Tap to change`} />
-              <ControlPill label={REPEAT_LABEL[repeatMode]} active={repeatMode !== "none"} onPress={cycleRepeat} icon={<Icon name="repeat" size={14} color="#ffffff" />} accessibilityLabel={`Repeat: ${REPEAT_HINT[repeatMode]}. Tap to change`} />
-              <T variant="caption" color="onDarkMuted" style={{ flex: 1, textAlign: "right" }}>
-                Repeat: {REPEAT_HINT[repeatMode]}
-              </T>
-            </Row>
-          </View>
-        </GradientCard>
-
-        {/* Translation toggle */}
-        <View style={{ gap: 6 }}>
-          <T variant="small" color="muted">
-            Tap any verse below to practice and listen to its Tajweed recitation:
+        <PressScale onPress={() => setShowTranslation((show) => !show)} hitSlop={8} accessibilityRole="button" style={{ alignSelf: "flex-end", paddingVertical: 6, paddingHorizontal: 2 }}>
+          <T variant="smallStrong" color="primary">
+            {showTranslation ? words.hide : words.show}
           </T>
-          <Pressable onPress={() => setShowTranslation((show) => !show)} hitSlop={8} accessibilityRole="button" style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}>
-            <T variant="smallStrong" color="primary">
-              {showTranslation ? "Hide Translation" : "Show Translation"}
-            </T>
-          </Pressable>
+        </PressScale>
+
+        {surah.verses.map((verse, idx) => {
+          const isActive = idx === activeAyahIndex;
+          return (
+            <PressScale
+              key={verse.ayahNumber}
+              onPress={() => playAyah(idx)}
+              scaleTo={0.985}
+              accessibilityRole="button"
+              accessibilityLabel={`${words.ayah(verse.ayahNumber, surah.versesCount)}. ${verse.english}`}
+              accessibilityState={{ selected: isActive }}
+              style={{ gap: 4, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5, borderColor: isActive ? c.primary : c.surface, backgroundColor: isActive ? c.primarySoft : c.surface }}
+            >
+              <Text style={[arabicText, { color: c.text }]}>
+                {verse.arabic} {ayahMark(verse.ayahNumber)}
+              </Text>
+              {showTranslation ? (
+                <>
+                  <T variant="small" color={isActive ? "text" : "muted"}>
+                    {verse.transliteration}
+                  </T>
+                  <T variant="small" color="muted">
+                    {verse.english}
+                  </T>
+                </>
+              ) : null}
+            </PressScale>
+          );
+        })}
+      </ScrollView>
+
+      {/* The player */}
+      <View style={{ position: "absolute", left: 12, right: 12, bottom: 12 + (inTabs ? 0 : insets.bottom), flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 12, paddingLeft: 16, paddingRight: 12, borderRadius: 22, backgroundColor: c.navy, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T variant="bodyStrong" color="onDark" numberOfLines={1}>
+            {words.ayah(activeVerse.ayahNumber, surah.versesCount)}
+          </T>
+          <T variant="small" color="onDarkMuted" numberOfLines={1}>
+            {isPlaying && isBuffering ? words.loading : repeatMode === "none" ? surah.reciter : repeat[lang]}
+          </T>
         </View>
-
-        {/* Verse by verse list */}
-        <View style={{ gap: 12 }}>
-          {surah.verses.map((verse, idx) => {
-            const isActive = idx === activeAyahIndex;
-            return (
-              <Pressable
-                key={verse.ayahNumber}
-                onPress={() => playAyah(idx)}
-                accessibilityRole="button"
-                accessibilityLabel={`Play ayah ${verse.ayahNumber}`}
-                accessibilityState={{ selected: isActive }}
-                android_ripple={{ color: c.border }}
-                style={{ padding: 14, gap: 8, borderRadius: 16, borderWidth: 1.5, overflow: "hidden", borderColor: isActive ? c.primary : c.border, backgroundColor: isActive ? c.primarySoft : c.surface }}
-              >
-                <Row gap={8} style={{ minHeight: 28 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: isActive ? c.primary : c.surfaceAlt }}>
-                    <Text style={{ color: isActive ? "#ffffff" : c.text, fontSize: 12, fontWeight: "700" }}>{verse.ayahNumber}</Text>
-                  </View>
-                  {isActive && isPlaying ? (
-                    isBuffering ? (
-                      <Row gap={6}>
-                        <ActivityIndicator size="small" color={c.primary} />
-                        <T variant="caption" color="primary">
-                          Loading…
-                        </T>
-                      </Row>
-                    ) : (
-                      <Badge label="Listening" tone="primary" icon="volume-2" style={{ alignSelf: "center" }} />
-                    )
-                  ) : null}
-                </Row>
-
-                <Text style={[arabicText, { color: c.text }, isActive ? { fontWeight: "800" } : null]}>{verse.arabic}</Text>
-
-                {/* Transliteration & English */}
-                {showTranslation ? (
-                  <View style={{ gap: 4, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.border }}>
-                    <T variant="smallStrong" color="muted" style={{ fontStyle: "italic" }}>
-                      {verse.transliteration}
-                    </T>
-                    <T variant="small">{verse.english}</T>
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
+        <BarButton icon={repeat.icon} on={repeatMode !== "none"} onPress={cycleRepeat} label={repeat[lang]} />
+        <BarButton text={`${playbackSpeed}x`} on={playbackSpeed !== 1} onPress={cycleSpeed} label={lang === "bn" ? `গতি ${playbackSpeed}` : `Speed ${playbackSpeed}`} />
+        <BarButton icon="skip-back" disabled={activeAyahIndex === 0} onPress={() => playAyah(activeAyahIndex - 1)} label={lang === "bn" ? "আগের আয়াত" : "Previous ayah"} />
+        <PressScale onPress={togglePlayPause} accessibilityRole="button" accessibilityLabel={isPlaying ? (lang === "bn" ? "থামান" : "Pause") : lang === "bn" ? "শুনুন" : "Play"} style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: c.gold }}>
+          {isPlaying && isBuffering ? <ActivityIndicator color={c.navy} /> : <Icon name={isPlaying ? "pause" : "play"} size={22} weight="fill" color={c.navy} />}
+        </PressScale>
+        <BarButton icon="skip-forward" disabled={activeAyahIndex >= surah.verses.length - 1} onPress={() => playAyah(activeAyahIndex + 1)} label={lang === "bn" ? "পরের আয়াত" : "Next ayah"} />
       </View>
-    </Card>
+
+      <Sheet visible={choosing} onClose={() => setChoosing(false)} title={words.choose}>
+        <ListGroup inset={16}>
+          {PRACTICE_SURAHS.map((s, idx) => (
+            <ListItem
+              key={s.number}
+              title={s.nameEnglish}
+              subtitle={`${s.meaning}, ${words.ayahs(s.versesCount)}`}
+              onPress={() => {
+                setChoosing(false);
+                if (idx !== selectedSurahIndex) handleSurahChange(idx);
+              }}
+              right={
+                <>
+                  <Text style={{ fontSize: 22, lineHeight: 40, color: c.text }}>{s.nameArabic}</Text>
+                  {idx === selectedSurahIndex ? <Icon name="check" size={20} color={c.primary} /> : <View style={{ width: 20 }} />}
+                </>
+              }
+            />
+          ))}
+        </ListGroup>
+      </Sheet>
+    </View>
   );
 }

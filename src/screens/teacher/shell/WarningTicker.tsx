@@ -1,9 +1,9 @@
-import React from "react";
-import { Text, View } from "react-native";
+import React, { useState } from "react";
+import { View } from "react-native";
 
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Icon, type IconName } from "@/ui";
+import { Icon, type IconName, ListGroup, ListItem, PAGE, PressScale, Sheet, T } from "@/ui";
 
 // "App-এ" stays in one piece (a word joiner after the hyphen), so it never breaks between the hyphen and the ending
 const APP_E = "App-\u2060এ";
@@ -18,36 +18,36 @@ const RULES: { icon: IconName; text: string }[] = [
   { icon: "clipboard", text: `প্রতিটি ক্লাসের রিপোর্ট ${APP_E} দিতে হবে` },
 ];
 
-/**
- * A compact warning card on every page of the teacher portal, as on the website: the headline, the three rules
- * and what happens when a class is missed. It stands still, so it costs the page under it nothing while scrolling.
- */
-export const WarningTicker = React.memo(function WarningTicker() {
-  const { c, isDark } = useTheme();
-  const red = isDark ? c.dangerText : "#b91c1c";
+/** The rules in short on every page of the teacher portal, as on the website. A tap shows them all. */
+export const WarningTicker = React.memo(function WarningTicker({ inPage }: { inPage?: boolean }) {
+  const { c } = useTheme();
+  const [open, setOpen] = useState(false);
   return (
-    <View
-      accessible
-      accessibilityLabel={`Warning. ${HEADLINE}। ${RULES.map((rule) => rule.text).join("। ")}। ${CONSEQUENCE}।`}
-      style={{ marginHorizontal: 12, marginTop: 8, flexDirection: "row", borderRadius: radius.md, borderWidth: 1, borderColor: isDark ? "rgba(244,63,94,0.30)" : "#fecaca", backgroundColor: isDark ? c.surface : "#fff7f7", overflow: "hidden" }}
-    >
-      <View style={{ width: 5, backgroundColor: "#dc2626" }} />
-      <View style={{ flex: 1, paddingLeft: 10, paddingRight: 10, paddingVertical: 7, gap: 4 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Icon name="alert-triangle" size={14} color={red} />
-          <Text style={{ flex: 1, color: red, fontSize: 13, lineHeight: 19, fontWeight: "800" }}>{HEADLINE}</Text>
+    <>
+      <PressScale
+        onPress={() => setOpen(true)}
+        scaleTo={0.985}
+        accessibilityRole="button"
+        accessibilityLabel={`${HEADLINE}। ${CONSEQUENCE}। See the rules.`}
+        style={[{ flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 11, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: c.dangerSoft }, inPage ? null : { marginHorizontal: PAGE, marginTop: 2, marginBottom: 10 }]}
+      >
+        <Icon name="alert-triangle" size={20} color={c.dangerText} weight="fill" />
+        <View style={{ flex: 1 }}>
+          <T variant="smallStrong">{HEADLINE}</T>
+          <T variant="small" color="muted">
+            {CONSEQUENCE}
+          </T>
         </View>
-        {RULES.map((rule) => (
-          <View key={rule.icon} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Icon name={rule.icon} size={12} color={red} style={{ width: 14, textAlign: "center" }} />
-            <Text style={{ flex: 1, color: c.text, fontSize: 11.5, lineHeight: 17, fontWeight: "600" }}>{rule.text}</Text>
-          </View>
-        ))}
-        <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: 1, paddingHorizontal: 9, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: "#dc2626" }}>
-          <Icon name="credit-card" size={11} color="#ffffff" />
-          <Text style={{ flexShrink: 1, color: "#ffffff", fontSize: 11, lineHeight: 17, fontWeight: "700" }}>{CONSEQUENCE}</Text>
-        </View>
-      </View>
-    </View>
+        <Icon name="chevron-right" size={16} color={c.textFaint} />
+      </PressScale>
+      <Sheet visible={open} onClose={() => setOpen(false)} title="শিক্ষকদের নিয়ম" subtitle={HEADLINE}>
+        <ListGroup>
+          {RULES.map((rule) => (
+            <ListItem key={rule.icon} icon={rule.icon} title={rule.text} titleLines={3} />
+          ))}
+          <ListItem icon="wallet" iconTone="danger" title={CONSEQUENCE} titleLines={3} />
+        </ListGroup>
+      </Sheet>
+    </>
   );
 });

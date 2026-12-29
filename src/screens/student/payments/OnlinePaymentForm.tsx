@@ -7,8 +7,7 @@ import { formatNumber } from "@/lib/format";
 import { useAppForeground } from "@/lib/hooks";
 import { cleanAmountInput, currentMonthLabel, monthOptions, type PaymentCourse, type StudentPaymentInfo } from "@/screens/student/payments/types";
 import { useTheme } from "@/theme/ThemeContext";
-import { radius } from "@/theme/palette";
-import { Banner, Button, Chip, Icon, Input, KeyValue, Row, Select, T } from "@/ui";
+import { Banner, Button, Chip, Icon, Input, ListGroup, ListItem, Row, Section, Select, Sheet, T, useSheetPresence } from "@/ui";
 
 interface InitReply {
   success?: boolean;
@@ -18,29 +17,25 @@ interface InitReply {
   url?: string;
 }
 
-/** What the screen shows after the payer comes back from the gateway */
-export interface GatewayNotice {
-  tone: "success" | "info";
-  title: string;
-  message: string;
-}
-
 interface Props {
   info: StudentPaymentInfo | null;
   courses: PaymentCourse[];
-  /** The amount box is owned by the screen so "Pay Due Balance Now" can fill it */
+  /** The amount box is owned by the screen, which fills it with what is due */
   amount: string;
   onAmountChange: (value: string) => void;
-  notice: GatewayNotice | null;
-  onDismissNotice: () => void;
   /** Called once the payer is back from the gateway page, with the transaction id of that attempt */
   onGatewayClosed: (transactionId: string) => void;
 }
 
 const QUICK_AMOUNTS = [1000, 2000, 3000, 5000];
 
-/** Tab 1: pay the tuition fee online through the SSLCommerz gateway (bKash, Nagad, Rocket, cards…) */
-export function OnlinePaymentForm({ info, courses, amount, onAmountChange, notice, onDismissNotice, onGatewayClosed }: Props) {
+/** Pay the tuition fee online through the SSLCommerz gateway (bKash, Nagad, Rocket, cards…), in a sheet of its own */
+export function OnlinePaymentSheet({ visible, onClose, ...props }: Props & { visible: boolean; onClose: () => void }) {
+  const present = useSheetPresence(visible);
+  return present ? <PayForm visible={visible} onClose={onClose} {...props} /> : null;
+}
+
+function PayForm({ info, courses, amount, onAmountChange, onGatewayClosed, visible, onClose }: Props & { visible: boolean; onClose: () => void }) {
   const { c } = useTheme();
   const months = useMemo(() => monthOptions().map((m) => ({ value: m, label: m })), []);
   const [month, setMonth] = useState(currentMonthLabel);
@@ -67,7 +62,6 @@ export function OnlinePaymentForm({ info, courses, amount, onAmountChange, notic
 
   const pay = async () => {
     setError("");
-    onDismissNotice();
 
     const numAmount = Number(amount);
     if (!numAmount || Number.isNaN(numAmount) || numAmount < 10) {
@@ -121,60 +115,63 @@ export function OnlinePaymentForm({ info, courses, amount, onAmountChange, notic
   const payLabel = amount && Number(amount) > 0 ? formatNumber(Number(amount)) : "0";
 
   return (
-    <View style={{ gap: 14 }}>
-      <Banner tone="primary" icon="shield" message="You will be redirected to the secure SSLCommerz gateway to pay via bKash, Nagad, Rocket, or Card. Receipt is issued instantly." />
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      full
+      title="Pay tuition"
+      subtitle={[info?.fullName || "Student", info?.studentId].filter(Boolean).join(", ")}
+      footer={
+        <>
+          {error ? <Banner tone="danger" message={error} /> : null}
+          <Button title={loading ? "Opening the payment page…" : `Pay ৳${payLabel}`} icon="lock" iconWeight="fill" size="lg" block loading={loading} onPress={pay} />
+        </>
+      }
+    >
+      <Select label="For month" value={month} options={months} onChange={setMonth} searchable={false} icon="calendar" />
 
-      {notice ? <Banner tone={notice.tone} title={notice.title} message={notice.message} onClose={onDismissNotice} /> : null}
-      {error ? <Banner tone="danger" message={error} /> : null}
+      {courses.length > 1 ? <Select label="Course" value={course} options={courses.map((item) => ({ value: item._id, label: item.title }))} onChange={setCourse} icon="book-open" /> : null}
 
-      {/* The verified student the payment is booked for */}
-      <View style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.md, backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border }}>
-        <KeyValue label="Student Name:" value={info?.fullName || "Student"} />
-        {info?.studentId ? <KeyValue label="Student ID:" value={info.studentId} mono valueColor="primary" /> : null}
-      </View>
-
-      <Select label="For Month" value={month} options={months} onChange={setMonth} searchable={false} icon="calendar" />
-
-      {courses.length > 0 ? (
-        <Select label="Program / Course" value={course} options={courses.map((item) => ({ value: item._id, label: item.title }))} onChange={setCourse} icon="book-open" />
-      ) : null}
-
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: 10 }}>
         <Input
-          label="Amount (৳ BDT)"
+          label="Amount"
           required
-          hint="Min ৳10"
-          placeholder="e.g. 3000"
+          hint="৳10 or more"
+          placeholder="3000"
           keyboardType="numeric"
           value={amount}
           onChangeText={(text) => onAmountChange(cleanAmountInput(text))}
+          big
           right={
-            <T variant="bodyStrong" color="faint">
+            <T variant="title" color="faint">
               ৳
             </T>
           }
         />
-        {/* Quick amounts */}
-        <Row gap={6} wrap>
-          {monthlyFee > 0 ? <Chip label={`Monthly (৳${monthlyFee})`} selected={Number(amount) === monthlyFee} onPress={() => onAmountChange(String(monthlyFee))} /> : null}
-          {monthlyDue > 0 && monthlyDue !== monthlyFee ? <Chip label={`Full Due (৳${monthlyDue})`} selected={Number(amount) === monthlyDue} onPress={() => onAmountChange(String(monthlyDue))} /> : null}
-          {QUICK_AMOUNTS.map((preset) => (
+        <Row gap={8} wrap>
+          {monthlyDue > 0 && monthlyDue !== monthlyFee ? <Chip label={`All due, ৳${formatNumber(monthlyDue)}`} selected={Number(amount) === monthlyDue} onPress={() => onAmountChange(String(monthlyDue))} /> : null}
+          {monthlyFee > 0 ? <Chip label={`Monthly, ৳${formatNumber(monthlyFee)}`} selected={Number(amount) === monthlyFee} onPress={() => onAmountChange(String(monthlyFee))} /> : null}
+          {QUICK_AMOUNTS.filter((preset) => preset !== monthlyFee && preset !== monthlyDue).map((preset) => (
             <Chip key={preset} label={`৳${formatNumber(preset)}`} selected={Number(amount) === preset} onPress={() => onAmountChange(String(preset))} />
           ))}
         </Row>
       </View>
 
-      <Input label="Contact Phone (for SMS receipt)" required icon="smartphone" placeholder="017XXXXXXXX" keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
+      <Input label="Phone for the receipt" required icon="phone" placeholder="017XXXXXXXX" keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
 
-      <View style={{ gap: 8, marginTop: 2 }}>
-        <Button title={loading ? "Connecting SSLCommerz..." : `Pay ৳${payLabel} via SSLCommerz`} icon="lock" iconRight="arrow-right" variant="navy" size="lg" block loading={loading} onPress={pay} />
-        <Row gap={5} justify="center">
-          <Icon name="shield" size={13} color={c.success} />
-          <T variant="caption" color="faint">
-            256-bit Encrypted SSL Payment
-          </T>
-        </Row>
-      </View>
-    </View>
+      <Section title="How you can pay">
+        <ListGroup>
+          <ListItem icon="smartphone" title="Mobile wallet" subtitle="bKash, Nagad, Rocket or Upay" />
+          <ListItem icon="credit-card" title="Card" subtitle="Visa or MasterCard" />
+          <ListItem icon="bank" title="Bank" subtitle="Islami Bank and others" />
+        </ListGroup>
+      </Section>
+      <Row gap={10} align="flex-start">
+        <Icon name="shield" size={19} color={c.successText} />
+        <T variant="small" color="muted" style={{ flex: 1 }}>
+          You choose the wallet or card on the next page, which belongs to SSLCommerz. We never see your card or wallet PIN.
+        </T>
+      </Row>
+    </Sheet>
   );
 }

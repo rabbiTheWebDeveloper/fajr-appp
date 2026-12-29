@@ -131,10 +131,10 @@ export function buildClassFlow(s: HistorySession): FlowStep[] {
 
   const slot = [
     s.dayOfWeek ? capitalise(s.dayOfWeek) : "",
-    s.startTime ? `${formatClock(s.startTime)}${s.endTime ? ` – ${formatClock(s.endTime)}` : ""}` : "",
+    s.startTime ? `${formatClock(s.startTime)}${s.endTime ? ` to ${formatClock(s.endTime)}` : ""}` : "",
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 
   let endedDetail = "End time not recorded";
   if (endedAt) {
@@ -243,31 +243,27 @@ export function matchesSearch(s: HistorySession, query: string): boolean {
 }
 
 // ── Date wording ─────────────────────────────────────────────────────────────
-// The website writes these with toLocaleDateString("en-US"); the same wording here, read in academy time.
+// The monthly summary PDF keeps the website's wording ("Nov 5"); the app's own pages put the day first ("5 Nov").
 
-/** "Nov 5", or "November 5" with `long` */
+/** "5 Nov", or "5 November" with `long` */
 export function formatMonthDay(d: Date, long = false): string {
   const clock = academyClock(d);
-  return `${(long ? MONTH_NAMES : MONTH_SHORT)[clock.getUTCMonth()]} ${clock.getUTCDate()}`;
+  return `${clock.getUTCDate()} ${(long ? MONTH_NAMES : MONTH_SHORT)[clock.getUTCMonth()]}`;
 }
 
-/** "Thu, Nov 5", or "Thu, Nov 5, 2026" with `withYear` */
-export function formatWeekdayDate(d: Date, withYear = false): string {
+/** "Thu, Nov 5", for the PDF */
+export function formatWeekdayDate(d: Date): string {
   const clock = academyClock(d);
-  return `${DAY_SHORT[clock.getUTCDay()]}, ${formatMonthDay(d)}${withYear ? `, ${clock.getUTCFullYear()}` : ""}`;
+  return `${DAY_SHORT[clock.getUTCDay()]}, ${MONTH_SHORT[clock.getUTCMonth()]} ${clock.getUTCDate()}`;
 }
 
-/** "November 5, 2026" */
+/** "November 5, 2026", for the PDF */
 export function formatLongDate(d: Date): string {
-  return `${formatMonthDay(d, true)}, ${academyClock(d).getUTCFullYear()}`;
+  const clock = academyClock(d);
+  return `${MONTH_NAMES[clock.getUTCMonth()]} ${clock.getUTCDate()}, ${clock.getUTCFullYear()}`;
 }
 
 /** "2:05 PM" */
 export function formatTimeOfDay(d: Date): string {
   return clockOfInstant(d);
-}
-
-/** "Nov 5, 2026, 2:05 PM" */
-export function formatStamp(d: Date): string {
-  return `${formatMonthDay(d)}, ${academyClock(d).getUTCFullYear()}, ${formatTimeOfDay(d)}`;
 }

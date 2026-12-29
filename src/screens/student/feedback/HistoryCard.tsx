@@ -1,108 +1,55 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { formatDate, formatMonthKey } from "@/lib/format";
 import { RATING_CRITERIA, academyPeriod, type FeedbackHistoryItem } from "@/lib/student-feedback";
 import { useTheme } from "@/theme/ThemeContext";
-import { radius } from "@/theme/palette";
-import { Divider, Icon, IconChip, Row, StarRating, T } from "@/ui";
+import { Icon, KeyValue, ListItem, Row, StarRating, T } from "@/ui";
 
-function Comment({ label, text, danger }: { label: string; text: string; danger?: boolean }) {
-  const { c } = useTheme();
+function Comment({ label, text }: { label: string; text: string }) {
   return (
-    <View style={{ gap: 4 }}>
-      <T variant="label" color={danger ? "danger" : "muted"}>
+    <View style={{ gap: 2 }}>
+      <T variant="smallStrong" color="muted">
         {label}
       </T>
-      <View style={{ padding: 10, borderRadius: radius.sm, backgroundColor: danger ? c.dangerSoft : c.surfaceAlt }}>
-        <T variant="small" color={danger ? "danger" : "text"} selectable>
-          {text}
-        </T>
-      </View>
+      <T selectable>{text}</T>
     </View>
   );
 }
 
-/** One past evaluation in the history list; "View details" opens every score and written answer */
+/** One past evaluation; a tap opens every score and written answer */
 export function HistoryCard({ feedback, expanded, onToggle }: { feedback: FeedbackHistoryItem; expanded: boolean; onToggle: () => void }) {
   const { c } = useTheme();
   // Only an explicit "No" counts as not recommending (older evaluations have no answer)
   const recommends = feedback.recommend !== false;
   const month = feedback.period || academyPeriod(new Date(feedback.createdAt));
-  const hasComments = !!(feedback.likeMost || feedback.couldImprove || feedback.issuesConcerns);
 
   return (
-    <View style={{ padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, gap: 10 }}>
-      <Row gap={10} align="flex-start">
-        <IconChip icon="book-open" size={34} />
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <T variant="label" color="primary">
-            {formatMonthKey(month)}
-          </T>
-          <T variant="bodyStrong" numberOfLines={2}>
-            {feedback.course?.title || "Course removed"}
-          </T>
-          <Row gap={5}>
-            <Icon name="user" size={12} color={c.textFaint} />
-            <T variant="small" color="muted" numberOfLines={1} style={{ flex: 1 }}>
-              {feedback.teacher?.fullName || "—"}
-            </T>
+    <View>
+      <ListItem
+        title={formatMonthKey(month)}
+        subtitle={`${feedback.course?.title || "Course removed"}, ${feedback.teacher?.fullName || "teacher"}`}
+        onPress={onToggle}
+        accessibilityLabel={`${formatMonthKey(month)}, overall ${feedback.rating} out of 5. ${expanded ? "Hide" : "Show"} details`}
+        right={
+          <Row gap={8}>
+            <StarRating value={feedback.rating} size={15} readOnly />
+            <Icon name={expanded ? "chevron-up" : "chevron-down"} size={16} color={c.textFaint} />
           </Row>
-        </View>
-        <View style={{ alignItems: "flex-end", gap: 4 }}>
-          <View accessibilityLabel={`Overall satisfaction ${feedback.rating} out of 5`}>
-            <StarRating value={feedback.rating} size={14} readOnly />
-          </View>
-          <T variant="caption" color="faint">
-            Sent {formatDate(feedback.createdAt)}
-          </T>
-        </View>
-      </Row>
-
-      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded }} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 40 }}>
-        <T variant="smallStrong" color="primary">
-          {expanded ? "Hide details" : "View details"}
-        </T>
-        <Icon name={expanded ? "chevron-up" : "chevron-down"} size={16} color={c.primaryText} />
-      </Pressable>
-
+        }
+      />
       {expanded ? (
-        <View style={{ gap: 12 }}>
-          <Divider />
-          <View style={{ padding: 10, borderRadius: radius.sm, backgroundColor: c.surfaceAlt, gap: 5 }}>
+        <View style={{ gap: 14, paddingHorizontal: 16, paddingBottom: 16 }}>
+          <View>
             {RATING_CRITERIA.map((criterion) => (
-              <Row key={criterion.key} justify="space-between">
-                <T variant="small" color="muted">
-                  {criterion.label}
-                </T>
-                <T variant="smallStrong">{feedback[criterion.key] ?? "—"}/5</T>
-              </Row>
+              <KeyValue key={criterion.key} label={criterion.label} value={`${feedback[criterion.key] ?? "—"} of 5`} style={{ paddingVertical: 4 }} />
             ))}
-            <Divider style={{ marginVertical: 4 }} />
-            <Row justify="space-between">
-              <T variant="small" color="muted">
-                Would recommend
-              </T>
-              <Row gap={5}>
-                <Icon name={recommends ? "thumbs-up" : "thumbs-down"} size={13} color={recommends ? c.successText : c.dangerText} />
-                <T variant="smallStrong" color={recommends ? "success" : "danger"}>
-                  {recommends ? "Yes" : "No"}
-                </T>
-              </Row>
-            </Row>
+            <KeyValue label="Would recommend" value={recommends ? "Yes" : "No"} valueColor={recommends ? "success" : "danger"} style={{ paddingVertical: 4 }} />
+            <KeyValue label="Sent" value={formatDate(feedback.createdAt)} style={{ paddingVertical: 4 }} />
           </View>
-
-          {hasComments ? (
-            <>
-              {feedback.likeMost ? <Comment label="Liked most" text={feedback.likeMost} /> : null}
-              {feedback.couldImprove ? <Comment label="Could improve" text={feedback.couldImprove} /> : null}
-              {feedback.issuesConcerns ? <Comment label="Reported issues" text={feedback.issuesConcerns} danger /> : null}
-            </>
-          ) : (
-            <T variant="small" color="faint" style={{ fontStyle: "italic" }}>
-              No written comments.
-            </T>
-          )}
+          {feedback.likeMost ? <Comment label="Liked most" text={feedback.likeMost} /> : null}
+          {feedback.couldImprove ? <Comment label="Could improve" text={feedback.couldImprove} /> : null}
+          {feedback.issuesConcerns ? <Comment label="Reported to management" text={feedback.issuesConcerns} /> : null}
         </View>
       ) : null}
     </View>

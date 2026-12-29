@@ -97,7 +97,7 @@ export function svgText(x: number, y: number, text: string, options: SvgTextOpti
     `fill="${fill}"`,
     'xml:space="preserve"',
   ];
-  if (bold) attrs.push('font-weight="bold"');
+  if (bold) attrs.push('font-weight="700"');
   if (italic) attrs.push('font-style="italic"');
   if (middle) attrs.push('dominant-baseline="central"');
   if (transform) attrs.push(`transform="${transform}"`);

@@ -1,31 +1,29 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { formatDateTime, formatMonthKey } from "@/lib/format";
+import { banglaDigits, formatDate, formatMoney, formatMonthKey } from "@/lib/format";
 import { useFetch, useNow } from "@/lib/hooks";
 import { SALARY_LOCK_MESSAGE, SALARY_LOCK_THRESHOLD } from "@/lib/teacher-salary-lock";
 import PaymentInfoSheet from "@/screens/teacher/salary/PaymentInfoSheet";
-import { CompletionBar, PaymentWindowBanner } from "@/screens/teacher/salary/parts";
+import { paymentWindowText } from "@/screens/teacher/salary/parts";
 import {
   BANK_ACCOUNT_TYPE_OPTIONS,
-  DEFAULT_BANK,
   EMPTY_PAYMENT_FORM,
   MAX_PAYMENT_UPDATES,
   METHOD_OPTIONS,
   MFS_ACCOUNT_TYPE_OPTIONS,
-  accountNumberLabel,
   formFromSaved,
-  formatBdt,
   isMobileWallet,
   isOtherBank,
+  paymentCompletion,
   paymentWindowStatus,
   type PaymentForm,
   type SavedPaymentInfo,
 } from "@/screens/teacher/salary/payment-info";
-import { ActionButton } from "@/screens/teacher/schedule/parts";
 import { useTeacher } from "@/screens/teacher/TeacherContext";
 import { useTheme } from "@/theme/ThemeContext";
-import { Badge, Card, Divider, EmptyState, ErrorState, Icon, IconChip, KeyValue, Row, Screen, SectionHeader, Skeleton, SkeletonList, T, toast, type Option } from "@/ui";
+import { radius } from "@/theme/palette";
+import { Badge, Banner, Button, Card, EmptyState, ErrorState, Icon, ListGroup, ListItem, type Option, ProgressBar, Row, Screen, Section, Skeleton, SkeletonList, T, TextLink, toast } from "@/ui";
 
 /** One TeacherSalary document, as far as the salary page shows it */
 interface SalaryRecord {
@@ -53,9 +51,53 @@ interface ProfileReply {
 }
 
 const labelOf = (options: Option[], value: string) => options.find((o) => o.value === value)?.label ?? value;
+const percentOf = (record: SalaryRecord) => (typeof record.classPercentage === "number" ? record.classPercentage : null);
+
+/** The newest month on night blue: how much, how many of the classes were done, and whether it is paid */
+function LatestSalary({ record }: { record: SalaryRecord }) {
+  const { c } = useTheme();
+  const pct = percentOf(record);
+  const state = record.locked ? { icon: "lock" as const, text: "Locked" } : record.status === "paid" ? { icon: "check-circle" as const, text: "Paid" } : { icon: "clock" as const, text: "Not paid yet" };
+  return (
+    <View style={{ gap: 14, padding: 20, borderRadius: radius.xl, backgroundColor: c.navy }}>
+      <View>
+        <Row justify="space-between" gap={12}>
+          <T color="onDarkMuted" style={{ flex: 1 }}>
+            {formatMonthKey(record.month)}
+          </T>
+          <Icon name={state.icon} size={18} weight="fill" color={record.locked ? c.gold : c.onDark} />
+          <T variant="smallStrong" color="onDark">
+            {state.text}
+          </T>
+        </Row>
+        <T variant="display" color="onDark" selectable style={{ fontSize: 40, lineHeight: 50 }}>
+          {formatMoney(record.calculatedAmount)}
+        </T>
+      </View>
+      {pct !== null ? (
+        <View style={{ gap: 8 }}>
+          <ProgressBar value={pct} color={c.gold} trackColor="rgba(255,255,255,0.2)" />
+          <T variant="small" color="onDarkMuted">
+            {pct}% of your routine classes done
+          </T>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Where the salary is sent, in one line and a second one */
+function accountText(form: PaymentForm): { title: string; subtitle: string } {
+  const wallet = isMobileWallet(form.method);
+  const bank = (form.bankName === "Other" ? form.customBankName : form.bankName) || labelOf(METHOD_OPTIONS, form.method);
+  const type = wallet ? labelOf(MFS_ACCOUNT_TYPE_OPTIONS, form.accountType || "Personal") : isOtherBank(form) ? labelOf(BANK_ACCOUNT_TYPE_OPTIONS, form.accountType || "Savings") : "";
+  return {
+    title: [bank, type.toLowerCase()].filter(Boolean).join(", "),
+    subtitle: [form.accountNumber, form.accountName, isOtherBank(form) ? form.branchName : "", form.routingNumber ? `routing ${form.routingNumber}` : ""].filter(Boolean).join(", "),
+  };
+}
 
 export default function TeacherSalaryScreen() {
-  const { c } = useTheme();
   const { refreshProfile, refreshSalaryLocks } = useTeacher();
   const salary = useFetch<SalaryReply>("/api/teacher-portal/salary");
   // The payout details are read once (and on pull-to-refresh), so a quiet reload never changes them under the teacher
@@ -77,9 +119,9 @@ export default function TeacherSalaryScreen() {
     setUpdateCount(saved?.updateCount || 0);
   }, [profile.data]);
 
-  // Whether the monthly update window is open (the banner keeps its own per-second countdown)
-  const windowOpen = paymentWindowStatus(useNow(15000)).isOpen;
-  const limitReached = updateCount >= MAX_PAYMENT_UPDATES;
+  const payWindow = paymentWindowStatus(useNow(30000));
+  const left = Math.max(0, MAX_PAYMENT_UPDATES - updateCount);
+  const canEdit = payWindow.isOpen && left > 0;
 
   const onRefresh = async () => {
     syncFromServer.current = true;
@@ -87,187 +129,85 @@ export default function TeacherSalaryScreen() {
   };
 
   const salaries = salary.data?.success && Array.isArray(salary.data.salaries) ? salary.data.salaries : [];
-  const lockedSalaries = salaries.filter((record) => record.locked);
-  const wallet = isMobileWallet(form.method);
-  const otherBank = isOtherBank(form);
+  const [latest, ...past] = salaries;
+  const locked = salaries.filter((record) => record.locked);
+  const account = accountText(form);
+  const incomplete = hasSaved && paymentCompletion(form).pct < 100;
 
   return (
     <Screen onRefresh={onRefresh} refreshing={salary.refreshing || profile.refreshing}>
-      <SectionHeader title="Salary Dashboard" subtitle="Track your monthly salary and payment history. Salaries are generated by the office." icon="credit-card" />
-
-      {/* ── Payment information ── */}
-      <Card style={{ gap: 14 }}>
-        <Row gap={8}>
-          <Icon name="user" size={18} color={c.primary} />
-          <T variant="title" style={{ flex: 1 }}>
-            Payment Information
-          </T>
-        </Row>
-
-        {profile.loading ? (
-          <View style={{ gap: 10 }} accessibilityLabel="Loading">
-            <Skeleton height={12} width="55%" />
-            <Skeleton height={8} />
-            <Skeleton height={150} rounded={16} />
-            <Skeleton height={44} rounded={12} />
-          </View>
-        ) : !profile.data ? (
-          <ErrorState compact title="Could not load your payment information" message={profile.error} onRetry={profile.retry} />
-        ) : (
-          <>
-            <CompletionBar form={form} />
-
-            <PaymentWindowBanner />
-
-            {hasSaved ? (
-              <View>
-                <KeyValue label="Payment Method" value={labelOf(METHOD_OPTIONS, form.method)} />
-                <Divider />
-                <KeyValue label="Bank / Provider Name" value={(form.bankName === "Other" ? form.customBankName : form.bankName) || "—"} />
-                <Divider />
-                <KeyValue label="Account Holder Name" value={form.accountName || "—"} />
-                <Divider />
-                <KeyValue label={accountNumberLabel(form.method)} value={form.accountNumber || "—"} mono />
-                {otherBank ? (
-                  <>
-                    <Divider />
-                    <KeyValue label="Account Type (হিসাবের ধরন)" value={labelOf(BANK_ACCOUNT_TYPE_OPTIONS, form.accountType || "Savings")} />
-                    <Divider />
-                    <KeyValue label="Branch Name (শাখার নাম)" value={form.branchName || "—"} />
-                    <Divider />
-                    <KeyValue label="Routing Number (রাউটিং নম্বর)" value={form.routingNumber || "—"} mono />
-                  </>
-                ) : null}
-                {form.method === "Bank_Transfer" && form.bankName === DEFAULT_BANK ? (
-                  <>
-                    <Divider />
-                    <KeyValue label="Routing Number / Branch (Optional)" value={form.routingNumber || "—"} />
-                  </>
-                ) : null}
-                {wallet ? (
-                  <>
-                    <Divider />
-                    <KeyValue label="Account Type (অ্যাকাউন্ট টাইপ)" value={labelOf(MFS_ACCOUNT_TYPE_OPTIONS, form.accountType || "Personal")} />
-                  </>
-                ) : null}
-              </View>
-            ) : (
-              <EmptyState compact icon="credit-card" title="No payment information saved yet" message="Add the bank or mobile wallet account your salary should be sent to." />
-            )}
-
-            <Divider />
-
-            {/* How many changes are left, or why the details cannot be changed right now */}
-            <View style={{ gap: 8 }}>
-              <Badge label={`পরিবর্তন করা হয়েছে: ${updateCount} / ৪`} tone="warning" />
-              {!windowOpen ? (
-                <Row gap={6} align="flex-start">
-                  <Icon name="lock" size={13} color={c.dangerText} style={{ marginTop: 2 }} />
-                  <T variant="smallStrong" color="danger" style={{ flex: 1 }}>
-                    উইন্ডো বন্ধ রয়েছে (১৫ থেকে ০২ তারিখের মধ্যে আপডেট করুন)
-                  </T>
-                </Row>
-              ) : limitReached ? (
-                <Row gap={6} align="flex-start">
-                  <Icon name="alert-circle" size={13} color={c.dangerText} style={{ marginTop: 2 }} />
-                  <T variant="smallStrong" color="danger" style={{ flex: 1 }}>
-                    সর্বোচ্চ ৪ বার আপডেট এর লিমিট শেষ হয়ে গেছে
-                  </T>
-                </Row>
-              ) : (
-                <T variant="smallStrong" color="muted">
-                  অবশিষ্ট আপডেটের সুযোগ: <T variant="smallStrong">{MAX_PAYMENT_UPDATES - updateCount}</T>/৪
-                </T>
-              )}
-            </View>
-
-            <ActionButton
-              title={!windowOpen ? "উইন্ডো বন্ধ (১৫-০২ তারিখ উন্মুক্ত)" : limitReached ? "আপডেট সীমা শেষ (৪/৪)" : hasSaved ? "Edit Payment Info" : "Add Payment Info"}
-              icon={!windowOpen ? "lock" : "edit-2"}
-              block
-              disabled={!windowOpen || limitReached}
-              onPress={() => setEditing(true)}
-            />
-          </>
-        )}
-      </Card>
-
-      {/* ── Locked salary months: class percentage under the threshold ── */}
-      {lockedSalaries.length > 0 ? (
-        <Card tone="danger" style={{ gap: 6 }}>
-          <Row gap={8} align="flex-start">
-            <Icon name="lock" size={18} color={c.danger} style={{ marginTop: 1 }} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <T variant="bodyStrong" color="danger">
-                {lockedSalaries.map((record) => `${record.month} (${record.classPercentage ?? "—"}%)`).join(", ")} — ক্লাস পার্সেন্টেজ {SALARY_LOCK_THRESHOLD}%-এর নিচে, ইনভয়েস লক করা হয়েছে
-              </T>
-              <T variant="smallStrong" color="danger">
-                {SALARY_LOCK_MESSAGE}
-              </T>
-            </View>
-          </Row>
+      {salary.loading ? (
+        <Skeleton height={168} rounded={24} />
+      ) : !salary.data?.success ? (
+        <Card padding={0}>
+          <ErrorState title="We could not load your salary" message={salary.error || salary.data?.message} onRetry={salary.retry} />
         </Card>
+      ) : latest ? (
+        <LatestSalary record={latest} />
+      ) : (
+        <Card padding={0}>
+          <EmptyState icon="money" title="No salary yet" message="Your salary shows here once the office has worked it out." />
+        </Card>
+      )}
+
+      {/* Months whose class percentage is under the threshold stay locked until the office releases them */}
+      {locked.length > 0 ? (
+        <Banner
+          tone="danger"
+          icon="lock"
+          title={`${locked.map((record) => `${formatMonthKey(record.month)} (${record.classPercentage ?? "—"}%)`).join(", ")}`}
+          message={`ক্লাস ${banglaDigits(SALARY_LOCK_THRESHOLD)}%-এর নিচে, তাই ইনভয়েস লক করা হয়েছে। ${SALARY_LOCK_MESSAGE}`}
+        />
       ) : null}
 
-      {/* ── Salary history ── */}
-      <SectionHeader title="Salary History" icon="trending-up" />
+      <Section title="Where we send it" gap={10}>
+        {profile.loading ? (
+          <Skeleton height={74} rounded={18} />
+        ) : !profile.data ? (
+          <Card padding={0}>
+            <ErrorState compact title="We could not load your account" message={profile.error} onRetry={profile.retry} />
+          </Card>
+        ) : hasSaved ? (
+          <ListGroup>
+            <ListItem icon={isMobileWallet(form.method) ? "smartphone" : "bank"} title={account.title} titleLines={2} subtitle={account.subtitle} subtitleLines={4} right={canEdit ? <TextLink title="Edit" onPress={() => setEditing(true)} style={{ paddingVertical: 4 }} /> : <Icon name="lock" size={17} />} />
+          </ListGroup>
+        ) : (
+          <Card style={{ gap: 14 }}>
+            <T color="muted">Add the bank account or mobile wallet your salary should go to.</T>
+            <Button title="Add your account" variant="soft" block disabled={!canEdit} onPress={() => setEditing(true)} />
+          </Card>
+        )}
+        {incomplete ? <Banner tone="warning" message="Some of the account details are missing. Without them your salary may be late." /> : null}
+        {profile.data ? (
+          <Banner tone={payWindow.isOpen && left > 0 ? "success" : "warning"} icon={canEdit ? "unlock" : "lock"} message={left > 0 ? `${paymentWindowText(payWindow)} ${banglaDigits(MAX_PAYMENT_UPDATES)} বারের মধ্যে আর ${banglaDigits(left)} বার বদলাতে পারবেন।` : `${banglaDigits(MAX_PAYMENT_UPDATES)} বার বদলানোর সুযোগ শেষ। আরও বদলাতে চাইলে অফিসে জানান।`} />
+        ) : null}
+      </Section>
 
       {salary.loading ? (
         <SkeletonList count={3} />
-      ) : !salary.data ? (
-        <Card padding={0}>
-          <ErrorState message={salary.error || "Failed to load salary history"} onRetry={salary.retry} />
-        </Card>
-      ) : salaries.length === 0 ? (
-        <Card padding={0}>
-          <EmptyState mIcon="cash-multiple" title="No salary history" message="Your salary will show here once the office generates it." />
-        </Card>
-      ) : (
-        <Card padding={0}>
-          {salaries.map((record, index) => {
-            const paid = record.status === "paid";
-            const locked = !!record.locked;
-            const pct = typeof record.classPercentage === "number" ? record.classPercentage : null;
-            return (
-              <View key={record._id}>
-                {index > 0 ? <Divider /> : null}
-                <Row gap={12} align="flex-start" style={{ padding: 14 }}>
-                  <IconChip mIcon={locked ? "lock" : "cash"} tone={locked ? "danger" : paid ? "success" : "warning"} />
-                  <View style={{ flex: 1, gap: 3 }}>
+      ) : past.length ? (
+        <Section title="Past months">
+          <ListGroup inset={16}>
+            {past.map((record) => {
+              const pct = percentOf(record);
+              return (
+                <Row key={record._id} gap={12} style={{ paddingVertical: 13, paddingHorizontal: 16 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
                     <T variant="bodyStrong">{formatMonthKey(record.month)}</T>
-                    <T variant="title" selectable>
-                      {formatBdt(record.calculatedAmount)}
+                    <T variant="small" color={pct !== null && pct < SALARY_LOCK_THRESHOLD ? "danger" : "muted"}>
+                      {pct === null ? formatDate(record.createdAt, "short", "") : `${pct}% of classes`}
                     </T>
-                    <T variant="caption" color="muted">
-                      Class %:{" "}
-                      {pct === null ? (
-                        "—"
-                      ) : (
-                        <T variant="caption" weight="800" color={pct < SALARY_LOCK_THRESHOLD ? "danger" : "success"}>
-                          {pct}%
-                        </T>
-                      )}
-                    </T>
-                    <T variant="caption" color="muted">
-                      Generated On: {formatDateTime(record.createdAt, "N/A")}
-                    </T>
-                    {locked ? (
-                      <T variant="caption" color="danger" weight="700" style={{ marginTop: 2 }}>
-                        {SALARY_LOCK_MESSAGE}
-                      </T>
-                    ) : null}
                   </View>
-                  {locked ? (
-                    <Badge label="Locked" tone="danger" icon="lock" />
-                  ) : (
-                    <Badge label={paid ? "Paid" : "Pending"} tone={paid ? "success" : "warning"} icon={paid ? "check-circle" : "clock"} />
-                  )}
+                  <T variant="bodyStrong" selectable>
+                    {formatMoney(record.calculatedAmount)}
+                  </T>
+                  <Badge label={record.locked ? "Locked" : record.status === "paid" ? "Paid" : "Not paid yet"} tone={record.locked ? "danger" : record.status === "paid" ? "success" : "warning"} />
                 </Row>
-              </View>
-            );
-          })}
-        </Card>
-      )}
+              );
+            })}
+          </ListGroup>
+        </Section>
+      ) : null}
 
       <PaymentInfoSheet
         visible={editing}
@@ -278,7 +218,7 @@ export default function TeacherSalaryScreen() {
           setForm(saved);
           setHasSaved(true);
           setUpdateCount((prev) => serverCount ?? prev + 1);
-          toast.success("Payment information saved successfully!");
+          toast.success("Account saved");
           void refreshProfile();
         }}
       />

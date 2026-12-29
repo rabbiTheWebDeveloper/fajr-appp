@@ -1,20 +1,18 @@
 import React from "react";
-import { View } from "react-native";
-
-import { Banner, Button, Skeleton, StatTile, TileGrid } from "@/ui";
-import type { GradientName } from "@/theme/palette";
+import { Banner, SkeletonTiles, StatTile, TextLink, TileGrid } from "@/ui";
+import type { Tone } from "@/theme/palette";
 
 import type { ClassKpiStats } from "@/screens/teacher/classes/types";
 
 type ItemKey = "totalClasses" | "inProgress" | "completed" | "teachingHours" | "totalPresent" | "totalAbsent";
 
-const ITEMS: { key: ItemKey; label: string; gradient: GradientName }[] = [
-  { key: "totalClasses", label: "Total Classes", gradient: "blue" },
-  { key: "inProgress", label: "In Progress", gradient: "amber" },
-  { key: "completed", label: "Completed", gradient: "emerald" },
-  { key: "teachingHours", label: "Teaching Hours", gradient: "violet" },
-  { key: "totalPresent", label: "Present", gradient: "sky" },
-  { key: "totalAbsent", label: "Absent", gradient: "rose" },
+const ITEMS: { key: ItemKey; label: string; tone?: Tone }[] = [
+  { key: "totalClasses", label: "Classes" },
+  { key: "completed", label: "Completed" },
+  { key: "teachingHours", label: "Teaching time" },
+  { key: "inProgress", label: "In progress" },
+  { key: "totalPresent", label: "Present", tone: "success" },
+  { key: "totalAbsent", label: "Absent", tone: "danger" },
 ];
 
 function valueOf(stats: ClassKpiStats | null, key: ItemKey): string | number {
@@ -23,36 +21,22 @@ function valueOf(stats: ClassKpiStats | null, key: ItemKey): string | number {
   return stats[key] ?? 0;
 }
 
-/** The six month figures at the top of the page */
+/** The six figures of the month */
 export function KpiStrip({ stats, loading, error, onRetry }: { stats: ClassKpiStats | null; loading: boolean; error?: string; onRetry: () => void }) {
-  if (loading) {
-    return (
-      <View accessibilityLabel="Loading" style={{ gap: 10 }}>
-        {[0, 1].map((row) => (
-          <View key={row} style={{ flexDirection: "row", gap: 10 }}>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={{ flex: 1 }}>
-                <Skeleton height={84} rounded={16} />
-              </View>
-            ))}
-          </View>
-        ))}
-      </View>
-    );
-  }
+  if (loading) return <SkeletonTiles count={4} />;
 
   if (error && !stats) {
     return (
-      <Banner tone="danger" title="Could not load your class figures" message={error}>
-        <Button title="Retry" icon="refresh-cw" size="sm" variant="outline" onPress={onRetry} />
+      <Banner tone="warning" title="Could not load the figures of the month" message={error}>
+        <TextLink title="Try again" onPress={onRetry} />
       </Banner>
     );
   }
 
   return (
-    <TileGrid columns={3} gap={10}>
+    <TileGrid columns={3}>
       {ITEMS.map((item) => (
-        <StatTile key={item.key} label={item.label} value={valueOf(stats, item.key)} gradient={item.gradient} style={{ minHeight: 84, padding: 12 }} />
+        <StatTile key={item.key} label={item.label} value={valueOf(stats, item.key)} tone={item.tone && stats && Number(valueOf(stats, item.key)) > 0 ? item.tone : undefined} />
       ))}
     </TileGrid>
   );

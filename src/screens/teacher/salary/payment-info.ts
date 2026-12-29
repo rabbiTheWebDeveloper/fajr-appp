@@ -62,21 +62,21 @@ const KNOWN_PROVIDERS = [
 ];
 
 export const METHOD_OPTIONS: Option[] = [
-  { value: "Bank_Transfer", label: "Bank Transfer (ব্যাংক ট্রান্সফার)" },
-  { value: "bKash", label: "bKash (বিকাশ)" },
-  { value: "Nagad", label: "Nagad (নগদ)" },
-  { value: "Rocket", label: "Rocket (রকেট)" },
+  { value: "Bank_Transfer", label: "Bank transfer" },
+  { value: "bKash", label: "bKash" },
+  { value: "Nagad", label: "Nagad" },
+  { value: "Rocket", label: "Rocket" },
 ];
 
-const GROUP_DEFAULT = "Default / Recommended Bank";
-const GROUP_MFS = "Mobile Financial Services (MFS)";
-const GROUP_BANKS = "Other Commercial & Islamic Banks";
+const GROUP_DEFAULT = "Recommended";
+const GROUP_MFS = "Mobile wallet";
+const GROUP_BANKS = "Other bank";
 
 /** The provider list; each option's second line is the group it sits under on the website */
 export const PROVIDER_OPTIONS: Option[] = [
-  { value: "Islami Bank Bangladesh PLC.", label: "Islami Bank Bangladesh PLC. (Default)", description: GROUP_DEFAULT },
-  { value: "bKash", label: "bKash (বিকাশ)", description: GROUP_MFS },
-  { value: "Nagad", label: "Nagad (নগদ)", description: GROUP_MFS },
+  { value: "Islami Bank Bangladesh PLC.", label: "Islami Bank Bangladesh PLC.", description: GROUP_DEFAULT },
+  { value: "bKash", label: "bKash", description: GROUP_MFS },
+  { value: "Nagad", label: "Nagad", description: GROUP_MFS },
   { value: "Rocket (DBBL)", label: "Rocket (DBBL)", description: GROUP_MFS },
   { value: "CellFin (IBBL)", label: "CellFin (IBBL)", description: GROUP_MFS },
   { value: "Upay", label: "Upay", description: GROUP_MFS },
@@ -91,18 +91,18 @@ export const PROVIDER_OPTIONS: Option[] = [
   { value: "First Security Islami Bank PLC.", label: "First Security Islami Bank PLC.", description: GROUP_BANKS },
   { value: "Shahjalal Islami Bank PLC.", label: "Shahjalal Islami Bank PLC.", description: GROUP_BANKS },
   { value: "Social Islami Bank PLC.", label: "Social Islami Bank PLC.", description: GROUP_BANKS },
-  { value: "Other", label: "Other Bank / Provider (অন্যান্য)", description: "Other" },
+  { value: "Other", label: "Another bank or wallet" },
 ];
 
 export const BANK_ACCOUNT_TYPE_OPTIONS: Option[] = [
-  { value: "Savings", label: "Savings Account (সঞ্চয়ী হিসাব)" },
-  { value: "Current", label: "Current Account (চলতি হিসাব)" },
+  { value: "Savings", label: "Savings" },
+  { value: "Current", label: "Current" },
 ];
 
 export const MFS_ACCOUNT_TYPE_OPTIONS: Option[] = [
-  { value: "Personal", label: "Personal (ব্যক্তিগত অ্যাকাউন্ট)" },
-  { value: "Agent", label: "Agent (এজেন্ট)" },
-  { value: "Merchant", label: "Merchant (মার্চেন্ট)" },
+  { value: "Personal", label: "Personal" },
+  { value: "Agent", label: "Agent" },
+  { value: "Merchant", label: "Merchant" },
 ];
 
 /** Mobile wallets: the account is a phone number and has a Personal / Agent / Merchant type */
@@ -111,12 +111,12 @@ export const isMobileWallet = (method: string) => method === "bKash" || method =
 /** A bank other than the default one also needs the account type, branch and routing number */
 export const isOtherBank = (form: PaymentForm) => form.method === "Bank_Transfer" && form.bankName !== DEFAULT_BANK;
 
-/** "bKash Mobile Number" / "Account Number", by payment method */
+/** "bKash number" / "Account number", by payment method */
 export function accountNumberLabel(method: string): string {
-  if (method === "bKash") return "bKash Mobile Number";
-  if (method === "Nagad") return "Nagad Mobile Number";
-  if (method === "Rocket") return "Rocket Mobile Number";
-  return "Account Number";
+  if (method === "bKash") return "bKash number";
+  if (method === "Nagad") return "Nagad number";
+  if (method === "Rocket") return "Rocket number";
+  return "Account number";
 }
 
 /** The saved record as form values. A bank that is not in the list becomes "Other" with its name typed in. */
@@ -240,11 +240,4 @@ export function paymentWindowStatus(now: Date = new Date()): PaymentWindow {
     minutes: Math.floor((totalSeconds % 3600) / 60),
     seconds: totalSeconds % 60,
   };
-}
-
-/** 30000 -> "BDT 30,000.00", the way the salary page writes amounts */
-export function formatBdt(amount: number | null | undefined): string {
-  const value = typeof amount === "number" && Number.isFinite(amount) ? amount : 0;
-  const [whole, fraction] = Math.abs(value).toFixed(2).split(".");
-  return `${value < 0 ? "-" : ""}BDT ${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction}`;
 }

@@ -1,74 +1,56 @@
-import React, { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import React from "react";
 
-import { tapFeedback } from "@/lib/device";
-import DailyDuaCard from "@/screens/student/tools/DailyDuaCard";
-import PrayerTimesCard from "@/screens/student/tools/PrayerTimesCard";
+import { PRACTICE_SURAHS } from "@/lib/islamic-data";
+import { academyClock } from "@/lib/student-dashboard-shared";
+import { useNav, useRouteParams } from "@/navigation/nav";
+import { DuaList, duaOfDay } from "@/screens/student/tools/DuaList";
 import QuranPracticePlayer from "@/screens/student/tools/QuranPracticePlayer";
+import { PrayerPage } from "@/sky/PrayerPage";
 import { useTheme } from "@/theme/ThemeContext";
-import { GradientCard, Icon, Screen, T, type IconName } from "@/ui";
+import { Icon, ListGroup, ListItem, Screen, Section, Text } from "@/ui";
 
-type ToolTab = "practice" | "prayers" | "duas";
-
-const TABS: { key: ToolTab; label: string; icon: IconName }[] = [
-  { key: "practice", label: "Tajweed Practice Station", icon: "book-open" },
-  { key: "prayers", label: "Prayer Times & Countdown", icon: "compass" },
-  { key: "duas", label: "Daily Masnoon Du'as", icon: "star" },
-];
-
-/** Islamic Tools: Quran recitation practice, prayer times and daily du'as */
+/** The Ibadah tab: prayer times, and the way to Qur'an practice and the daily du'as */
 export default function StudentToolsScreen() {
   const { c } = useTheme();
-  const [activeTab, setActiveTab] = useState<ToolTab>("practice");
+  const nav = useNav();
+  const dua = duaOfDay(academyClock().dayOfYear);
 
   return (
+    <PrayerPage title="Ibadah">
+      <Section title="Practise the Qur'an">
+        <ListGroup>
+          {PRACTICE_SURAHS.map((surah) => (
+            <ListItem
+              key={surah.number}
+              left={<Icon name="play-circle" size={26} weight="fill" color={c.primary} />}
+              title={surah.nameEnglish}
+              subtitle={`${surah.meaning}, ${surah.versesCount} ayahs`}
+              onPress={() => nav.go("StudentQuran", { surah: surah.number })}
+              right={<Text style={{ fontSize: 22, lineHeight: 40, color: c.text }}>{surah.nameArabic}</Text>}
+            />
+          ))}
+        </ListGroup>
+      </Section>
+      <Section title="Du'a">
+        <ListGroup>
+          <ListItem icon="hands-praying" title={dua.title} subtitle="Du'a for today" onPress={() => nav.go("StudentDuas")} />
+          <ListItem icon="book" title="All daily du'as" subtitle="With their meaning and how to say them" onPress={() => nav.go("StudentDuas")} />
+        </ListGroup>
+      </Section>
+    </PrayerPage>
+  );
+}
+
+/** Opened from Ibadah and the home page, with the number of the surah to start with */
+export function StudentQuranScreen() {
+  const params = useRouteParams<{ surah: number }>();
+  return <QuranPracticePlayer surahNumber={params.surah} />;
+}
+
+export function StudentDuasScreen() {
+  return (
     <Screen>
-      {/* Page header with the tool tabs */}
-      <GradientCard gradient="navy">
-        <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: "rgba(223,183,108,0.16)", borderWidth: 1, borderColor: "rgba(223,183,108,0.35)" }}>
-            <Icon name="star" size={12} color={c.gold} />
-            <Text numberOfLines={1} style={{ flexShrink: 1, color: c.gold, fontSize: 11.5, fontWeight: "700" }}>
-              Daily Islamic Practice & Habit Tools
-            </Text>
-          </View>
-          <T variant="h1" color="onDark">
-            Quran Practice & Daily Utilities 🕌
-          </T>
-          <T variant="small" color="onDarkMuted" style={{ lineHeight: 19 }}>
-            Enhance your daily Tajweed recitation, stay punctual with your 5 daily prayers, and memorize essential daily Sunnah Du'as with authentic audio.
-          </T>
-        </View>
-
-        <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)", marginTop: 14, marginBottom: 12 }} />
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-          {TABS.map((tab) => {
-            const active = tab.key === activeTab;
-            const fg = active ? c.navy : "#ffffff";
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => {
-                  if (!active) tapFeedback();
-                  setActiveTab(tab.key);
-                }}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 14, backgroundColor: active ? "#ffffff" : "rgba(255,255,255,0.12)" }}
-              >
-                <Icon name={tab.icon} size={15} color={fg} />
-                <Text style={{ color: fg, fontSize: 12.5, fontWeight: "700" }}>{tab.label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </GradientCard>
-
-      {/* Only the open tool is mounted, so leaving the practice station also stops its audio */}
-      {activeTab === "practice" ? <QuranPracticePlayer /> : null}
-      {activeTab === "prayers" ? <PrayerTimesCard /> : null}
-      {activeTab === "duas" ? <DailyDuaCard /> : null}
+      <DuaList dayIndex={academyClock().dayOfYear} />
     </Screen>
   );
 }

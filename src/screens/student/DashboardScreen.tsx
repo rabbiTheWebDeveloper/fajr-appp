@@ -1,22 +1,22 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import * as Network from "expo-network";
 
+import { useAuth } from "@/auth/AuthContext";
 import { useAppForeground, useFetch, useNow } from "@/lib/hooks";
 import type { DashboardStats } from "@/lib/student-dashboard-shared";
 import DailyDuaCard from "@/screens/student/dashboard/DailyDuaCard";
-import DashboardHero from "@/screens/student/dashboard/DashboardHero";
 import { DashboardError, DashboardSkeleton } from "@/screens/student/dashboard/DashboardStates";
 import FeeCard, { feeNeedsAttention } from "@/screens/student/dashboard/FeeCard";
-import KpiTiles from "@/screens/student/dashboard/KpiTiles";
-import LiveClassCountdown from "@/screens/student/dashboard/LiveClassCountdown";
-import { InspirationCard, PracticeBanner, ShortcutGrid } from "@/screens/student/dashboard/MoreSections";
-import PrayerTimesCompact from "@/screens/student/dashboard/PrayerTimesCompact";
+import MonthFigures from "@/screens/student/dashboard/MonthFigures";
+import { InspirationCard, PracticeRow } from "@/screens/student/dashboard/MoreSections";
+import NextClassCard, { NextClassSkeleton } from "@/screens/student/dashboard/NextClassCard";
 import RecentClasses from "@/screens/student/dashboard/RecentClasses";
 import StudentOverviewSheet from "@/screens/student/dashboard/StudentOverviewSheet";
 import TodayClasses from "@/screens/student/dashboard/TodayClasses";
 import WeekStrip from "@/screens/student/dashboard/WeekStrip";
 import { useStudent } from "@/screens/student/StudentContext";
-import { Banner, Screen } from "@/ui";
+import { HomeActions, SkyScreen } from "@/sky/SkyScreen";
+import { Banner, ListGroup, ListItem } from "@/ui";
 
 /** GET /api/student-portal/dashboard (a failure comes back as a 500 with `success: false` and a message) */
 interface DashboardReply {
@@ -31,7 +31,8 @@ const REFRESH_MS = 60_000;
 const TICK_MS = 30_000;
 
 export default function StudentDashboardScreen() {
-  const { student, studentLoading, refreshStudent } = useStudent();
+  const { user } = useAuth();
+  const { student, refreshStudent } = useStudent();
   const { data, loading, refreshing, error, refresh, reload, retry } = useFetch<DashboardReply>("/api/student-portal/dashboard", undefined, { pollMs: REFRESH_MS });
   const now = useNow(TICK_MS);
   const [overviewOpen, setOverviewOpen] = useState(false);
@@ -51,43 +52,46 @@ export default function StudentDashboardScreen() {
 
   const stats = data?.success && data.stats ? data.stats : null;
 
-  // The countdown banner follows the classes still to come (or running) today, read in academy time
-  const countdownClasses = useMemo(() => (stats?.todayClasses ?? []).filter((item) => item.state !== "done"), [stats]);
-
   const feeAlert = stats !== null && feeNeedsAttention(stats.fee);
+  // The saved session knows the name too, for when the profile cannot be loaded
+  const firstName = (student?.fullName || user?.fullName || "").trim().split(/\s+/)[0] || "Student";
+  // The profile route sends the course as its title
+  const course = typeof student?.course === "string" ? student.course.trim() : "";
 
   return (
-    <Screen onRefresh={onRefresh} refreshing={refreshing} loading={loading && !stats}>
-      {stats && countdownClasses.length > 0 ? <LiveClassCountdown classes={countdownClasses} studentName={student?.fullName} /> : null}
-
-      <DashboardHero student={student} loading={studentLoading} now={now} streak={stats ? stats.streakCount : 0} onOpenOverview={() => setOverviewOpen(true)} />
-      <StudentOverviewSheet visible={overviewOpen} onClose={() => setOverviewOpen(false)} student={student} stats={stats} />
-
+    <SkyScreen
+      greeting="Assalamu alaikum"
+      title={firstName}
+      actions={<HomeActions profile="StudentSettings" />}
+      onRefresh={onRefresh}
+      refreshing={refreshing}
+      lead={stats ? <NextClassCard classes={stats.todayClasses} nextClass={stats.nextClass} /> : loading ? <NextClassSkeleton /> : <DashboardError message={error || data?.message} onRetry={retry} />}
+    >
       {loading && !stats ? <DashboardSkeleton /> : null}
-      {!loading && !stats ? <DashboardError onRetry={retry} /> : null}
 
       {stats ? (
         <>
           {/* A pull-to-refresh that failed keeps the last numbers on screen and says so */}
           {error ? <Banner tone="warning" title="Could not refresh" message={`${error} Showing what was loaded last.`} /> : null}
 
-          <KpiTiles stats={stats} />
-
           {feeAlert ? <FeeCard fee={stats.fee} /> : null}
-
           <TodayClasses classes={stats.todayClasses} nextClass={stats.nextClass} now={now} />
           <WeekStrip days={stats.week} />
+          <MonthFigures stats={stats} />
           <RecentClasses classes={stats.recentClasses} />
-          <PracticeBanner />
-
-          {!feeAlert ? <FeeCard fee={stats.fee} /> : null}
-          <PrayerTimesCompact />
+          <PracticeRow />
           <DailyDuaCard dayIndex={stats.dayIndex} />
           <InspirationCard inspiration={stats.dailyInspiration} />
-
-          <ShortcutGrid />
+          {!feeAlert ? <FeeCard fee={stats.fee} /> : null}
         </>
       ) : null}
-    </Screen>
+
+      {student ? (
+        <ListGroup>
+          <ListItem icon="id-card" title="Your full overview" subtitle={[student.studentId, course].filter(Boolean).join(", ") || "ID, details and classes"} onPress={() => setOverviewOpen(true)} />
+        </ListGroup>
+      ) : null}
+      <StudentOverviewSheet visible={overviewOpen} onClose={() => setOverviewOpen(false)} student={student} stats={stats} />
+    </SkyScreen>
   );
 }

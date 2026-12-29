@@ -1,12 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Text, View, type DimensionValue, type StyleProp, type ViewStyle } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Animated, View, type DimensionValue, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/theme/ThemeContext";
-import { radius, toneColors, type GradientName, type Tone } from "@/theme/palette";
-import { Button, GradientCard, T, type IconName, type MIconName } from "@/ui/core";
-import { FORWARD, Reveal, useGlide, useReduceMotion } from "@/ui/motion";
+import { radius, toneColors, type Tone } from "@/theme/palette";
+import { Button, IconButton, T } from "@/ui/core";
+import { Icon, type IconName } from "@/ui/icons";
+import { FORWARD, PressScale, Reveal, useGlide, useReduceMotion } from "@/ui/motion";
 
 /* ───────────────────────── Banner ───────────────────────── */
 
@@ -21,88 +20,89 @@ interface BannerProps {
   style?: StyleProp<ViewStyle>;
 }
 
+const BANNER_ICONS: Record<Tone, IconName> = { primary: "info", info: "info", success: "check-circle", warning: "alert-triangle", danger: "alert-circle", violet: "info", gold: "info", neutral: "info" };
+
 /** An inline notice: info, success, warning or error */
 export function Banner({ tone = "info", title, message, icon, children, onClose, style }: BannerProps) {
   const { c } = useTheme();
   const t = toneColors(c, tone);
-  const fallbackIcon: Record<Tone, IconName> = { primary: "info", info: "info", success: "check-circle", warning: "alert-triangle", danger: "alert-circle", violet: "star", neutral: "info" };
   return (
-    <View accessibilityRole={tone === "danger" ? "alert" : undefined} style={[{ flexDirection: "row", gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.bg, borderWidth: 1, borderColor: `${t.solid}33` }, style]}>
-      <Feather name={icon ?? fallbackIcon[tone]} size={17} color={t.fg} style={{ marginTop: 1 }} />
+    <View accessibilityRole={tone === "danger" ? "alert" : undefined} style={[{ flexDirection: "row", gap: 11, paddingVertical: 13, paddingHorizontal: 15, borderRadius: radius.md, backgroundColor: t.bg }, style]}>
+      <Icon name={icon ?? BANNER_ICONS[tone]} size={20} color={t.fg} weight="fill" />
       <View style={{ flex: 1, gap: 2 }}>
-        {title ? (
-          <T variant="bodyStrong" color={t.fg}>
-            {title}
-          </T>
-        ) : null}
-        {message ? (
-          <T variant="small" color={t.fg} style={{ lineHeight: 18 }}>
-            {message}
-          </T>
-        ) : null}
-        {children ? <View style={{ marginTop: 6 }}>{children}</View> : null}
+        {title ? <T variant="smallStrong">{title}</T> : null}
+        {message ? <T variant="small">{message}</T> : null}
+        {children ? <View style={{ marginTop: 8 }}>{children}</View> : null}
       </View>
-      {onClose ? <Feather name="x" size={16} color={t.fg} onPress={onClose} accessibilityLabel="Dismiss" /> : null}
+      {onClose ? <IconButton icon="x" size={28} color={t.fg} onPress={onClose} accessibilityLabel="Dismiss" style={{ marginTop: -4, marginRight: -6 }} /> : null}
+    </View>
+  );
+}
+
+/** Where someone is in a form of a few steps: one bar per step, filled up to this one */
+export function StepBar({ step, count, label }: { step: number; count: number; label?: string }) {
+  const { c } = useTheme();
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label ?? `Step ${step} of ${count}`} style={{ flexDirection: "row", gap: 6 }}>
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < step ? c.primary : c.border }} />
+      ))}
     </View>
   );
 }
 
 /* ───────────────────────── Empty / error / loading ───────────────────────── */
 
+interface StateViewProps {
+  icon: IconName;
+  title: string;
+  message?: string;
+  button?: React.ReactNode;
+  compact?: boolean;
+  alert?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+function StateView({ icon, title, message, button, compact, alert, style }: StateViewProps) {
+  const { c } = useTheme();
+  const size = compact ? 64 : 104;
+  return (
+    <View accessibilityRole={alert ? "alert" : undefined} style={[{ alignItems: "center", paddingVertical: compact ? 24 : 48, paddingHorizontal: 20, gap: 6 }, style]}>
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.surfaceAlt, alignItems: "center", justifyContent: "center", marginBottom: compact ? 6 : 12 }}>
+        <Icon name={icon} size={compact ? 30 : 50} color={c.textFaint} weight="regular" />
+      </View>
+      <T variant={compact ? "title" : "h2"} center>
+        {title}
+      </T>
+      {message ? (
+        <T variant={compact ? "small" : "body"} color="muted" center style={{ maxWidth: 310 }}>
+          {message}
+        </T>
+      ) : null}
+      {button ? <View style={{ marginTop: 10 }}>{button}</View> : null}
+    </View>
+  );
+}
+
 interface EmptyStateProps {
   icon?: IconName;
-  mIcon?: MIconName;
   title: string;
   message?: string;
   actionLabel?: string;
   onAction?: () => void;
-  tone?: Tone;
-  /** Less padding, for use inside a card */
+  /** Smaller, for use inside a card */
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 /** What a list, table or card shows when there is nothing in it */
-export function EmptyState({ icon = "inbox", mIcon, title, message, actionLabel, onAction, tone = "primary", compact, style }: EmptyStateProps) {
-  const { c } = useTheme();
-  const t = toneColors(c, tone);
-  return (
-    <View style={[{ alignItems: "center", paddingVertical: compact ? 22 : 40, paddingHorizontal: 20, gap: 6 }, style]}>
-      <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: t.bg, alignItems: "center", justifyContent: "center", marginBottom: 6 }}>
-        {mIcon ? <MaterialCommunityIcons name={mIcon} size={28} color={t.fg} /> : <Feather name={icon} size={26} color={t.fg} />}
-      </View>
-      <T variant="title" center>
-        {title}
-      </T>
-      {message ? (
-        <T variant="small" color="muted" center style={{ maxWidth: 320 }}>
-          {message}
-        </T>
-      ) : null}
-      {actionLabel && onAction ? <Button title={actionLabel} onPress={onAction} size="sm" style={{ marginTop: 10, alignSelf: "center" }} /> : null}
-    </View>
-  );
+export function EmptyState({ icon = "inbox", title, message, actionLabel, onAction, compact, style }: EmptyStateProps) {
+  return <StateView icon={icon} title={title} message={message} compact={compact} style={style} button={actionLabel && onAction ? <Button title={actionLabel} onPress={onAction} variant="soft" size={compact ? "sm" : "md"} /> : undefined} />;
 }
 
-/** What a screen shows when its data could not be loaded: the message and a Retry button */
+/** What a screen shows when its data could not be loaded: the message and a button to try again */
 export function ErrorState({ message, onRetry, title = "Could not load this", compact, style }: { message?: string; onRetry?: () => void; title?: string; compact?: boolean; style?: StyleProp<ViewStyle> }) {
-  const { c } = useTheme();
-  return (
-    <View accessibilityRole="alert" style={[{ alignItems: "center", paddingVertical: compact ? 22 : 40, paddingHorizontal: 20, gap: 6 }, style]}>
-      <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: c.dangerSoft, alignItems: "center", justifyContent: "center", marginBottom: 6 }}>
-        <Feather name="wifi-off" size={24} color={c.dangerText} />
-      </View>
-      <T variant="title" center>
-        {title}
-      </T>
-      {message ? (
-        <T variant="small" color="muted" center style={{ maxWidth: 320 }}>
-          {message}
-        </T>
-      ) : null}
-      {onRetry ? <Button title="Retry" icon="refresh-cw" onPress={onRetry} size="sm" style={{ marginTop: 10, alignSelf: "center" }} /> : null}
-    </View>
-  );
+  return <StateView icon="cloud-off" title={title} message={message} compact={compact} alert style={style} button={onRetry ? <Button title="Try again" icon="refresh-cw" onPress={onRetry} size={compact ? "sm" : "md"} /> : undefined} />;
 }
 
 export function LoadingView({ label, style }: { label?: string; style?: StyleProp<ViewStyle> }) {
@@ -121,8 +121,8 @@ export function LoadingView({ label, style }: { label?: string; style?: StylePro
 
 /* ───────────────────────── Skeletons ───────────────────────── */
 
-/** A pulsing grey block that stands in for content while it loads */
-export function Skeleton({ width = "100%", height = 14, rounded = 8, style }: { width?: DimensionValue; height?: DimensionValue; rounded?: number; style?: StyleProp<ViewStyle> }) {
+/** A pulsing block that stands in for content while it loads */
+export function Skeleton({ width = "100%", height = 14, rounded = 8, color, style }: { width?: DimensionValue; height?: DimensionValue; rounded?: number; color?: string; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   const pulse = useRef(new Animated.Value(0.55)).current;
   const reduced = useReduceMotion();
@@ -137,19 +137,19 @@ export function Skeleton({ width = "100%", height = 14, rounded = 8, style }: { 
     loop.start();
     return () => loop.stop();
   }, [pulse, reduced]);
-  return <Animated.View style={[{ width, height, borderRadius: rounded, backgroundColor: c.skeleton, opacity: pulse }, style]} />;
+  return <Animated.View style={[{ width, height, borderRadius: rounded, backgroundColor: color ?? c.skeleton, opacity: pulse }, style]} />;
 }
 
-/** A card-shaped skeleton: a row with an icon block and two lines */
+/** A card-shaped skeleton: a row with a round picture and two lines */
 export function SkeletonCard({ lines = 2, style }: { lines?: number; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   return (
-    <View style={[{ backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, padding: 16, flexDirection: "row", gap: 12 }, style]}>
-      <Skeleton width={40} height={40} rounded={12} />
-      <View style={{ flex: 1, gap: 8, justifyContent: "center" }}>
-        <Skeleton width="62%" height={13} />
+    <View style={[{ backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, flexDirection: "row", gap: 13 }, style]}>
+      <Skeleton width={44} height={44} rounded={22} />
+      <View style={{ flex: 1, gap: 9, justifyContent: "center" }}>
+        <Skeleton width="62%" height={15} />
         {Array.from({ length: Math.max(0, lines - 1) }, (_, i) => (
-          <Skeleton key={i} width={i % 2 === 0 ? "92%" : "74%"} height={11} />
+          <Skeleton key={i} width={i % 2 === 0 ? "92%" : "74%"} height={12} />
         ))}
       </View>
     </View>
@@ -167,12 +167,16 @@ export function SkeletonList({ count = 4, lines = 2, style }: { count?: number; 
   );
 }
 
-/** A row of skeleton KPI tiles */
+/** Stands in for a TileGrid of figures */
 export function SkeletonTiles({ count = 4 }: { count?: number }) {
+  const { c } = useTheme();
   return (
-    <View accessibilityLabel="Loading" style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+    <View accessibilityLabel="Loading" style={{ flexDirection: "row", flexWrap: "wrap", backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, rowGap: 20 }}>
       {Array.from({ length: count }, (_, i) => (
-        <Skeleton key={i} width="47%" height={92} rounded={16} style={{ flexGrow: 1 }} />
+        <View key={i} style={{ width: "50%", gap: 8 }}>
+          <Skeleton width={64} height={20} />
+          <Skeleton width={96} height={12} />
+        </View>
       ))}
     </View>
   );
@@ -181,7 +185,7 @@ export function SkeletonTiles({ count = 4 }: { count?: number }) {
 /* ───────────────────────── Progress ───────────────────────── */
 
 /** The fill glides to its new place when the value changes */
-export function ProgressBar({ value, max = 100, tone = "primary", height = 8, color, style }: { value: number; max?: number; tone?: Tone; height?: number; color?: string; style?: StyleProp<ViewStyle> }) {
+export function ProgressBar({ value, max = 100, tone = "primary", height = 8, color, trackColor, style }: { value: number; max?: number; tone?: Tone; height?: number; color?: string; trackColor?: string; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   const [trackWidth, setTrackWidth] = useState(0);
@@ -190,52 +194,52 @@ export function ProgressBar({ value, max = 100, tone = "primary", height = 8, co
   const translateX = useMemo(() => filled.interpolate({ inputRange: [0, 1], outputRange: [-FORWARD * trackWidth, 0] }), [filled, trackWidth]);
   const fill: ViewStyle = { height: "100%", borderRadius: height / 2, backgroundColor: color ?? toneColors(c, tone).solid };
   return (
-    <View onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }} style={[{ height, borderRadius: height / 2, backgroundColor: c.surfaceAlt, overflow: "hidden" }, style]}>
+    <View onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }} style={[{ height, borderRadius: height / 2, backgroundColor: trackColor ?? c.surfaceAlt, overflow: "hidden" }, style]}>
       {trackWidth > 0 ? <Animated.View style={[fill, { width: "100%", transform: [{ translateX }] }]} /> : <View style={[fill, { width: `${pct}%` }]} />}
     </View>
   );
 }
 
-/* ───────────────────────── KPI tiles ───────────────────────── */
+/* ───────────────────────── Figures ───────────────────────── */
 
 interface StatTileProps {
   label: string;
   value: string | number;
-  /** A small line under the value */
+  /** A small line under the label */
   sub?: string;
-  icon?: IconName;
-  mIcon?: MIconName;
-  gradient?: GradientName;
+  /** Colours the figure, when it is good or bad news; plain text colour otherwise */
+  tone?: Tone;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }
 
-/** A gradient KPI tile with white text: the app's number cards. Put them in <TileGrid>. */
-export function StatTile({ label, value, sub, icon, mIcon, gradient = "blue", onPress, style }: StatTileProps) {
+/** Set inside a TileGrid of nothing but figures, which draws the surface for them */
+const InFigures = createContext(false);
+
+/** One figure: the number, and under it what it counts. Put them in <TileGrid>. */
+export function StatTile({ label, value, sub, tone, onPress, style }: StatTileProps) {
+  const { c } = useTheme();
+  const shared = useContext(InFigures);
+  const body = (
+    <View style={[{ flex: 1, paddingVertical: 14, paddingHorizontal: 16, gap: 1 }, shared ? null : { backgroundColor: c.surface, borderRadius: radius.lg }, style]}>
+      <T variant="h2" color={tone ? toneColors(c, tone).fg : undefined} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {value}
+      </T>
+      <T variant="small" color="muted" numberOfLines={2}>
+        {label}
+      </T>
+      {sub ? (
+        <T variant="caption" color="faint" numberOfLines={2}>
+          {sub}
+        </T>
+      ) : null}
+    </View>
+  );
+  if (!onPress) return body;
   return (
-    // As high as its neighbour in the row, whichever of the two has a second line
-    <GradientCard gradient={gradient} padding={14} onPress={onPress} style={[{ minHeight: 92, flexGrow: 1, justifyContent: "space-between" }, style]}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <Text numberOfLines={2} style={{ flex: 1, color: "rgba(255,255,255,0.85)", fontSize: 11.5, fontWeight: "600" }}>
-          {label}
-        </Text>
-        {icon || mIcon ? (
-          <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
-            {mIcon ? <MaterialCommunityIcons name={mIcon} size={16} color="#ffffff" /> : <Feather name={icon ?? "circle"} size={15} color="#ffffff" />}
-          </View>
-        ) : null}
-      </View>
-      <View>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: "#ffffff", fontSize: 22, fontWeight: "800", letterSpacing: -0.3 }}>
-          {value}
-        </Text>
-        {sub ? (
-          <Text numberOfLines={1} style={{ color: "rgba(255,255,255,0.78)", fontSize: 11, fontWeight: "500" }}>
-            {sub}
-          </Text>
-        ) : null}
-      </View>
-    </GradientCard>
+    <PressScale onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} style={{ flex: 1 }}>
+      {body}
+    </PressScale>
   );
 }
 
@@ -248,11 +252,35 @@ interface TileGridProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Lays children out in equal columns (2 by default) that wrap */
+/**
+ * Lays children out in equal columns (2 by default) that wrap. Figures (StatTile) share one surface with hairlines
+ * between them; anything else keeps its own surface and a gap.
+ */
 export function TileGrid({ children, columns = 2, gap = 12, reveal, style }: TileGridProps) {
+  const { c } = useTheme();
   const items = React.Children.toArray(children).filter(Boolean);
+  const figures = items.length > 0 && items.every((item) => React.isValidElement(item) && item.type === StatTile);
   const rows: React.ReactNode[][] = [];
   for (let i = 0; i < items.length; i += columns) rows.push(items.slice(i, i + columns));
+
+  if (figures) {
+    return (
+      <InFigures.Provider value={true}>
+        <View style={[{ backgroundColor: c.surface, borderRadius: radius.lg }, style]}>
+          {rows.map((row, rowIndex) => (
+            <View key={rowIndex} style={{ flexDirection: "row", borderTopWidth: rowIndex ? 1 : 0, borderTopColor: c.border }}>
+              {row.map((item, index) => (
+                <View key={index} style={{ flex: 1, borderLeftWidth: index ? 1 : 0, borderLeftColor: c.border }}>
+                  {item}
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+      </InFigures.Provider>
+    );
+  }
+
   return (
     <View style={[{ gap }, style]}>
       {rows.map((row, rowIndex) => (

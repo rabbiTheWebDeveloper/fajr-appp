@@ -1,60 +1,27 @@
 import React, { useRef } from "react";
-import { ActivityIndicator, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { View } from "react-native";
 
 import { academyMonthKey } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { Badge, Button, Icon, MonthPicker, PressScale, Row, T, toast, type IconName } from "@/ui";
+import { Badge, Button, MonthPicker, Row, T, toast } from "@/ui";
 
-import { CLASS_TYPE_LABELS, classTypeTone } from "@/screens/teacher/classes/types";
+import { CLASS_TYPE_LABELS } from "@/screens/teacher/classes/types";
 
 /** Present / Absent / Not Marked pill of a finished class */
 export function AttendanceBadge({ status }: { status?: string }) {
-  if (status === "present") return <Badge label="Present" tone="success" icon="user-check" />;
-  if (status === "absent") return <Badge label="Absent" tone="danger" icon="user-x" />;
-  return <Badge label="Not Marked" tone="neutral" icon="clipboard" />;
+  if (status === "present") return <Badge label="Present" tone="success" icon="check" />;
+  if (status === "absent") return <Badge label="Absent" tone="danger" icon="x" />;
+  return <Badge label="Not marked" tone="neutral" />;
 }
 
-/** Regular / Retake / Make-up pill */
+/** Make-up and retake classes are marked; a regular class is not */
 export function ClassTypeBadge({ type }: { type?: string | null }) {
-  return <Badge label={CLASS_TYPE_LABELS[type || "regular"] || String(type)} tone={classTypeTone(type)} />;
+  if (!type || CLASS_TYPE_LABELS[type] === CLASS_TYPE_LABELS.regular) return null;
+  return <Badge label={CLASS_TYPE_LABELS[type] || String(type)} tone="violet" />;
 }
 
-interface ActionButtonProps {
-  title: string;
-  icon?: IconName;
-  /** Background colour; the text is white unless `fg` is given */
-  bg: string;
-  fg?: string;
-  onPress: () => void;
-  loading?: boolean;
-  disabled?: boolean;
-  style?: StyleProp<ViewStyle>;
-}
-
-/** A compact class-action button in any semantic colour (the kit's Button has no amber / sky variants) */
-export function ActionButton({ title, icon, bg, fg = "#ffffff", onPress, loading, disabled, style }: ActionButtonProps) {
-  const inactive = disabled || loading;
-  return (
-    <PressScale
-      onPress={inactive ? undefined : onPress}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityState={{ disabled: !!inactive, busy: !!loading }}
-      style={[
-        { height: 40, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: bg, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: inactive ? 0.55 : 1 },
-        style,
-      ]}
-    >
-      {loading ? <ActivityIndicator size="small" color={fg} /> : icon ? <Icon name={icon} size={15} color={fg} /> : null}
-      <Text numberOfLines={1} style={{ color: fg, fontSize: 12.5, fontWeight: "700" }}>
-        {title}
-      </Text>
-    </PressScale>
-  );
-}
-
-/** The month filter of the page: a month stepper with "Clear" (all months), as the website's month input */
+/** The month filter of the page: a month stepper, or every month at once */
 export function MonthFilter({ value, onChange }: { value: string; onChange: (monthKey: string) => void }) {
   const { c } = useTheme();
   return (
@@ -62,17 +29,14 @@ export function MonthFilter({ value, onChange }: { value: string; onChange: (mon
       {value ? (
         <>
           <MonthPicker value={value} onChange={onChange} style={{ flex: 1 }} />
-          <Button title="Clear" variant="dangerSoft" size="sm" onPress={() => onChange("")} style={{ height: 44 }} />
+          <Button title="All months" variant="secondary" onPress={() => onChange("")} />
         </>
       ) : (
         <>
-          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
-            <Icon name="calendar" size={15} color={c.textFaint} />
-            <T variant="bodyStrong" color="muted">
-              All months
-            </T>
+          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", height: 48, borderRadius: radius.md, backgroundColor: c.surface }}>
+            <T variant="bodyStrong">All months</T>
           </View>
-          <Button title="This month" variant="secondary" size="sm" onPress={() => onChange(academyMonthKey())} style={{ height: 44 }} />
+          <Button title="This month" variant="secondary" onPress={() => onChange(academyMonthKey())} />
         </>
       )}
     </Row>

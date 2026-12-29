@@ -19,8 +19,8 @@ import {
   type PaymentForm,
   type SavedPaymentInfo,
 } from "@/screens/teacher/salary/payment-info";
-import { CompletionBar } from "@/screens/teacher/salary/parts";
-import { Badge, Banner, Button, Input, Select, Sheet, T, useSheetPresence } from "@/ui";
+import { banglaDigits } from "@/lib/format";
+import { Banner, Button, Choices, Field, Input, Select, Sheet, useSheetPresence } from "@/ui";
 
 interface PaymentInfoSheetProps {
   visible: boolean;
@@ -34,7 +34,7 @@ interface PaymentInfoSheetProps {
 
 type FieldErrors = Partial<Record<"customBankName" | "accountName" | "accountNumber" | "branchName" | "routingNumber", string>>;
 
-const REQUIRED = "Please fill out this field.";
+const REQUIRED = "Please fill this in.";
 
 /** The payout account form: bank or mobile wallet details the salary is sent to */
 export default function PaymentInfoSheet(props: PaymentInfoSheetProps) {
@@ -62,11 +62,11 @@ function PaymentInfoForm({ visible, onClose, initial, updateCount, onSaved }: Pa
   const handleSave = async () => {
     // The window can close, and the limit can be reached, while the form is open
     if (!paymentWindowStatus().isOpen) {
-      setMessage("পেমেন্ট তথ্য শুধুমাত্র প্রতি মাসের ১৫ থেকে ০২ তারিখ রাত ১১:৫৯ পর্যন্ত আপডেট করা যাবে। (Payment info updates are only allowed from the 15th to 2nd 11:59 PM of each month).");
+      setMessage("পেমেন্ট তথ্য শুধু প্রতি মাসের ১৫ থেকে ০২ তারিখ রাত ১১:৫৯ পর্যন্ত বদলানো যায়।");
       return;
     }
     if (updateCount >= MAX_PAYMENT_UPDATES) {
-      setMessage("Maximum update limit reached. You can only update payment information up to 4 times.");
+      setMessage(`${banglaDigits(MAX_PAYMENT_UPDATES)} বার বদলানোর সুযোগ শেষ।`);
       return;
     }
 
@@ -86,14 +86,14 @@ function PaymentInfoForm({ visible, onClose, initial, updateCount, onSaved }: Pa
     try {
       const data = await api.put<{ success?: boolean; message?: string; teacher?: { paymentInfo?: SavedPaymentInfo } }>("/api/teacher-portal/profile", { paymentInfo: paymentPayload(form) });
       if (!data.success) {
-        setMessage(data.message || "Failed to save payment info");
+        setMessage(data.message || "Could not save your account.");
         return;
       }
       successFeedback();
       onSaved(form, data.teacher?.paymentInfo?.updateCount);
       onClose();
     } catch (err) {
-      setMessage(errorMessage(err, "Network error occurred"));
+      setMessage(errorMessage(err, "No internet connection. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -104,57 +104,39 @@ function PaymentInfoForm({ visible, onClose, initial, updateCount, onSaved }: Pa
       visible={visible}
       full
       onClose={saving ? () => {} : onClose}
-      title="Payment Information"
+      title="Where we send your salary"
       footer={
         <>
           {message ? <Banner tone="danger" message={message} /> : null}
-          <Button title={saving ? "সংরক্ষণ করা হচ্ছে..." : "Save Payment Info"} icon="save" loading={saving} block onPress={() => void handleSave()} />
+          <Button title={saving ? "Saving…" : "Save account"} size="lg" loading={saving} block onPress={() => void handleSave()} />
         </>
       }
     >
-      <Banner
-        tone="warning"
-        icon="alert-circle"
-        title="সতর্কবার্তা ও বিশেষ নির্দেশাবলী (Disclaimer & Notice)"
-        message="অনুগ্রহ করে তথ্য জমা দেওয়ার পূর্বে আপনার পেমেন্ট সংক্রান্ত সকল তথ্য (অ্যাকাউন্ট নাম, অ্যাকাউন্ট নম্বর ইত্যাদি) সঠিকভাবে দেখে নিশ্চিত করুন।"
-      >
-        <T variant="small" color="warning" style={{ lineHeight: 19 }}>
-          📅 সময়সূচি:{" "}
-          <T variant="smallStrong" color="warning">
-            প্রতি মাসের ১৫ থেকে ০২ তারিখ রাত ১১:৫৯
-          </T>{" "}
-          পর্যন্ত উন্মুক্ত | ⚠️ সর্বোচ্চ{" "}
-          <T variant="smallStrong" color="danger" style={{ textDecorationLine: "underline" }}>
-            ৪ বার
-          </T>{" "}
-          আপডেট সম্ভব
-        </T>
-        <Badge label={`পরিবর্তন করা হয়েছে: ${updateCount} / ৪`} tone="warning" style={{ marginTop: 8 }} />
-      </Banner>
+      <Banner tone="warning" message={`সেভ করার আগে নাম ও নম্বর মিলিয়ে নিন। মোট ${banglaDigits(MAX_PAYMENT_UPDATES)} বার বদলানো যায়, আপনি বদলেছেন ${banglaDigits(updateCount)} বার।`} />
 
-      <CompletionBar form={form} />
+      <Field label="How" required>
+        <Choices columns={2} accessibilityLabel="How" value={form.method} options={METHOD_OPTIONS} onChange={(method) => set(applyMethodChange(form, method))} />
+      </Field>
 
-      <Select label="Payment Method" required value={form.method} options={METHOD_OPTIONS} onChange={(method) => set(applyMethodChange(form, method))} />
-
-      <Select label="Bank / Provider Name" required value={form.bankName || DEFAULT_BANK} options={PROVIDER_OPTIONS} onChange={(provider) => set(applyProviderChange(form, provider))} searchable />
+      <Select label="Bank or wallet" required value={form.bankName || DEFAULT_BANK} options={PROVIDER_OPTIONS} onChange={(provider) => set(applyProviderChange(form, provider))} searchable />
 
       {form.bankName === "Other" ? (
         <Input
-          label="Specify Bank / Provider Name"
+          label="Its name"
           required
           value={form.customBankName}
           onChangeText={(customBankName) => set({ customBankName })}
-          placeholder="Enter Bank or Provider Name"
+          placeholder="Name of the bank or wallet"
           error={errors.customBankName}
         />
       ) : null}
 
       <Input
-        label="Account Holder Name"
+        label="Name on the account"
         required
         value={form.accountName}
         onChangeText={(accountName) => set({ accountName })}
-        placeholder={form.method === "bKash" || form.method === "Nagad" ? "Name registered with account" : "Account Holder Name"}
+        placeholder="As the bank or wallet has it"
         autoCapitalize="words"
         error={errors.accountName}
       />
@@ -164,7 +146,7 @@ function PaymentInfoForm({ visible, onClose, initial, updateCount, onSaved }: Pa
         required
         value={form.accountNumber}
         onChangeText={(accountNumber) => set({ accountNumber })}
-        placeholder={wallet ? "017XXXXXXXX / 018XXXXXXXX" : "Bank Account Number"}
+        placeholder={wallet ? "01800 000000" : "Account number"}
         keyboardType={wallet ? "phone-pad" : "default"}
         autoCapitalize="none"
         autoCorrect={false}
@@ -174,21 +156,23 @@ function PaymentInfoForm({ visible, onClose, initial, updateCount, onSaved }: Pa
       {/* Other banks: account type, branch and routing number are all needed */}
       {otherBank ? (
         <>
-          <Select label="Account Type (হিসাবের ধরন)" required value={form.accountType || "Savings"} options={BANK_ACCOUNT_TYPE_OPTIONS} onChange={(accountType) => set({ accountType })} />
+          <Field label="Account type" required>
+            <Choices columns={2} accessibilityLabel="Account type" value={form.accountType || "Savings"} options={BANK_ACCOUNT_TYPE_OPTIONS} onChange={(accountType) => set({ accountType })} />
+          </Field>
           <Input
-            label="Branch Name (শাখার নাম)"
+            label="Branch"
             required
             value={form.branchName}
             onChangeText={(branchName) => set({ branchName })}
-            placeholder="e.g. Dhanmondi Branch, Motijheel"
+            placeholder="Dhanmondi"
             error={errors.branchName}
           />
           <Input
-            label="Routing Number (রাউটিং নম্বর)"
+            label="Routing number"
             required
             value={form.routingNumber}
             onChangeText={(routingNumber) => set({ routingNumber })}
-            placeholder="9-digit Bank Routing Number"
+            placeholder="9 digits"
             autoCapitalize="none"
             autoCorrect={false}
             error={errors.routingNumber}
@@ -199,16 +183,20 @@ function PaymentInfoForm({ visible, onClose, initial, updateCount, onSaved }: Pa
       {/* The default bank only asks for routing or branch details as an extra */}
       {defaultBank ? (
         <Input
-          label="Routing Number / Branch (Optional)"
+          label="Routing number or branch"
           value={form.routingNumber}
           onChangeText={(routingNumber) => set({ routingNumber })}
-          placeholder="Optional routing or branch info"
+          placeholder="You can leave this empty"
           autoCapitalize="none"
           autoCorrect={false}
         />
       ) : null}
 
-      {wallet ? <Select label="Account Type (অ্যাকাউন্ট টাইপ)" value={form.accountType || "Personal"} options={MFS_ACCOUNT_TYPE_OPTIONS} onChange={(accountType) => set({ accountType })} /> : null}
+      {wallet ? (
+        <Field label="Account type">
+          <Choices columns={3} accessibilityLabel="Account type" value={form.accountType || "Personal"} options={MFS_ACCOUNT_TYPE_OPTIONS} onChange={(accountType) => set({ accountType })} />
+        </Field>
+      ) : null}
     </Sheet>
   );
 }

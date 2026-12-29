@@ -1,35 +1,27 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
 
-import { tapFeedback } from "@/lib/device";
+import { useAuth } from "@/auth/AuthContext";
 import { useAppForeground, useFetch, useNow } from "@/lib/hooks";
 import { routineOfDay } from "@/lib/teacher-today";
-import { useNav } from "@/navigation/nav";
-import { AnnouncementsCard, type Announcement } from "@/screens/teacher/dashboard/AnnouncementsCard";
-import { GemsCard, type GemsReply } from "@/screens/teacher/dashboard/GemsCard";
-import { KpiSection, type DashboardStats, type MonthFilter } from "@/screens/teacher/dashboard/KpiSection";
-import { LiveClassCountdown } from "@/screens/teacher/dashboard/LiveClassCountdown";
+import type { GemsReply } from "@/screens/teacher/dashboard/GemsSheet";
+import { LeadClassCard } from "@/screens/teacher/dashboard/LeadClassCard";
+import { MonthSection, type DashboardStats, type MonthFilter } from "@/screens/teacher/dashboard/MonthSection";
+import { NoticeBoard, type Announcement } from "@/screens/teacher/dashboard/NoticeBoard";
 import { ProfileCompletionCard } from "@/screens/teacher/dashboard/ProfileCompletionCard";
-import { QuickLinks } from "@/screens/teacher/dashboard/QuickLinks";
 import { academyToday, type TeacherSchedule, type TodayClass } from "@/screens/teacher/dashboard/schedule-utils";
 import { TeacherOnboarding } from "@/screens/teacher/dashboard/TeacherOnboarding";
 import { TrialClassesCard } from "@/screens/teacher/dashboard/TrialClassesCard";
-import { NextSessionBanner, TodayScheduleCard } from "@/screens/teacher/dashboard/TodaySchedule";
+import { TodaySchedule } from "@/screens/teacher/dashboard/TodaySchedule";
 import { useOnboarding } from "@/screens/teacher/shell/onboarding";
+import { ShellNotices } from "@/screens/teacher/shell/TeacherShell";
 import { useTeacher } from "@/screens/teacher/TeacherContext";
-import { WhatsAppGroupCard } from "@/screens/teacher/dashboard/WhatsAppGroupCard";
 import type { TeacherTrialsData } from "@/screens/teacher/TrialsScreen";
-import { Screen, Segmented, SwitchView, T } from "@/ui";
+import { HomeActions, SkyScreen } from "@/sky/SkyScreen";
 
-const MONTH_OPTIONS: { value: MonthFilter; label: string }[] = [
-  { value: "current", label: "Current Month" },
-  { value: "previous", label: "Previous Month" },
-];
-
-/** The teacher's home: the Get Started checklist, the live class alert, this month's numbers, gems, today's classes and profile completion */
+/** The teacher's home: the sky, the class that matters now, today's list, this month's numbers and gems, and the notice board */
 export default function TeacherDashboardScreen() {
-  const nav = useNav();
-  const { profile, profileLoading, refreshProfile, refreshGems } = useTeacher();
+  const { user } = useAuth();
+  const { profile, refreshProfile, refreshGems } = useTeacher();
   const onboarding = useOnboarding();
 
   const [monthFilter, setMonthFilter] = useState<MonthFilter>("current");
@@ -82,92 +74,47 @@ export default function TeacherDashboardScreen() {
     setRefreshing(false);
   };
 
-  const welcome = (
-    <View>
-      <T variant="h1" accessibilityRole="header">
-        Welcome back, Teacher! 👋
-      </T>
-      <T variant="small" color="muted" style={{ marginTop: 2 }}>
-        {today.dateLine}
-      </T>
-    </View>
-  );
+  const sky = { greeting: "Assalamu alaikum", title: profile?.fullName || user?.fullName || "Teacher", actions: <HomeActions profile="TeacherSettings" />, onRefresh: refresh, refreshing };
+  const board = <NoticeBoard announcements={announcements.data?.success ? (announcements.data.announcements ?? []) : null} />;
+  const checklist = <TeacherOnboarding onboarding={onboarding} />;
 
   // Until the steps that block the dashboard are done, show only the checklist. The data above keeps
   // loading underneath, so everything is ready the moment the dashboard unlocks.
   if (onboarding.gate !== "open") {
     return (
-      <Screen onRefresh={refresh} refreshing={refreshing}>
-        {welcome}
-        <WhatsAppGroupCard />
-        <TeacherOnboarding onboarding={onboarding} />
-      </Screen>
+      <SkyScreen {...sky} lead={checklist}>
+        <ShellNotices />
+        {board}
+      </SkyScreen>
     );
   }
 
   const scheduleLoading = schedule.loading && !schedules;
-  const openClasses = () => nav.go("TeacherClasses");
-  const openSchedule = () => nav.go("TeacherSchedule");
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing}>
-      {welcome}
-
-      <WhatsAppGroupCard />
+    <SkyScreen {...sky} lead={<LeadClassCard classes={classes} loading={scheduleLoading} error={schedules || scheduleLoading ? "" : schedule.error || "Please try again."} onRetry={schedule.retry} />}>
+      <ShellNotices />
 
       {/* First-week checklist for new teachers; becomes the "all set" panel when finished */}
-      <TeacherOnboarding onboarding={onboarding} />
+      {onboarding.state && !(onboarding.state.allDone && onboarding.state.dismissed) ? checklist : null}
+
+      {schedules || scheduleLoading ? <TodaySchedule classes={classes} today={todayStats} loading={scheduleLoading} /> : null}
 
       {/* Trial classes the office assigned: the next few, and any waiting for a report */}
       <TrialClassesCard data={trials.data?.success === false ? null : trials.data} now={now.getTime()} />
 
-      <LiveClassCountdown schedules={classes} onOpenClasses={openClasses} />
-
-      <View style={{ gap: 8 }}>
-        <T variant="smallStrong" color="muted">
-          Stats for:
-        </T>
-        <Segmented
-          value={monthFilter}
-          options={MONTH_OPTIONS}
-          onChange={(next) => {
-            tapFeedback();
-            setMonthFilter(next);
-          }}
-        />
-      </View>
-
-      <SwitchView index={MONTH_OPTIONS.findIndex((option) => option.value === monthFilter)}>
-        <KpiSection stats={statsFresh} month={monthFilter} today={todayStats} loading={stats.loading || (!statsFresh && !statsFailed)} error={stats.error} onRetry={stats.retry} />
-      </SwitchView>
-
-      <GemsCard gems={gems.data?.success ? gems.data : null} loading={gems.loading} error={gems.error} onRetry={gems.retry} onLeaderboard={() => nav.go("TeacherLeaderboard")} />
-
-      {/* Without the schedule there is no telling whether today has a class, so the banner waits for it */}
-      {schedules || scheduleLoading ? <NextSessionBanner classes={classes} todayName={today.name} loading={scheduleLoading} onOpenClasses={openClasses} /> : null}
-
-      <TodayScheduleCard
-        classes={classes}
-        sessionsKnown={!!todayStats}
-        todayName={today.name}
-        loading={scheduleLoading}
-        error={schedules ? "" : schedule.error}
-        onRetry={schedule.retry}
-        onOpenSchedule={openSchedule}
-        onOpenClasses={openClasses}
+      <MonthSection
+        stats={statsFresh}
+        month={monthFilter}
+        onMonth={setMonthFilter}
+        loading={stats.loading || (!statsFresh && !statsFailed)}
+        error={stats.error}
+        onRetry={stats.retry}
+        gems={gems.data?.success ? gems.data : null}
       />
 
-      <ProfileCompletionCard profile={profile} loading={profileLoading} onRetry={() => void refreshProfile()} />
-
-      <AnnouncementsCard
-        announcements={announcements.data?.success ? (announcements.data.announcements ?? []) : null}
-        loading={announcements.loading}
-        error={announcements.error}
-        onRetry={announcements.retry}
-        onOpenNoticeBoard={() => nav.go("TeacherAnnouncements")}
-      />
-
-      <QuickLinks />
-    </Screen>
+      <ProfileCompletionCard profile={profile} />
+      {board}
+    </SkyScreen>
   );
 }

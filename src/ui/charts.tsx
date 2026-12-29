@@ -1,9 +1,10 @@
 import React from "react";
-import { Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Line, Path, Polyline } from "react-native-svg";
 
 import { useTheme } from "@/theme/ThemeContext";
 import { T } from "@/ui/core";
+import { Text } from "@/ui/text";
 
 export interface ChartDatum {
   label: string;
@@ -38,11 +39,11 @@ export function BarChart({ data, height = 150, color, formatValue, hideValues, l
           return (
             <View key={`${d.label}-${i}`} style={{ flex: 1, alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
               {!hideValues && d.value > 0 ? (
-                <Text numberOfLines={1} style={{ color: c.textMuted, fontSize: 9.5, fontWeight: "700", marginBottom: 2 }}>
+                <Text numberOfLines={1} style={{ color: c.textMuted, fontSize: 11, lineHeight: 14, fontWeight: "600", marginBottom: 2 }}>
                   {formatValue ? formatValue(d.value) : d.value}
                 </Text>
               ) : null}
-              <View style={{ width: "100%", maxWidth: 34, height: barHeight, backgroundColor: d.color ?? barColor, borderTopLeftRadius: 5, borderTopRightRadius: 5 }} />
+              <View style={{ width: "100%", maxWidth: 34, height: barHeight, backgroundColor: d.color ?? barColor, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
             </View>
           );
         })}
@@ -50,7 +51,7 @@ export function BarChart({ data, height = 150, color, formatValue, hideValues, l
       <View style={{ flexDirection: "row", gap: data.length > 14 ? 2 : 6 }}>
         {data.map((d, i) => (
           <View key={`${d.label}-${i}`} style={{ flex: 1, alignItems: "center" }}>
-            <Text numberOfLines={1} style={{ color: c.textFaint, fontSize: 9.5, fontWeight: "600" }}>
+            <Text numberOfLines={1} style={{ color: c.textFaint, fontSize: 11, lineHeight: 15, fontWeight: "500" }}>
               {i % labelEvery === 0 ? d.label : ""}
             </Text>
           </View>
@@ -136,40 +137,12 @@ export function LineChart({ data, height = 140, color, filled = true, labelEvery
       <View style={{ flexDirection: "row" }}>
         {data.map((d, i) => (
           <View key={`${d.label}-${i}`} style={{ flex: 1, alignItems: "center" }}>
-            <Text numberOfLines={1} style={{ color: c.textFaint, fontSize: 9.5, fontWeight: "600" }}>
+            <Text numberOfLines={1} style={{ color: c.textFaint, fontSize: 11, lineHeight: 15, fontWeight: "500" }}>
               {i % labelEvery === 0 ? d.label : ""}
             </Text>
           </View>
         ))}
       </View>
-    </View>
-  );
-}
-
-interface ProgressRingProps {
-  /** 0–100 */
-  percent: number;
-  size?: number;
-  strokeWidth?: number;
-  color?: string;
-  trackColor?: string;
-  /** Content in the middle; defaults to "NN%" */
-  children?: React.ReactNode;
-}
-
-/** A circular progress indicator with the percentage in the middle */
-export function ProgressRing({ percent, size = 84, strokeWidth = 9, color, trackColor, children }: ProgressRingProps) {
-  const { c } = useTheme();
-  const pct = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
-  const r = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * r;
-  return (
-    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-      <Svg width={size} height={size} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={trackColor ?? c.surfaceAlt} strokeWidth={strokeWidth} fill="none" />
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={color ?? c.primary} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeDasharray={`${circumference} ${circumference}`} strokeDashoffset={circumference * (1 - pct / 100)} />
-      </Svg>
-      {children ?? <Text style={{ color: c.text, fontSize: Math.round(size * 0.22), fontWeight: "800" }}>{Math.round(pct)}%</Text>}
     </View>
   );
 }
@@ -201,7 +174,7 @@ export function DonutChart({ data, size = 120, strokeWidth = 18, centerLabel, fo
               })
             : null}
         </Svg>
-        {centerLabel ? <Text style={{ color: c.text, fontSize: 15, fontWeight: "800" }}>{centerLabel}</Text> : null}
+        {centerLabel ? <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>{centerLabel}</Text> : null}
       </View>
       <View style={{ flex: 1, gap: 8 }}>
         {data.map((d, i) => (

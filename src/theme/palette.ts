@@ -1,35 +1,41 @@
 /**
- * The app's colours, taken from the web portals: brand navy + gold chrome, blue-600 actions,
- * gradient KPI tiles. Every screen reads colours from here (through useTheme) so light and dark both work.
+ * The app's colours: the night and the gold of the academy's logo, a calm blue for actions, and quiet page colours.
+ * Every screen reads colours from here (through useTheme) so light and dark both work. The skies of the home pages
+ * are in src/theme/sky.ts.
  */
 
 export interface Palette {
-  /** Page background */
+  /** Page background (also behind the cards of a sheet) */
   bg: string;
-  /** Cards, sheets, inputs */
+  /** Cards, inputs, round header buttons */
   surface: string;
-  /** A quieter surface inside a card: table headers, chips, wells */
+  /** A quieter surface: tracks, wells, skeletons, secondary buttons */
   surfaceAlt: string;
+  /** Hairlines between rows, input borders */
   border: string;
   borderStrong: string;
 
   text: string;
   textMuted: string;
   textFaint: string;
-  /** Text on top of navy / gradients / primary buttons */
+  /** Text on the sky, on night blue and on photos (the same in both themes) */
   onDark: string;
   onDarkMuted: string;
 
-  /** Brand chrome */
+  /** Night blue, for the one dark card a page may have */
   navy: string;
   navyDeep: string;
   gold: string;
+  goldSoft: string;
+  goldText: string;
 
-  /** Main action colour (blue-600) */
+  /** Main action colour */
   primary: string;
   primaryPressed: string;
   primarySoft: string;
   primaryText: string;
+  /** Text and icons on a solid primary, success, warning, danger or violet background (dark in the dark theme, where those are light) */
+  onPrimary: string;
 
   success: string;
   successSoft: string;
@@ -49,6 +55,7 @@ export interface Palette {
   neutralSoft: string;
   neutralText: string;
 
+  tabBar: string;
   inputBg: string;
   placeholder: string;
   skeleton: string;
@@ -57,117 +64,125 @@ export interface Palette {
 }
 
 export const lightPalette: Palette = {
-  bg: "#f3f6fc",
-  surface: "#ffffff",
-  surfaceAlt: "#f1f5f9",
-  border: "#e2e8f0",
-  borderStrong: "#cbd5e1",
+  bg: "#F3F5FB",
+  surface: "#FFFFFF",
+  surfaceAlt: "#E8ECF6",
+  border: "#DCE2EF",
+  borderStrong: "#C3CCE0",
 
-  text: "#0f172a",
-  textMuted: "#475569",
-  textFaint: "#94a3b8",
-  onDark: "#ffffff",
-  onDarkMuted: "rgba(191,219,254,0.78)",
+  text: "#0E1B42",
+  textMuted: "#465273",
+  textFaint: "#626D8E",
+  onDark: "#FFFFFF",
+  onDarkMuted: "rgba(255,255,255,0.84)",
 
   navy: "#0B1A45",
-  navyDeep: "#060d20",
+  navyDeep: "#071233",
   gold: "#DFB76C",
+  goldSoft: "#FAF0DC",
+  goldText: "#7E5A12",
 
-  primary: "#2563eb",
-  primaryPressed: "#1d4ed8",
-  primarySoft: "#eff6ff",
-  primaryText: "#1d4ed8",
+  primary: "#2343B8",
+  primaryPressed: "#1B3594",
+  primarySoft: "#E6EBFB",
+  primaryText: "#2343B8",
+  onPrimary: "#FFFFFF",
 
-  success: "#059669",
-  successSoft: "#ecfdf5",
-  successText: "#047857",
-  warning: "#d97706",
-  warningSoft: "#fffbeb",
-  warningText: "#b45309",
-  danger: "#e11d48",
-  dangerSoft: "#fff1f2",
-  dangerText: "#be123c",
-  info: "#0284c7",
-  infoSoft: "#f0f9ff",
-  infoText: "#0369a1",
-  violet: "#7c3aed",
-  violetSoft: "#f5f3ff",
-  violetText: "#6d28d9",
-  neutralSoft: "#f1f5f9",
-  neutralText: "#475569",
+  success: "#0F7551",
+  successSoft: "#DFF3EA",
+  successText: "#0F7551",
+  warning: "#94580A",
+  warningSoft: "#FCEFD8",
+  warningText: "#94580A",
+  danger: "#C2343C",
+  dangerSoft: "#FCE6E6",
+  dangerText: "#C2343C",
+  info: "#2343B8",
+  infoSoft: "#E6EBFB",
+  infoText: "#2343B8",
+  violet: "#4B3F85",
+  violetSoft: "#ECE9F7",
+  violetText: "#4B3F85",
+  neutralSoft: "#E8ECF6",
+  neutralText: "#465273",
 
-  inputBg: "#ffffff",
-  placeholder: "#94a3b8",
-  skeleton: "#e2e8f0",
-  overlay: "rgba(6,13,32,0.55)",
-  shadow: "#0f172a",
+  tabBar: "#FFFFFF",
+  inputBg: "#FFFFFF",
+  placeholder: "#626D8E",
+  skeleton: "#E1E6F2",
+  overlay: "rgba(7,15,39,0.56)",
+  shadow: "#0B1A45",
 };
 
 export const darkPalette: Palette = {
-  bg: "#04070f",
-  surface: "#0f172a",
-  surfaceAlt: "#1a2438",
-  border: "rgba(255,255,255,0.10)",
-  borderStrong: "rgba(255,255,255,0.18)",
+  bg: "#070F27",
+  surface: "#111C3D",
+  surfaceAlt: "#1C2950",
+  border: "#24325C",
+  borderStrong: "#3A4A7A",
 
-  text: "#f1f5f9",
-  textMuted: "#a8b4c7",
-  textFaint: "#64748b",
-  onDark: "#ffffff",
-  onDarkMuted: "rgba(191,219,254,0.78)",
+  text: "#F1F4FD",
+  textMuted: "#B4BFDC",
+  textFaint: "#8F9CC0",
+  onDark: "#FFFFFF",
+  onDarkMuted: "rgba(255,255,255,0.84)",
 
   navy: "#0B1A45",
-  navyDeep: "#060d20",
+  navyDeep: "#071233",
   gold: "#DFB76C",
+  goldSoft: "#2E2A2A",
+  goldText: "#EBCB8D",
 
-  primary: "#3b82f6",
-  primaryPressed: "#2563eb",
-  primarySoft: "rgba(59,130,246,0.16)",
-  primaryText: "#93c5fd",
+  primary: "#8FA8FF",
+  primaryPressed: "#7490F2",
+  primarySoft: "#1D2C5E",
+  primaryText: "#8FA8FF",
+  onPrimary: "#0A1533",
 
-  success: "#10b981",
-  successSoft: "rgba(16,185,129,0.16)",
-  successText: "#6ee7b7",
-  warning: "#f59e0b",
-  warningSoft: "rgba(245,158,11,0.16)",
-  warningText: "#fcd34d",
-  danger: "#f43f5e",
-  dangerSoft: "rgba(244,63,94,0.16)",
-  dangerText: "#fda4af",
-  info: "#38bdf8",
-  infoSoft: "rgba(56,189,248,0.16)",
-  infoText: "#7dd3fc",
-  violet: "#a78bfa",
-  violetSoft: "rgba(167,139,250,0.16)",
-  violetText: "#c4b5fd",
-  neutralSoft: "rgba(148,163,184,0.16)",
-  neutralText: "#cbd5e1",
+  success: "#6FD3AC",
+  successSoft: "#12352F",
+  successText: "#6FD3AC",
+  warning: "#F2BE74",
+  warningSoft: "#352A22",
+  warningText: "#F2BE74",
+  danger: "#FF9A9C",
+  dangerSoft: "#3B1E30",
+  dangerText: "#FF9A9C",
+  info: "#8FA8FF",
+  infoSoft: "#1D2C5E",
+  infoText: "#8FA8FF",
+  violet: "#C2B8F5",
+  violetSoft: "#2A2654",
+  violetText: "#C2B8F5",
+  neutralSoft: "#1C2950",
+  neutralText: "#B4BFDC",
 
-  inputBg: "#131c2e",
-  placeholder: "#64748b",
-  skeleton: "#1e293b",
-  overlay: "rgba(0,0,0,0.65)",
+  tabBar: "#0C1633",
+  inputBg: "#111C3D",
+  placeholder: "#8F9CC0",
+  skeleton: "#1C2950",
+  overlay: "rgba(2,6,18,0.7)",
   shadow: "#000000",
 };
 
-/** Gradient pairs for KPI tiles and hero cards (same in light and dark: they carry white text) */
+/** Deep, nearly flat grounds for the few cards that carry white text (the same in light and dark) */
 export const gradients = {
-  blue: ["#3b82f6", "#1d4ed8"],
-  violet: ["#8b5cf6", "#6d28d9"],
-  emerald: ["#10b981", "#047857"],
-  amber: ["#f59e0b", "#ea580c"],
-  rose: ["#f43f5e", "#be123c"],
-  sky: ["#38bdf8", "#0369a1"],
-  navy: ["#0B1A45", "#162C65"],
-  navyDeep: ["#060d20", "#0d1b3e"],
-  gold: ["#DFB76C", "#b8893a"],
-  slate: ["#475569", "#1e293b"],
+  blue: ["#2343B8", "#1D3A9F"],
+  violet: ["#4B3F85", "#3F3572"],
+  emerald: ["#0F7551", "#0C6144"],
+  amber: ["#94580A", "#7C4908"],
+  rose: ["#B0303A", "#962831"],
+  sky: ["#2A63A8", "#1F4E88"],
+  navy: ["#0B1A45", "#10235A"],
+  navyDeep: ["#0B1A45", "#0B1A45"],
+  gold: ["#DFB76C", "#D3A758"],
+  slate: ["#465273", "#37415C"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type GradientName = keyof typeof gradients;
 
-/** The tones a badge, banner or icon chip can take */
-export type Tone = "primary" | "success" | "warning" | "danger" | "info" | "violet" | "neutral";
+/** The tones a badge, banner or icon can take */
+export type Tone = "primary" | "success" | "warning" | "danger" | "info" | "violet" | "gold" | "neutral";
 
 export function toneColors(c: Palette, tone: Tone): { fg: string; bg: string; solid: string } {
   switch (tone) {
@@ -181,6 +196,8 @@ export function toneColors(c: Palette, tone: Tone): { fg: string; bg: string; so
       return { fg: c.infoText, bg: c.infoSoft, solid: c.info };
     case "violet":
       return { fg: c.violetText, bg: c.violetSoft, solid: c.violet };
+    case "gold":
+      return { fg: c.goldText, bg: c.goldSoft, solid: c.goldText };
     case "neutral":
       return { fg: c.neutralText, bg: c.neutralSoft, solid: c.textMuted };
     default:
@@ -188,5 +205,6 @@ export function toneColors(c: Palette, tone: Tone): { fg: string; bg: string; so
   }
 }
 
-export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
+/** sm: badges and small wells; md: buttons and inputs; lg: cards; xl: the one leading card of a page */
+export const radius = { sm: 10, md: 14, lg: 18, xl: 24, pill: 999 } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;

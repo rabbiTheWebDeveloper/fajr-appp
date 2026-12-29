@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
-import { ActivityIndicator, Image, Text, View } from "react-native";
+import { ActivityIndicator, Image, View } from "react-native";
 import Constants from "expo-constants";
+import { StatusBar } from "expo-status-bar";
 import { DarkTheme, DefaultTheme, NavigationContainer, type Theme } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,37 +11,41 @@ import StudentNavigator from "@/navigation/StudentNavigator";
 import TeacherNavigator from "@/navigation/TeacherNavigator";
 import TrialNavigator from "@/navigation/TrialNavigator";
 import ChangeDefaultPasswordScreen from "@/screens/auth/ChangeDefaultPasswordScreen";
+import { SkyGround } from "@/sky/SkyGround";
 import { useTheme } from "@/theme/ThemeContext";
-import { FadeIn } from "@/ui";
+import { FadeIn, T } from "@/ui";
 
 const NAVY = "#0B1A45";
 
+/** Dawn, while the saved session is read: it takes over from the phone's own launch picture */
 function Splash() {
   const insets = useSafeAreaInsets();
   const version = Constants.expoConfig?.version ?? "2.0.0";
   return (
-    <View style={{ flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "space-between", paddingTop: insets.top + 48, paddingBottom: Math.max(insets.bottom, 24), paddingHorizontal: 28 }}>
+    <SkyGround sky="fajr" style={{ flex: 1, alignItems: "center", justifyContent: "space-between", paddingTop: insets.top + 48, paddingBottom: Math.max(insets.bottom, 24), paddingHorizontal: 28 }}>
+      <StatusBar style="light" />
       <View />
-      <View style={{ alignItems: "center", gap: 18 }}>
-        <Image source={require("../../assets/logo.png")} resizeMode="contain" style={{ width: 156, height: 156, borderRadius: 28 }} />
-        <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600", textAlign: "center", lineHeight: 24 }}>
+      <View style={{ alignItems: "center", gap: 22 }}>
+        <Image source={require("../../assets/logo-white.png")} resizeMode="contain" accessibilityLabel="Fajr Academy" style={{ width: 190, height: 88 }} />
+        <T variant="title" color="onDark" center style={{ lineHeight: 28 }}>
           ফজর একাডেমি অ্যাপে শেখার যাত্রায়{"\n"}আপনাকে স্বাগতম!
-        </Text>
+        </T>
       </View>
-      <View style={{ alignItems: "center", gap: 16 }}>
-        <ActivityIndicator size="large" color="#DFB76C" />
-        <Text style={{ color: "rgba(255,255,255,0.75)", fontSize: 13.5 }}>
-          Version: <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{version}</Text>
-        </Text>
+      <View style={{ alignItems: "center", gap: 14 }}>
+        <ActivityIndicator size="large" color={NAVY} />
+        <T variant="small" color={NAVY}>
+          Version {version}
+        </T>
       </View>
-    </View>
+    </SkyGround>
   );
 }
 
-/** A whole part of the app (before sign-in, a portal) fading in over the splash's navy, instead of a hard cut */
+/** A whole part of the app (before sign-in, a portal) fading in instead of a hard cut */
 function Part({ children }: { children: React.ReactNode }) {
+  const { c } = useTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: NAVY }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <FadeIn style={{ flex: 1 }}>{children}</FadeIn>
     </View>
   );

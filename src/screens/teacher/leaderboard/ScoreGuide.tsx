@@ -1,13 +1,11 @@
-import React, { useState } from "react";
-import { Text, View } from "react-native";
+import React from "react";
+import { View } from "react-native";
 
 import { banglaDigits as bn } from "@/lib/format";
 import { MIN_ABSENT_WAIT_MINS, ON_TIME_MINS } from "@/lib/gem-rules";
 import { MIN_ANONYMOUS_REVIEWS } from "@/lib/student-feedback";
 import { FEEDBACK_MONTHS, FINAL_FROM_DAY, IMPROVEMENT_STEP, RANKED_CLASSES_PER_WEEK, SCORE_WEIGHTS, STEADY_PCT } from "@/lib/teacher-leaderboard";
-import { useTheme } from "@/theme/ThemeContext";
-import { radius } from "@/theme/palette";
-import { Card, Icon, PressScale, Reveal, Row, T } from "@/ui";
+import { ListGroup, Row, Sheet, T } from "@/ui";
 
 /* The Bangla wording below is the website's own, kept as is. */
 
@@ -42,55 +40,32 @@ const RULES = [
   "শিক্ষার্থীর সংখ্যা ও Gems র‍্যাংকে কোনো প্রভাব ফেলে না।",
 ];
 
-/** "How are the score and rank worked out?": opens to the four parts of the score and the rules */
-export function ScoreGuide() {
-  const { c } = useTheme();
-  const [open, setOpen] = useState(false);
+/** How the score and the rank are worked out: the four parts of the score, and the rules */
+export function ScoreGuide({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (
-    <Card padding={0}>
-      <PressScale
-        scaleTo={0.985}
-        onPress={() => setOpen(!open)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, paddingVertical: 12 }}
-      >
-        <Icon name="help-circle" size={19} color={c.primary} />
-        <T variant="bodyStrong" weight="700" style={{ flex: 1, lineHeight: 22 }}>
-          স্কোর ও র‍্যাংক কীভাবে হিসাব হয়?
-        </T>
-        <Icon name={open ? "chevron-up" : "chevron-down"} size={19} color={c.textMuted} />
-      </PressScale>
-
-      {open ? (
-        <Reveal style={{ gap: 14, padding: 16, borderTopWidth: 1, borderTopColor: c.border }}>
-          {PARTS.map((part) => (
-            <Row key={part.title} gap={12} align="flex-start">
-              <View style={{ width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: c.primarySoft }}>
-                <Text style={{ color: c.primaryText, fontSize: 16, lineHeight: 24, fontWeight: "900" }}>{bn(part.points)}</Text>
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T variant="bodyStrong" weight="700" style={{ lineHeight: 22 }}>
-                  {part.title}
-                </T>
-                <T variant="small" color="muted" style={{ lineHeight: 20 }}>
-                  {part.text}
-                </T>
-              </View>
-            </Row>
-          ))}
-          <View style={{ gap: 8, paddingTop: 14, borderTopWidth: 1, borderTopColor: c.border }}>
-            {RULES.map((rule) => (
-              <Row key={rule} gap={10} align="flex-start">
-                <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 8, backgroundColor: c.textFaint }} />
-                <T variant="small" color="muted" style={{ flex: 1, lineHeight: 20 }}>
-                  {rule}
-                </T>
-              </Row>
-            ))}
-          </View>
-        </Reveal>
-      ) : null}
-    </Card>
+    <Sheet visible={visible} onClose={onClose} title="স্কোর ও র‍্যাংক কীভাবে হিসাব হয়?">
+      <ListGroup inset={16}>
+        {PARTS.map((part) => (
+          <Row key={part.title} gap={14} align="flex-start" style={{ paddingVertical: 14, paddingHorizontal: 16 }}>
+            <T variant="h2" color="primary" style={{ minWidth: 30 }}>
+              {bn(part.points)}
+            </T>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="bodyStrong">{part.title}</T>
+              <T variant="small" color="muted">
+                {part.text}
+              </T>
+            </View>
+          </Row>
+        ))}
+      </ListGroup>
+      <ListGroup inset={16}>
+        {RULES.map((rule) => (
+          <T key={rule} variant="small" color="muted" style={{ paddingVertical: 12, paddingHorizontal: 16 }}>
+            {rule}
+          </T>
+        ))}
+      </ListGroup>
+    </Sheet>
   );
 }

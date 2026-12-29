@@ -3,8 +3,9 @@ import { Pressable, View } from "react-native";
 
 import { useNow } from "@/lib/hooks";
 import { useTheme } from "@/theme/ThemeContext";
-import { radius, toneColors } from "@/theme/palette";
-import { Avatar, Badge, Banner, Button, GradientCard, Icon, Row, Sheet, T, type IconName } from "@/ui";
+import { radius } from "@/theme/palette";
+import { PulseDot } from "@/screens/student/dashboard/PulseDot";
+import { Avatar, Button, GradientCard, Icon, type IconName, ListGroup, Row, Section, Sheet, T } from "@/ui";
 
 /** The class the student is about to join, or has joined */
 export interface Meeting {
@@ -40,77 +41,48 @@ interface LiveClassBannerProps {
  * The time is counted from the moment of joining, not by ticks: the app's timers sleep while the meeting app is in front.
  */
 export function LiveClassBanner({ meeting, startedAt, onReturn, onEnd }: LiveClassBannerProps) {
-  const { c } = useTheme();
   const now = useNow(1000);
   const elapsed = Math.max(0, Math.floor((now.getTime() - startedAt) / 1000));
 
   return (
-    <GradientCard gradient="navy" style={{ gap: 14, borderWidth: 1, borderColor: "rgba(223,183,108,0.3)" }}>
-      <Row gap={12} align="flex-start">
-        <View style={{ width: 46, height: 46, borderRadius: radius.lg, backgroundColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" }}>
-          <Icon name="video" size={22} color={c.gold} />
-        </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Row gap={8} wrap>
-            <Row gap={6} style={{ backgroundColor: c.success, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3 }}>
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.onDark }} />
-              <T variant="caption" color="onDark" weight="800">
-                LIVE CLASS IN PROGRESS
-              </T>
-            </Row>
-            <Row gap={5} style={{ backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
-              <Icon name="clock" size={12} color={c.gold} />
-              <T variant="mono" color="gold" accessibilityLabel={`Time in class ${formatElapsed(elapsed)}`}>
-                {formatElapsed(elapsed)}
-              </T>
-            </Row>
-          </Row>
-          <T variant="title" color="onDark">
-            {meeting.courseTitle || "Live Classroom"}
+    <GradientCard gradient="navy" style={{ gap: 16 }}>
+      <Row justify="space-between" gap={10}>
+        <Row gap={8} style={{ flexShrink: 1 }}>
+          <PulseDot color="#6FD3AC" />
+          <T variant="smallStrong" color="onDark">
+            You are in class
           </T>
-          <T variant="small" color="onDarkMuted">
-            Teacher: {meeting.teacherName || "FAJR Academy Teacher"}
-          </T>
-        </View>
+        </Row>
+        <T variant="mono" color="onDarkMuted" accessibilityLabel={`Time in class ${formatElapsed(elapsed)}`}>
+          {formatElapsed(elapsed)}
+        </T>
       </Row>
-      <Row gap={8} wrap>
-        <Button title="Return to Classroom" icon="external-link" variant="gold" style={{ flexGrow: 1 }} onPress={onReturn} />
-        <Button title="End Class" icon="phone-off" variant="danger" style={{ flexGrow: 1 }} onPress={onEnd} />
+      <View style={{ gap: 1 }}>
+        <T variant="h2" color="onDark">
+          {meeting.courseTitle || "Live class"}
+        </T>
+        <T color="onDarkMuted">{meeting.teacherName || "Fajr Academy teacher"}</T>
+      </View>
+      <Row gap={10}>
+        <Button title="Back to class" icon="video" iconWeight="fill" variant="gold" style={{ flex: 1 }} block onPress={onReturn} />
+        <Button title="I have left" variant="glass" style={{ flex: 1 }} block onPress={onEnd} />
       </Row>
     </GradientCard>
   );
 }
 
-function ReadinessTile({ icon, label, checked, onToggle }: { icon: IconName; label: string; checked: boolean; onToggle: () => void }) {
+function ReadinessRow({ icon, label, hint, checked, onToggle }: { icon: IconName; label: string; hint: string; checked: boolean; onToggle: () => void }) {
   const { c } = useTheme();
-  const on = toneColors(c, "success");
   return (
-    <Pressable
-      onPress={onToggle}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      accessibilityLabel={label}
-      style={{
-        flex: 1,
-        minHeight: 46,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-        paddingHorizontal: 12,
-        borderRadius: radius.md,
-        borderWidth: 1,
-        borderColor: checked ? on.solid : c.border,
-        backgroundColor: checked ? on.bg : c.surfaceAlt,
-      }}
-    >
-      <Row gap={8} style={{ flex: 1 }}>
-        <Icon name={icon} size={16} color={checked ? on.fg : c.textFaint} />
-        <T variant="smallStrong" color={checked ? on.fg : "muted"} numberOfLines={1} style={{ flex: 1 }}>
-          {label}
+    <Pressable onPress={onToggle} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 13, paddingHorizontal: 16 }}>
+      <Icon name={icon} size={22} color={c.textMuted} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <T variant="bodyStrong">{label}</T>
+        <T variant="small" color="muted">
+          {hint}
         </T>
-      </Row>
-      <Icon name="check-circle" size={16} color={checked ? on.fg : c.borderStrong} />
+      </View>
+      <Icon name={checked ? "check-circle" : "circle"} weight={checked ? "fill" : "regular"} size={26} color={checked ? c.success : c.borderStrong} />
     </Pressable>
   );
 }
@@ -123,9 +95,9 @@ interface JoinSheetProps {
   onJoin: (meeting: Meeting) => void;
 }
 
-/** The "Live Classroom Hub": who teaches, when, a device checklist, and the button that opens the class. */
+/** The step before a class: who teaches, when, a short checklist, and the button that opens the class. */
 export function JoinSheet({ meeting, onClose, onJoin }: JoinSheetProps) {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   const [micChecked, setMicChecked] = useState(true);
   const [cameraChecked, setCameraChecked] = useState(true);
   // The sheet slides away after `meeting` is cleared: keep showing the class it was opened for until it is gone
@@ -137,69 +109,45 @@ export function JoinSheet({ meeting, onClose, onJoin }: JoinSheetProps) {
     <Sheet
       visible={!!meeting}
       onClose={onClose}
-      title={shown?.courseTitle || "Live Class Session"}
+      title="Join class"
       footer={
-        <>
-          {shown?.meetLink ? (
-            <Button title="Join Live Classroom" icon="video" iconRight="external-link" variant={isDark ? "primary" : "navy"} size="lg" block onPress={() => onJoin(shown)} />
-          ) : (
-            <View style={{ minHeight: 48, borderRadius: radius.lg, backgroundColor: c.surfaceAlt, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}>
-              <T variant="bodyStrong" color="faint" center>
-                Session link not yet provided by teacher
-              </T>
-            </View>
-          )}
-          <Button title="Close" variant="ghost" block onPress={onClose} />
-        </>
+        shown?.meetLink ? (
+          <Button title="Join class now" icon="video" iconWeight="fill" size="lg" block onPress={() => onJoin(shown)} />
+        ) : (
+          <T color="muted" center style={{ paddingVertical: 14 }}>
+            Your teacher has not shared the class link yet.
+          </T>
+        )
       }
     >
-      <Row gap={8} wrap>
-        <Badge label="LIVE CLASSROOM HUB" tone="warning" />
-        <Badge label="Session Ready" tone="success" icon="radio" />
-      </Row>
-
-      {/* Teacher and class timing */}
-      <View style={{ backgroundColor: c.surfaceAlt, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, padding: 14, gap: 12 }}>
-        <Row gap={12}>
-          <Avatar name={shown?.teacherName || "T"} size={40} />
-          <View style={{ flex: 1 }}>
-            <T variant="caption" color="muted">
-              Assigned Teacher
-            </T>
-            <T variant="bodyStrong" weight="800">
-              {shown?.teacherName || "FAJR Certified Teacher"}
-            </T>
-          </View>
-        </Row>
+      <View style={{ alignItems: "center", gap: 2, padding: 20, borderRadius: radius.xl, backgroundColor: c.surface }}>
+        <Avatar name={shown?.teacherName || shown?.courseTitle || "T"} size={72} />
+        <T variant="h2" center style={{ marginTop: 10 }}>
+          {shown?.courseTitle || "Live class"}
+        </T>
+        <T color="muted" center>
+          {shown?.teacherName || "Fajr Academy teacher"}
+        </T>
         {shown?.scheduleLabel ? (
-          <View>
-            <T variant="label" color="faint">
-              Class Schedule
-            </T>
-            <T variant="smallStrong" weight="800">
-              {shown.scheduleLabel}
-            </T>
-          </View>
+          <T variant="bodyStrong" color="primary" center style={{ marginTop: 6 }}>
+            {shown.scheduleLabel}
+          </T>
         ) : null}
       </View>
 
-      <Banner
-        tone="violet"
-        icon="shield"
-        title="In-App Secure Access Active"
-        message="This meeting link is securely bound to your student profile. Direct links are kept private to protect classroom safety and student privacy."
-      />
+      <Section title="Ready for class?">
+        <ListGroup>
+          <ReadinessRow icon="mic" label="Microphone" hint="Your teacher can hear you" checked={micChecked} onToggle={() => setMicChecked((v) => !v)} />
+          <ReadinessRow icon="camera" label="Camera" hint="Sit where your face is well lit" checked={cameraChecked} onToggle={() => setCameraChecked((v) => !v)} />
+        </ListGroup>
+      </Section>
 
-      {/* Pre-class readiness checklist */}
-      <View style={{ gap: 10 }}>
-        <T variant="label" color="faint">
-          Pre-Class Device Readiness
+      <Row gap={10} align="flex-start">
+        <Icon name="shield" size={19} color={c.textFaint} />
+        <T variant="small" color="faint" style={{ flex: 1 }}>
+          This link belongs to your own account. Please do not share it, so every class stays safe and private.
         </T>
-        <Row gap={10}>
-          <ReadinessTile icon="mic" label="Microphone" checked={micChecked} onToggle={() => setMicChecked((v) => !v)} />
-          <ReadinessTile icon="camera" label="Camera" checked={cameraChecked} onToggle={() => setCameraChecked((v) => !v)} />
-        </Row>
-      </View>
+      </Row>
     </Sheet>
   );
 }

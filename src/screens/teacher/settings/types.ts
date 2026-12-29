@@ -1,15 +1,15 @@
 import { ApiError } from "@/api/client";
 import { academyClock } from "@/lib/format";
 
-/** The tabs of the settings screen; the same keys the website uses in `?tab=` */
-export const SETTINGS_TABS = ["personal", "portfolio", "slots", "notifications", "idcard", "security"] as const;
-export type SettingsTab = (typeof SETTINGS_TABS)[number];
+/** The parts of the settings page; the same keys the website uses in `?tab=` ("slots" has a page of its own in the app) */
+const SETTINGS_PARTS = ["personal", "portfolio", "notifications", "idcard", "security"] as const;
+export type SettingsPart = (typeof SETTINGS_PARTS)[number];
 
-export function parseTab(value: unknown): SettingsTab | null {
-  return typeof value === "string" && (SETTINGS_TABS as readonly string[]).includes(value) ? (value as SettingsTab) : null;
+export function parsePart(value: unknown): SettingsPart | null {
+  return typeof value === "string" && (SETTINGS_PARTS as readonly string[]).includes(value) ? (value as SettingsPart) : null;
 }
 
-/** What one save sends: the Personal tab, the Portfolio tab, or both together */
+/** What one save sends: the personal part, the portfolio part, or both together */
 export type SaveMode = "personal" | "portfolio" | "all";
 
 export interface Qualification {
@@ -80,9 +80,9 @@ export interface ProfileReply {
  * Dates are read on the academy's calendar (Bangladesh time), whatever the phone's zone is.
  */
 export function getServiceDuration(joinDate?: string | null): string {
-  if (!joinDate) return "Not set";
+  if (!joinDate) return "";
   const parsed = new Date(joinDate);
-  if (Number.isNaN(parsed.getTime())) return "Not set";
+  if (Number.isNaN(parsed.getTime())) return "";
   const start = academyClock(parsed);
   const now = academyClock();
   let years = now.getUTCFullYear() - start.getUTCFullYear();

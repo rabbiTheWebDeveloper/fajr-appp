@@ -1,5 +1,5 @@
-import { escapeHtml, formatTime12 } from "@/lib/format";
-import { capitalizeFirst, hoursAndMinutes, sessionDateLabel, sessionInstant, sessionMinutes, type Session, type Summary } from "@/screens/teacher/monthly/utils";
+import { escapeHtml, formatDate, formatTime12 } from "@/lib/format";
+import { capitalizeFirst, hoursAndMinutes, sessionInstant, sessionMinutes, type Session, type Summary } from "@/screens/teacher/monthly/utils";
 
 interface ReportInput {
   sessions: Session[];
@@ -31,7 +31,7 @@ export function buildReportHtml({ sessions, summary, periodLabel, generatedAt }:
       const attendance = capitalizeFirst((s.studentAttendance || "not-marked").replace("-", " "));
       const cells = [
         String(i + 1),
-        sessionInstant(s) ? sessionDateLabel(s) : "—",
+        sessionInstant(s) ? formatDate(sessionInstant(s), "medium") : "—",
         day,
         s.student?.fullName || "—",
         s.course?.title || "—",

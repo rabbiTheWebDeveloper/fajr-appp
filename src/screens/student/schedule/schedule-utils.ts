@@ -41,9 +41,6 @@ export function timesOn(schedule: ScheduleDoc, day: SlotDay): { start: string; e
 /** "14:30" -> "2:30 PM"; "TBD" when no time is set */
 export const timeText = (value?: string) => formatTime12(value) || "TBD";
 
-/** "2:30 PM – 3:15 PM" */
-export const timeRangeText = (times: { start: string; end: string }) => `${timeText(times.start)} – ${timeText(times.end)}`;
-
 /**
  * The weekly timetable as a landscape page for "Export PDF": the same seven-column grid the website
  * turns into its PDF (course, start time, teacher and "Online" on class days, "Free" on the others).

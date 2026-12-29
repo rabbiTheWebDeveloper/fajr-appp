@@ -1,36 +1,44 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { LinearGradient } from "expo-linear-gradient";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "react-native";
 
 import { Session } from "@/api/session";
 import { useAuth } from "@/auth/AuthContext";
-import { callPhone, openInApp, openWhatsApp } from "@/lib/device";
-import PasswordResetFlow from "@/screens/auth/PasswordResetFlow";
-import { Button, Sheet } from "@/ui";
+import { callPhone, openWhatsApp } from "@/lib/device";
+import { BACK_ICON } from "@/navigation/AppHeader";
+import { LangSwitch } from "@/navigation/GuestHeader";
+import { useGuestLang } from "@/screens/guest/GuestLang";
+import { SkyPage } from "@/sky/SkyPage";
+import { SkyButton } from "@/sky/SkyScreen";
+import { useTheme } from "@/theme/ThemeContext";
+import { Banner, Button, Card, IconButton, Input, ListGroup, ListItem, PAGE, Row, T, type TextInputRef, TextLink } from "@/ui";
 
-const NAVY = "#0B1A45";
 const SUPPORT_WHATSAPP = "8801641028312";
 const SUPPORT_PHONE = "01857381244";
 
-/**
- * Sign-in for students, teachers and trial students. The page is always the brand's navy (it does not follow the
- * light/dark setting), like the website's login page.
- */
-export default function LoginScreen({ onBack, onSignUp }: { onBack?: () => void; onSignUp?: () => void } = {}) {
-  const insets = useSafeAreaInsets();
-  const { signIn, endedNotice, clearEndedNotice } = useAuth();
+/** How far the form reaches up over the horizon */
+const OVERLAP = 60;
 
+interface LoginProps {
+  onBack: () => void;
+  onSignUp: () => void;
+  /** With what was typed so far, when it is an email address */
+  onForgot: (email: string) => void;
+  onVerify: () => void;
+  /** Set after the password was changed: the email address it belongs to */
+  newPasswordFor?: string;
+}
+
+/** Sign-in for students, teachers and trial students */
+export default function LoginScreen({ onBack, onSignUp, onForgot, onVerify, newPasswordFor }: LoginProps) {
+  const { c } = useTheme();
+  const { tr, lang } = useGuestLang();
+  const { signIn, endedNotice, clearEndedNotice } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState<{ title: string; message: string } | null>(null);
-  const [resetOpen, setResetOpen] = useState(false);
-  const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [changed, setChanged] = useState(false);
+  const passwordRef = useRef<TextInputRef>(null);
 
   // Pre-fill the ID used last time
   useEffect(() => {
@@ -41,192 +49,108 @@ export default function LoginScreen({ onBack, onSignUp }: { onBack?: () => void;
       .catch(() => {});
   }, []);
 
+  // Back from choosing a new password
+  useEffect(() => {
+    if (newPasswordFor === undefined) return;
+    if (newPasswordFor) setIdentifier(newPasswordFor);
+    setPassword("");
+    setError("");
+    setChanged(true);
+  }, [newPasswordFor]);
+
   const submit = async () => {
     if (busy) return;
     if (!identifier.trim() || !password) {
-      setError("Enter your email or ID and your password.");
+      setError(tr("ইমেইল বা আইডি এবং পাসওয়ার্ড লিখুন।", "Enter your email or ID and your password."));
       return;
     }
     setError("");
-    setSuccess(null);
+    setChanged(false);
     clearEndedNotice();
     setBusy(true);
     try {
       await signIn(identifier, password);
       // On success the app switches to the portal; this screen goes away
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "Login failed. Please try again.");
+      setError(e instanceof Error && e.message ? e.message : tr("লগইন হয়নি। আবার চেষ্টা করুন।", "Could not log in. Please try again."));
       setBusy(false);
     }
   };
 
-  const handleResetDone = (resetEmail: string) => {
-    setResetOpen(false);
-    if (resetEmail) setIdentifier(resetEmail);
-    setPassword("");
-    setError("");
-    setSuccess({ title: "Password Updated", message: "Your password has been reset. Enter your new password to sign in." });
-  };
-
-  const inputBox = { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, height: 50, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: "#cbd5e1", backgroundColor: "#ffffff" };
-
   return (
-    <LinearGradient colors={["#060d20", NAVY, "#162C65"]} style={{ flex: 1 }}>
-      <KeyboardAvoidingView behavior={Platform.OS === "web" ? undefined : "padding"} style={{ flex: 1 }}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 20, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }}>
-          {onBack ? (
-            <Pressable
-              onPress={onBack}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel="Back to welcome"
-              style={{ position: "absolute", top: insets.top + 12, left: 16, zIndex: 10, width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" }}
-            >
-              <Feather name="arrow-left" size={20} color="#ffffff" />
-            </Pressable>
-          ) : null}
-          {/* Brand */}
-          <View style={{ alignItems: "center", marginBottom: 22 }}>
-            <Image source={require("../../../assets/logo.png")} style={{ width: 86, height: 86, borderRadius: 22, borderWidth: 1, borderColor: "rgba(223,183,108,0.4)" }} />
-            <Text style={{ marginTop: 12, color: "#ffffff", fontSize: 22, fontWeight: "900", letterSpacing: 0.4 }}>
-              FAJR <Text style={{ color: "#DFB76C" }}>ACADEMY</Text>
-            </Text>
-            <Text style={{ marginTop: 2, color: "rgba(191,219,254,0.75)", fontSize: 12.5, fontWeight: "500" }}>Student, Teacher &amp; Trial App</Text>
-          </View>
-
-          {/* Card */}
-          <View style={{ backgroundColor: "#ffffff", borderRadius: 22, padding: 20, gap: 14, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 10 }}>
-            <View style={{ alignItems: "center", marginBottom: 2 }}>
-              <Text accessibilityRole="header" style={{ color: "#0f172a", fontSize: 24, fontWeight: "800", letterSpacing: -0.4 }}>
-                Welcome back
-              </Text>
-              <Text style={{ color: "#475569", fontSize: 13.5, marginTop: 4 }}>Sign in to Fajr Academy</Text>
-            </View>
-
-            {success || endedNotice ? (
-              <View accessibilityRole="alert" style={{ flexDirection: "row", gap: 10, padding: 12, borderRadius: 12, backgroundColor: success ? "#ecfdf5" : "#fffbeb", borderWidth: 1, borderColor: success ? "#a7f3d0" : "#fde68a" }}>
-                <Feather name={success ? "check-circle" : "info"} size={18} color={success ? "#059669" : "#b45309"} style={{ marginTop: 1 }} />
-                <View style={{ flex: 1 }}>
-                  {success ? <Text style={{ color: "#064e3b", fontWeight: "700", fontSize: 13.5 }}>{success.title}</Text> : null}
-                  <Text style={{ color: success ? "#065f46" : "#92400e", fontSize: 13, lineHeight: 18 }}>{success ? success.message : endedNotice}</Text>
-                </View>
-              </View>
-            ) : null}
-
-            {error ? (
-              <View accessibilityRole="alert" style={{ padding: 12, borderRadius: 12, backgroundColor: "#fef2f2", borderWidth: 1, borderColor: "#fecaca", gap: 10 }}>
-                <View style={{ flexDirection: "row", gap: 10 }}>
-                  <Feather name="alert-circle" size={18} color="#dc2626" style={{ marginTop: 1 }} />
-                  <Text style={{ flex: 1, color: "#7f1d1d", fontSize: 13, fontWeight: "500", lineHeight: 18 }}>{error}</Text>
-                </View>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#fecaca" }}>
-                  <Pressable
-                    onPress={() => void openWhatsApp(SUPPORT_WHATSAPP, "Hello Fajr Academy Support, I need assistance with my account login.")}
-                    accessibilityRole="button"
-                    style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 34, borderRadius: 9, backgroundColor: "#059669" }}
-                  >
-                    <MaterialCommunityIcons name="whatsapp" size={16} color="#ffffff" />
-                    <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "700" }}>WhatsApp Support</Text>
-                  </Pressable>
-                  <Pressable onPress={() => void callPhone(SUPPORT_PHONE)} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 34, borderRadius: 9, backgroundColor: "#f1f5f9" }}>
-                    <Feather name="phone-call" size={13} color="#1e293b" />
-                    <Text style={{ color: "#1e293b", fontSize: 12, fontWeight: "700" }}>01857-381244</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : null}
-
-            <View style={{ gap: 6 }}>
-              <Text style={{ color: "#334155", fontSize: 13, fontWeight: "600" }}>Email, Student ID or Trial ID</Text>
-              <View style={inputBox}>
-                <Feather name="mail" size={18} color="#64748b" />
-                <TextInput
-                  value={identifier}
-                  onChangeText={setIdentifier}
-                  placeholder="Email, Student ID, Trial ID or phone"
-                  placeholderTextColor="#94a3b8"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="username"
-                  keyboardType="email-address"
-                  returnKeyType="next"
-                  editable={!busy}
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                  accessibilityLabel="Email, Student ID or Trial ID"
-                  style={{ flex: 1, color: "#0f172a", fontSize: 14.5, paddingVertical: 10 }}
-                />
-              </View>
-            </View>
-
-            <View style={{ gap: 6 }}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                <Text style={{ color: "#334155", fontSize: 13, fontWeight: "600" }}>Password</Text>
-                <Pressable onPress={() => setResetOpen(true)} hitSlop={8} accessibilityRole="button">
-                  <Text style={{ color: NAVY, fontSize: 13, fontWeight: "700" }}>Forgot password?</Text>
-                </Pressable>
-              </View>
-              <View style={inputBox}>
-                <Feather name="lock" size={18} color="#64748b" />
-                <TextInput
-                  ref={passwordRef}
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="Enter your password"
-                  placeholderTextColor="#94a3b8"
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="current-password"
-                  returnKeyType="go"
-                  editable={!busy}
-                  onSubmitEditing={() => void submit()}
-                  accessibilityLabel="Password"
-                  style={{ flex: 1, color: "#0f172a", fontSize: 14.5, paddingVertical: 10 }}
-                />
-                <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={10} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"}>
-                  <Feather name={showPassword ? "eye-off" : "eye"} size={18} color="#64748b" />
-                </Pressable>
-              </View>
-            </View>
-
-            <Button title={busy ? "Verifying…" : "Sign In"} icon="log-in" variant="navy" size="lg" block loading={busy} onPress={() => void submit()} />
-
-            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, padding: 10, borderRadius: 11, backgroundColor: "#fffbeb", borderWidth: 1, borderColor: "#fde68a" }}>
-              <Feather name="star" size={14} color="#b45309" style={{ marginTop: 1 }} />
-              <Text style={{ flex: 1, color: "#92400e", fontSize: 12, lineHeight: 17 }}>
-                <Text style={{ fontWeight: "700" }}>Booked a free trial class?</Text> Sign in with your Trial ID, phone number or email and your password.
-              </Text>
-            </View>
-
-            {onSignUp ? <Button title="New here? Create a trial account" icon="user-plus" variant="gold" block disabled={busy} onPress={onSignUp} /> : null}
-
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 12, borderTopWidth: 1, borderTopColor: "#e2e8f0" }}>
-              <Text style={{ color: "#475569", fontSize: 12 }}>Verify Student or Teacher ID?</Text>
-              <Pressable
-                onPress={() => void openInApp("/verify")}
-                accessibilityRole="button"
-                style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 11, backgroundColor: "#ecfdf5", borderWidth: 1, borderColor: "#a7f3d0" }}
-              >
-                <Feather name="shield" size={15} color="#059669" />
-                <Text style={{ color: "#047857", fontSize: 12, fontWeight: "800" }}>Verify Member</Text>
-              </Pressable>
-            </View>
-          </View>
-
-          <Text style={{ marginTop: 18, color: "rgba(191,219,254,0.6)", fontSize: 11.5, textAlign: "center" }}>Student and teacher accounts are created by the academy. Staff and admins sign in on the website.</Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
-
-      <Sheet visible={resetOpen} onClose={() => setResetOpen(false)} title="Forgot Password" subtitle="Verify your email to choose a new password">
-        <PasswordResetFlow initialEmail={identifier.includes("@") ? identifier.trim() : ""} onDone={handleResetDone} />
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(148,163,184,0.3)" }}>
-          <Text style={{ color: "#64748b", fontSize: 12 }}>Need direct assistance?</Text>
-          <View style={{ flexDirection: "row", gap: 6 }}>
-            <Button title="WhatsApp" variant="ghost" size="sm" onPress={() => void openWhatsApp(SUPPORT_WHATSAPP, "Hello Fajr Academy Support, I need help resetting my password.")} />
-            <Button title="Call" icon="phone" variant="ghost" size="sm" onPress={() => void callPhone(SUPPORT_PHONE)} />
-          </View>
+    <SkyPage
+      sky="fajr"
+      overlap={OVERLAP}
+      gap={20}
+      bangla={lang === "bn"}
+      header={
+        <View style={{ paddingHorizontal: PAGE, paddingBottom: 26 }}>
+          <Row justify="space-between">
+            <SkyButton icon={BACK_ICON} label={tr("ফিরে যান", "Back")} onPress={onBack} />
+            <LangSwitch onSky />
+          </Row>
+          <T variant="display" color="onDark" accessibilityRole="header" style={{ marginTop: 20 }}>
+            {tr("লগইন করুন", "Log in")}
+          </T>
+          <T color="onDarkMuted">{tr("শিক্ষার্থী, শিক্ষক ও ট্রায়াল, সবার জন্য", "For students, teachers and trial students")}</T>
         </View>
-      </Sheet>
-    </LinearGradient>
+      }
+    >
+      <Card padding={20} style={{ borderRadius: 24, gap: 16 }}>
+        {changed ? <Banner tone="success" message={tr("পাসওয়ার্ড বদলানো হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন।", "Your password is changed. Log in with the new one.")} /> : endedNotice ? <Banner tone="warning" message={endedNotice} /> : null}
+        {error ? <Banner tone="danger" message={error} /> : null}
+        <Input
+          label={tr("ইমেইল বা আইডি", "Email or ID")}
+          icon="id-card"
+          value={identifier}
+          onChangeText={setIdentifier}
+          placeholder={tr("ইমেইল, আইডি বা ফোন নম্বর", "Email, ID or phone number")}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="username"
+          keyboardType="email-address"
+          returnKeyType="next"
+          editable={!busy}
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          accessibilityLabel={tr("ইমেইল, স্টুডেন্ট আইডি বা ট্রায়াল আইডি", "Email, Student ID or Trial ID")}
+        />
+        <View style={{ gap: 4 }}>
+          <Input
+            ref={passwordRef}
+            label={tr("পাসওয়ার্ড", "Password")}
+            icon="lock"
+            secure
+            value={password}
+            onChangeText={setPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="current-password"
+            returnKeyType="go"
+            editable={!busy}
+            onSubmitEditing={() => void submit()}
+            accessibilityLabel={tr("পাসওয়ার্ড", "Password")}
+          />
+          <TextLink title={tr("পাসওয়ার্ড ভুলে গেছেন?", "Forgot your password?")} onPress={() => onForgot(identifier.includes("@") ? identifier.trim() : "")} style={{ alignSelf: "flex-end" }} />
+        </View>
+        <Button title={busy ? tr("যাচাই হচ্ছে…", "Checking…") : tr("লগইন করুন", "Log in")} size="lg" block loading={busy} onPress={() => void submit()} />
+      </Card>
+
+      <ListGroup>
+        <ListItem icon="sun-horizon" title={tr("নতুন এসেছেন?", "New here?")} subtitle={tr("ফ্রি ট্রায়াল ক্লাস বুক করুন", "Book a free trial class")} onPress={busy ? undefined : onSignUp} />
+        <ListItem
+          icon="whatsapp"
+          iconTone="success"
+          iconWeight="fill"
+          title={tr("লগইনে সমস্যা হচ্ছে?", "Trouble logging in?")}
+          subtitle={tr("হোয়াটসঅ্যাপে সাহায্য নিন", "Get help on WhatsApp")}
+          onPress={() => void openWhatsApp(SUPPORT_WHATSAPP, "Hello Fajr Academy Support, I need assistance with my account login.")}
+          right={<IconButton icon="phone" weight="fill" background={c.surfaceAlt} color={c.text} accessibilityLabel={tr("ফোন করুন", "Call support")} onPress={() => void callPhone(SUPPORT_PHONE)} />}
+        />
+        <ListItem icon="seal-check" title={tr("আইডি যাচাই করুন", "Check an ID")} subtitle={tr("শিক্ষার্থী বা শিক্ষকের আইডি আসল কি না", "Is a student's or teacher's ID genuine?")} onPress={onVerify} />
+      </ListGroup>
+      <T variant="small" color="faint" center>
+        {tr("শিক্ষার্থী ও শিক্ষকের অ্যাকাউন্ট একাডেমি থেকে দেওয়া হয়। স্টাফ ও অ্যাডমিন ওয়েবসাইটে লগইন করবেন।", "Student and teacher accounts come from the academy. Staff and admins log in on the website.")}
+      </T>
+    </SkyPage>
   );
 }

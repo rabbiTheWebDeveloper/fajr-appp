@@ -1,6 +1,5 @@
 import React, { useLayoutEffect, useState } from "react";
-import { Animated, I18nManager, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
+import { Animated, I18nManager, Platform, View } from "react-native";
 import type { BottomTabNavigationOptions } from "@react-navigation/bottom-tabs";
 import { useNavigationState, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
@@ -10,7 +9,7 @@ import { AppHeader } from "@/navigation/AppHeader";
 import { ROUTE_TITLES, type RouteName } from "@/navigation/routes";
 import type { Palette } from "@/theme/palette";
 import { useTheme } from "@/theme/ThemeContext";
-import { DURATION, EASE, FORWARD, InTabsContext, isReduceMotion, markSlide, useReduceMotion, type IconName } from "@/ui";
+import { DURATION, EASE, FORWARD, Icon, type IconName, InTabsContext, isReduceMotion, markSlide, Text, useReduceMotion } from "@/ui";
 
 /**
  * Pages opened on top of each other: the new one comes in from the leading side while the one below moves part of
@@ -74,20 +73,26 @@ export function inTabs<P extends object>(Component: React.ComponentType<P>): Rea
   return TabScreen;
 }
 
-/** Look and behaviour shared by both portals' bottom tab bars */
-export function tabBarOptions(c: Palette, isDark: boolean, bottomInset: number): BottomTabNavigationOptions {
+/** Look and behaviour shared by every portal's bottom tab bar */
+export function tabBarOptions(c: Palette, bottomInset: number): BottomTabNavigationOptions {
   return {
-    tabBarActiveTintColor: isDark ? c.gold : c.navy,
+    tabBarActiveTintColor: c.primaryText,
     tabBarInactiveTintColor: c.textFaint,
-    // Room for the icon pill and the label, plus the phone's gesture bar underneath
-    tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.border, borderTopWidth: 1, elevation: 12, height: 64 + bottomInset, paddingTop: 6, paddingBottom: bottomInset + 6 },
-    tabBarLabelStyle: { fontSize: 10.5, fontWeight: "700", marginBottom: 2 },
+    // Room for the icon and the label, plus the phone's gesture bar underneath
+    tabBarStyle: { backgroundColor: c.tabBar, borderTopColor: c.border, borderTopWidth: 1, elevation: 0, height: TAB_BAR + bottomInset, paddingTop: 8, paddingBottom: bottomInset + 4 },
     tabBarHideOnKeyboard: true,
     sceneStyle: { backgroundColor: c.bg },
   };
 }
 
-/** The highlighted icon of the open tab: the pill opens out behind it when the tab is chosen */
+/** The height of the tab bar without the phone's gesture bar */
+export const TAB_BAR = 62;
+
+// Android marks the open tab with a pill behind its icon; on iPhone the filled icon and its colour are enough
+const PILLS = Platform.OS === "android";
+const PILL = { width: 56, height: 30, alignItems: "center", justifyContent: "center" } as const;
+
+/** The icon of the open tab: filled, and on Android with the pill that opens out behind it when the tab is chosen */
 function ActiveTabIcon({ icon, color, pillColor }: { icon: IconName; color: string; pillColor: string }) {
   // The tab bar keeps this copy of the icon mounted for every tab and only shows it for the open one
   const routeKey = useRoute().key;
@@ -101,35 +106,37 @@ function ActiveTabIcon({ icon, color, pillColor }: { icon: IconName; color: stri
 
   return (
     <View style={PILL}>
-      <Animated.View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, borderRadius: 14, backgroundColor: pillColor, opacity: open, transform: [{ scaleX: open.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }} />
-      <Feather name={icon} size={20} color={color} />
+      {PILLS ? <Animated.View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, borderRadius: 15, backgroundColor: pillColor, opacity: open, transform: [{ scaleX: open.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }} /> : null}
+      <Icon name={icon} size={25} color={color} weight="fill" />
     </View>
   );
 }
 
-const PILL = { width: 46, height: 28, alignItems: "center", justifyContent: "center" } as const;
-
-/** One tab's options: title in the app bar, icon with the active pill, short label */
-export function tabOptions(route: RouteName, icon: IconName, label: string, c: Palette, isDark: boolean): BottomTabNavigationOptions {
+/** One tab's options: the page's title (none on a home page, which opens with the sky), its icon and a short label */
+export function tabOptions(route: RouteName, icon: IconName, label: string, c: Palette): BottomTabNavigationOptions {
   return {
     title: label,
-    header: () => <AppHeader title={ROUTE_TITLES[route]} />,
+    headerShown: !HOME_TABS.has(route),
+    header: ({ options }) => <AppHeader title={ROUTE_TITLES[route]} right={options.headerRight?.({ canGoBack: false })} />,
     tabBarAccessibilityLabel: ROUTE_TITLES[route],
     tabBarIcon: ({ focused, color }) =>
       focused ? (
-        <ActiveTabIcon icon={icon} color={color} pillColor={isDark ? "rgba(223,183,108,0.14)" : "rgba(11,26,69,0.08)"} />
+        <ActiveTabIcon icon={icon} color={color} pillColor={c.primarySoft} />
       ) : (
         <View style={PILL}>
-          <Feather name={icon} size={20} color={color} />
+          <Icon name={icon} size={25} color={color} weight="regular" />
         </View>
       ),
-    tabBarLabel: ({ color, children }) => (
-      <Text numberOfLines={1} style={{ color, fontSize: 10.5, fontWeight: "700" }}>
+    tabBarLabel: ({ focused, color, children }) => (
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ color, fontSize: 12, lineHeight: 16, fontWeight: focused ? "700" : "500" }}>
         {children}
       </Text>
     ),
   };
 }
+
+/** Pages that paint their own top: the sky */
+const HOME_TABS: ReadonlySet<RouteName> = new Set<RouteName>(["StudentDashboard", "TeacherDashboard", "TrialHome", "GuestHome", "StudentTools", "GuestPrayer"]);
 
 /** A light tick each time a tab is pressed */
 export const tabListeners = { tabPress: () => tapFeedback() };

@@ -2,7 +2,8 @@
 
 The phone app for **students**, **teachers** and **trial students** of Fajr Academy. It is a native React Native app (Expo SDK 58,
 React Native 0.88) that signs in to the same server as the website, `https://app.fajracademy.io`, and uses the
-same `/api` routes, so it needs no server changes. Staff and admin accounts are told to use the website.
+same `/api` routes. The one route made for the app is the free trial sign-up (docs/trial-signup-api.md); without it the app
+offers the website's booking form and WhatsApp instead. Staff and admin accounts are told to use the website.
 
 | | |
 |---|---|
@@ -57,23 +58,35 @@ src/
   auth/                 AuthContext: sign in / out, session restore, role check
   navigation/           Root / Guest / Student / Teacher / Trial navigators, app bar, route names, website-path mapping
   notifications/        bell inbox, on-phone class reminders
-  theme/                colours (light + dark) and the theme switch
+  theme/                colours (light + dark), fonts, the sky's colours for each prayer, and the theme switch
+  sky/                  the home pages' sky header, which follows the current prayer: SkyScreen, the prayer arc and times
   ui/                   the UI kit every screen is built from; motion.tsx holds the app's one set of timings and
                         transitions (forward slides in from the leading side, back from the other)
   lib/                  formatting + academy-time helpers, files (pick / upload / PDF), device helpers,
                         and logic files copied unchanged from the website
   config/               teacher onboarding steps and community links (copied from the website)
-  screens/auth          welcome slider, login, forgot password
-  screens/guest         open to everyone, no sign-in: Home, Prayer Times, Qur'an, Du'a & Masala, and the free trial
-                        sign-up (needs one server route: docs/trial-signup-api.md)
-  screens/student       Dashboard, My Classes, Islamic Tools, Schedule, Payments, Certificate, Feedback,
-                        Leaderboard, Settings, More
-  screens/teacher       Dashboard, My Classes, Monthly Report, My Students, Learning Materials, Salary,
-                        Schedule, Trial Classes, Helpdesk, CEO Direct Line, Student Feedback, Leaderboard,
-                        Announcements, Settings, More
-  screens/trial         the trial portal: Home (next trial, admission and Pay Now), My Trials, Courses,
-                        Reviews, Profile
+  screens/auth          welcome, login, new password
+  screens/guest         open to everyone, no sign-in: Home, Prayer times, Qur'an, Du'a and masala, Our teachers, Check an
+                        ID, and the free trial sign-up (docs/trial-signup-api.md)
+  screens/shared        used by more than one portal: notifications, appearance, help, recent logins
+  screens/student       Home, My classes, Schedule, Ibadah, More; Payments, Certificate, Feedback, Leaderboard, Settings
+  screens/teacher       Home, Classes, Schedule, Salary, More; Monthly report, My students, Trial classes, free teaching
+                        times, Learning materials, Helpdesk, CEO direct line, Student feedback, Leaderboard,
+                        Announcements, Settings
+  screens/trial         the trial portal: Home, My trials, Courses, Reviews, Profile, Admission
 ```
+
+## The look
+
+The design is in docs/design (one PDF of the whole app). Keep to it when adding a page:
+
+- Build from `@/ui` and take every colour from `useTheme()`, so light and dark both work.
+- The home pages open with the sky (`SkyScreen`). Tab pages have a large title, other pages a back button and a title. The
+  navigator draws the title, so a page never repeats it.
+- One main button on a page. Gold only marks something special. No upper-case labels, and no emoji as decoration.
+- Dates read "5 Nov 2026" on screen (`formatDate`, `formatDateTime`). PDFs keep the website's wording.
+- Fonts are Anek Bangla (Bangla and English) and Amiri (Arabic); icons are Phosphor. The files and their licences are in
+  `assets/fonts`. A new icon is added to `src/ui/glyphs.ts`.
 
 ## How it relates to the website
 
@@ -88,7 +101,7 @@ src/
   `lib/trial/config.ts`; when re-copying, keep the `typeof process` guard on `ADMISSION_WHATSAPP`).
   `islamic-data.ts` differs from the website on purpose: the app works out Asr by the Hanafi school (shadow factor 2, the
   website uses 1.5). Keep that line when re-copying.
-- On screen the teaching staff are called "Instructor", as on the website. Code, routes and API names keep `teacher`.
+- On screen the teaching staff are called "Teacher", as on the website.
 - Answers are cached in memory only, for up to 10 minutes, and forgotten after any change is saved and on sign-in or
   sign-out. Pass `{ cache: false }` to `useFetch` for forms and amounts to pay.
 - Sign-in: the server sets an `auth_token` cookie valid for 7 days. The app stores it encrypted on the phone

@@ -1,7 +1,7 @@
 import { ApiError, apiRaw } from "@/api/client";
-import { DAY_SHORT, MONTH_SHORT, academyClock, academyDateKey, formatClock, formatDate, shiftDateKey } from "@/lib/format";
+import { DAY_SHORT, MONTH_SHORT, academyClock, academyDateKey, formatClock, shiftDateKey } from "@/lib/format";
 import type { Tone } from "@/theme/palette";
-import type { IconName, MIconName } from "@/ui";
+import type { IconName, Option } from "@/ui";
 
 /* ═══════════════════════════════ Types ═══════════════════════════════ */
 
@@ -52,9 +52,7 @@ export interface Category {
   /** Exact label: the API stores it in `tags[0]`, do not rename */
   label: string;
   short: string;
-  icon?: IconName;
-  mIcon?: MIconName;
-  tone: Tone;
+  icon: IconName;
   desc: string;
 }
 
@@ -82,50 +80,50 @@ export interface TicketMutationReply {
 export const TICKETS_PATH = "/api/teacher-portal/tickets";
 
 export const CATEGORIES: Category[] = [
-  { label: "Head of Curriculum and Teacher Development", short: "Curriculum & Development", icon: "book-open", tone: "violet", desc: "Curriculum guidance, pedagogy, syllabus & training" },
-  { label: "Salary Issue", short: "Salary", mIcon: "cash", tone: "success", desc: "Pay calculations, invoices, deductions, payouts" },
-  { label: "Student Issue", short: "Student", mIcon: "school-outline", tone: "info", desc: "Attendance, behaviour, level mismatch, progress" },
-  { label: "Class & Schedule Issue", short: "Class & Schedule", mIcon: "calendar-clock", tone: "warning", desc: "Rescheduling, overlapping batches, class links" },
-  { label: "IT & Portal Support", short: "IT & Portal", mIcon: "laptop", tone: "primary", desc: "App login, mic/camera, portal bugs" },
-  { label: "Payment & Fee Issue", short: "Payment & Fees", mIcon: "receipt-text-outline", tone: "primary", desc: "Student billing verification, invoice status" },
-  { label: "HR & Leave Inquiry", short: "HR & Leave", icon: "briefcase", tone: "danger", desc: "Leave requests, emergency notice, documents" },
-  { label: "Academic Support", short: "Academic", mIcon: "creation", tone: "violet", desc: "Exam materials, curriculum guidelines" },
-  { label: "General Feedback & Other", short: "General", icon: "message-square", tone: "neutral", desc: "Other operational questions or suggestions" },
+  { label: "Class & Schedule Issue", short: "Class and schedule", icon: "calendar", desc: "Rescheduling, overlaps, class links" },
+  { label: "Student Issue", short: "Student", icon: "student", desc: "Attendance, behaviour, level, progress" },
+  { label: "Salary Issue", short: "Salary", icon: "wallet", desc: "Calculations, deductions, payouts" },
+  { label: "IT & Portal Support", short: "App and portal", icon: "smartphone", desc: "Login, mic or camera, app problems" },
+  { label: "HR & Leave Inquiry", short: "HR and leave", icon: "briefcase", desc: "Leave requests, documents" },
+  { label: "Head of Curriculum and Teacher Development", short: "Curriculum and training", icon: "book-open", desc: "Syllabus, teaching methods, training" },
+  { label: "Academic Support", short: "Academic", icon: "graduation-cap", desc: "Exam materials, course guidelines" },
+  { label: "Payment & Fee Issue", short: "Student fees", icon: "receipt", desc: "A student's payment or invoice" },
+  { label: "General Feedback & Other", short: "Something else", icon: "message-square", desc: "Other questions and suggestions" },
 ];
 
 export const STATUS_META: Record<TicketStatus, { label: string; tone: Tone }> = {
-  open: { label: "Open", tone: "info" },
-  "in-progress": { label: "In Progress", tone: "warning" },
-  "on-hold": { label: "On Hold", tone: "violet" },
+  open: { label: "Sent", tone: "primary" },
+  "in-progress": { label: "In review", tone: "warning" },
+  "on-hold": { label: "On hold", tone: "neutral" },
   resolved: { label: "Resolved", tone: "success" },
   closed: { label: "Closed", tone: "neutral" },
 };
 
-export const PRIORITIES: { key: Priority; label: string; hint: string; tone: Tone }[] = [
-  { key: "low", label: "Low", hint: "Whenever convenient", tone: "neutral" },
-  { key: "medium", label: "Normal", hint: "Within a business day", tone: "primary" },
-  { key: "high", label: "High", hint: "Affecting my classes", tone: "warning" },
-  { key: "urgent", label: "Urgent", hint: "Class blocked now", tone: "danger" },
+export const PRIORITIES: (Option<Priority> & { description: string })[] = [
+  { value: "low", label: "Low", description: "Whenever it suits" },
+  { value: "medium", label: "Normal", description: "Within a working day" },
+  { value: "high", label: "High", description: "It affects my classes" },
+  { value: "urgent", label: "Urgent", description: "A class cannot go on" },
 ];
 
 export const STATUS_TABS: { key: StatusTab; label: string }[] = [
   { key: "all", label: "All" },
-  { key: "open", label: "Open" },
-  { key: "in-progress", label: "In Progress" },
-  { key: "on-hold", label: "On Hold" },
+  { key: "open", label: "Sent" },
+  { key: "in-progress", label: "In review" },
+  { key: "on-hold", label: "On hold" },
   { key: "resolved", label: "Resolved" },
   { key: "closed", label: "Closed" },
 ];
 
 export const FAQ_ITEMS = [
-  { q: "How fast does the Teacher Support Team respond?", a: "Our academic and administrative team operates Saturday through Thursday. Tickets are reviewed within 2 to 4 business hours, with full resolutions typically completed within 24 hours." },
-  { q: "Why can I only have 1 active ticket at a time?", a: "To ensure prioritized, individual focus on each issue without duplicated requests, teachers can maintain one active (Open / In-Progress) ticket at a time. You can send unlimited replies inside that ticket thread, and submit a new ticket as soon as the current one is resolved." },
-  { q: "How do I report a student absent or unassigned?", a: "Select 'Student Issue' as your category and mention the Student's Full Name, Batch/Course, and the specific date or problem. Our coordinator will follow up directly with the guardian." },
-  { q: "When is monthly teacher salary calculated and distributed?", a: "Salaries are processed by the accounts department between the 1st and 7th of every calendar month. If you notice any discrepancy in class counts, submit a 'Salary Issue' ticket before the 5th." },
-  { q: "Can I reopen or follow up on a resolved ticket?", a: "No. Once a ticket is marked resolved or closed, it is permanently finalized and cannot be reopened. You can review the full resolution history and submit your satisfaction rating. For an entirely new concern, create a new ticket." },
+  { q: "How fast will I get a reply?", a: "Coordinators work Saturday to Thursday. They look at a ticket within 2 to 4 working hours, and most are solved within 24 hours." },
+  { q: "Why can I have only one open ticket?", a: "So that each matter gets full attention and nothing is asked twice. You can write as many replies in it as you need, and start a new one as soon as it is resolved." },
+  { q: "How do I report a student who is absent or not assigned?", a: "Choose Student, and write the student's full name, the course, and the date or the problem. The coordinator then speaks to the guardian." },
+  { q: "When is the salary worked out and paid?", a: "Accounts does it between the 1st and the 7th of every month. If your class count looks wrong, send a Salary ticket before the 5th." },
+  { q: "Can I open a resolved ticket again?", a: "No, a resolved or closed ticket is final. You can still read it and rate the help you got. For something new, start a new ticket." },
 ];
 
-export const QUICK_REPLIES = ["Thank you for the update!", "Issue is now resolved, thank you.", "Understood. I will wait for further notice.", "Please see the updated details above."];
+export const QUICK_REPLIES = ["Thank you for the update.", "It is solved now, thank you.", "Understood, I will wait.", "Please see the new details above."];
 
 export const RATING_LABELS = ["", "Poor", "Fair", "Good", "Great", "Excellent"];
 export const PAGE_SIZE = 10;
@@ -136,7 +134,7 @@ export const EMPTY_COUNTS: Record<TicketStatus, number> = { open: 0, "in-progres
 export const isActiveStatus = (s?: string) => s === "open" || s === "in-progress" || s === "on-hold";
 export const isFinalStatus = (s?: string) => s === "resolved" || s === "closed";
 export const statusMeta = (s?: string) => STATUS_META[s as TicketStatus] ?? STATUS_META.open;
-export const priorityMeta = (p?: string) => PRIORITIES.find((x) => x.key === p) ?? PRIORITIES[1];
+export const priorityMeta = (p?: string) => PRIORITIES.find((x) => x.value === p) ?? PRIORITIES[1];
 export const ticketCode = (t: TicketItem) => t.ticketId || t._id.slice(-6).toUpperCase();
 export const isOwnMessage = (m: TicketMessage) => m.senderModel === "Teacher";
 
@@ -157,7 +155,7 @@ export function resolveCategory(t: Pick<TicketItem, "tags" | "category" | "title
   if (byLabel) return byLabel;
   const raw = currentWording(t.category) || "general";
   const name = raw.charAt(0).toUpperCase() + raw.slice(1);
-  return { label: name, short: name, icon: "message-square", tone: "neutral", desc: "" };
+  return { label: name, short: name, icon: "message-square", desc: "" };
 }
 
 /** Removes staff-only notes and the auto-copied description that the API stores as the first message. */
@@ -189,31 +187,12 @@ export function mergeTicket(old: TicketItem | undefined | null, upd: TicketItem)
   };
 }
 
-/** "Nov 5, 2026" (academy time) */
-export function formatTicketDate(iso?: string | null): string {
-  return formatDate(iso, "medium");
-}
-
 /** "2:30 PM" (academy time) */
 export function formatTicketTime(iso?: string | null): string {
   return formatClock(iso, "");
 }
 
-export function ticketTimeAgo(iso?: string | null): string {
-  if (!iso) return "";
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return "";
-  const mins = Math.floor((Date.now() - then) / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return formatTicketDate(iso);
-}
-
-/** The day separator of the conversation: "Today", "Yesterday" or "Thu, Nov 5" (with the year when it is not this year) */
+/** The day separator of the conversation: "Today", "Yesterday" or "Thu, 5 Nov" (with the year when it is not this year) */
 export function dayLabel(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
@@ -223,7 +202,7 @@ export function dayLabel(iso: string): string {
   if (key === shiftDateKey(today, -1)) return "Yesterday";
   const clock = academyClock(date);
   const year = clock.getUTCFullYear();
-  return `${DAY_SHORT[clock.getUTCDay()]}, ${MONTH_SHORT[clock.getUTCMonth()]} ${clock.getUTCDate()}${year !== Number(today.slice(0, 4)) ? `, ${year}` : ""}`;
+  return `${DAY_SHORT[clock.getUTCDay()]}, ${clock.getUTCDate()} ${MONTH_SHORT[clock.getUTCMonth()]}${year !== Number(today.slice(0, 4)) ? ` ${year}` : ""}`;
 }
 
 /**
@@ -236,6 +215,6 @@ export async function ticketMutation(method: "POST" | "PUT" | "PATCH", body: Rec
     if (reply.data?.success) return { data: reply.data };
     return { error: reply.data?.message || fallback };
   } catch (e) {
-    return { error: e instanceof ApiError && e.message ? e.message : "Network error. Please try again." };
+    return { error: e instanceof ApiError && e.message ? e.message : "No internet connection. Please try again." };
   }
 }

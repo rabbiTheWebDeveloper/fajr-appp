@@ -1,117 +1,92 @@
-import React, { useCallback, useState } from "react";
-import { Pressable, View } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
+import React from "react";
+import { Image, View } from "react-native";
+import Constants from "expo-constants";
 
 import { openWhatsApp } from "@/lib/device";
+import { banglaDigits } from "@/lib/format";
 import { useFetch } from "@/lib/hooks";
 import { useNav } from "@/navigation/nav";
-import type { RouteName, RouteParams } from "@/navigation/routes";
 import { useGuestLang } from "@/screens/guest/GuestLang";
 import { TRIAL_WHATSAPP, openCourses, type PublicCourse } from "@/screens/guest/trial-signup";
-import { GradientIcon } from "@/screens/student/dashboard/parts";
-import PrayerTimesCompact from "@/screens/student/dashboard/PrayerTimesCompact";
-import type { GradientName } from "@/theme/palette";
-import { useTheme } from "@/theme/ThemeContext";
-import { Button, Card, ErrorState, GradientCard, IconChip, ListItem, MIcon, Row, Screen, SectionHeader, SkeletonList, T, TileGrid, type MIconName } from "@/ui";
+import { SkyScreen } from "@/sky/SkyScreen";
+import { Button, Card, ErrorState, ListGroup, ListItem, Section, SkeletonList, T } from "@/ui";
 
-interface Tile {
-  route: RouteName;
-  params?: RouteParams;
-  icon: MIconName;
-  gradient: GradientName;
-  bn: string;
-  en: string;
-}
+const LEVELS: Record<string, [bn: string, en: string]> = {
+  beginner: ["নতুনদের জন্য", "For beginners"],
+  intermediate: ["যাঁরা কিছুটা জানেন", "For those who know the basics"],
+  advanced: ["যাঁরা আরও এগোতে চান", "For advanced learners"],
+};
 
-const TILES: Tile[] = [
-  { route: "GuestQuran", icon: "book-open-page-variant", gradient: "blue", bn: "কুরআন তেলাওয়াত", en: "Qur'an recitation" },
-  { route: "GuestPrayer", icon: "mosque", gradient: "emerald", bn: "নামাজের সময়", en: "Prayer times" },
-  { route: "GuestDuas", params: { tab: "duas" }, icon: "hands-pray", gradient: "amber", bn: "দৈনন্দিন দোয়া", en: "Daily du'as" },
-  { route: "GuestDuas", params: { tab: "masala" }, icon: "comment-question-outline", gradient: "violet", bn: "মাসলা-মাসায়েল", en: "Masala (Q&A)" },
-];
-
-/** The first page for visitors: the next prayer, the free Islamic tools, and the way into a free trial class */
+/** The first page for visitors: the sky and the next prayer, a free trial class, the daily tools and the courses */
 export default function GuestHomeScreen() {
-  const { c } = useTheme();
   const nav = useNav();
-  const { tr } = useGuestLang();
+  const { tr, lang } = useGuestLang();
   const { data, loading, error, refreshing, refresh, retry } = useFetch<{ courses?: PublicCourse[] }>("/api/courses", { limit: 50 }, { refetchOnFocus: false });
   const courses = openCourses(data?.courses);
-
-  // The prayer card reads the chosen city when it mounts: made anew on return, it follows a city picked on the prayer tab
-  const [visit, setVisit] = useState(0);
-  useFocusEffect(useCallback(() => setVisit((n) => n + 1), []));
+  const version = Constants.expoConfig?.version ?? "";
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing}>
-      <GradientCard gradient="navy" padding={18}>
-        <View style={{ gap: 12 }}>
-          <View style={{ gap: 4 }}>
-            <T variant="h2" color="onDark" style={{ lineHeight: 30, letterSpacing: 0 }}>
-              {tr("একটি ফ্রি ট্রায়াল ক্লাস নিন", "Take a free trial class")}
-            </T>
-            <T variant="small" color="onDarkMuted" style={{ lineHeight: 20 }}>
-              {tr("অভিজ্ঞ শিক্ষকের সঙ্গে ওয়ান-টু-ওয়ান কুরআন, তাজবিদ ও আরবি। কোনো পেমেন্ট লাগবে না।", "One-to-one Qur'an, Tajweed and Arabic with an experienced teacher. No payment needed.")}
-            </T>
-          </View>
-          <Button title={tr("ফ্রি ট্রায়াল বুক করুন", "Book a free trial")} icon="calendar" variant="gold" size="lg" block onPress={() => nav.go("GuestTrial", { mode: "book" })} />
-          <Pressable onPress={() => nav.go("GuestTrial", { mode: "account" })} accessibilityRole="button" hitSlop={6} style={{ alignSelf: "center", minHeight: 32, justifyContent: "center" }}>
-            <T variant="smallStrong" color="onDark">
-              {tr("শুধু ট্রায়াল অ্যাকাউন্ট খুলুন", "Only create a trial account")} →
-            </T>
-          </Pressable>
+    <SkyScreen
+      bangla={lang === "bn"}
+      onRefresh={refresh}
+      refreshing={refreshing}
+      heading={
+        <View style={{ flex: 1 }}>
+          <Image source={require("../../../assets/logo-white.png")} resizeMode="contain" accessibilityLabel="Fajr Academy" style={{ width: 96, height: 44 }} />
         </View>
-      </GradientCard>
-
-      <PrayerTimesCompact key={visit} />
-
-      <TileGrid columns={2} gap={12}>
-        {TILES.map((tile) => (
-          <Card key={tile.en} padding={14} onPress={() => nav.go(tile.route, tile.params && { ...tile.params })} style={{ flex: 1 }}>
-            <View style={{ gap: 10 }}>
-              <GradientIcon mIcon={tile.icon} gradient={tile.gradient} />
-              <T variant="bodyStrong" style={{ lineHeight: 22 }}>
-                {tr(tile.bn, tile.en)}
-              </T>
-            </View>
-          </Card>
-        ))}
-      </TileGrid>
-
-      <View style={{ gap: 10 }}>
-        <SectionHeader icon="book-open" title={tr("আমাদের কোর্স", "Our courses")} subtitle={tr("যেকোনো কোর্স ফ্রি ট্রায়ালে দেখে নিন", "Try any of them with a free class")} />
-        {!data && loading ? (
-          <SkeletonList count={3} lines={1} />
-        ) : !data && error ? (
-          <Card>
-            <ErrorState compact title={tr("কোর্সের তালিকা আনা যায়নি", "Could not load the courses")} message={error} onRetry={retry} />
-          </Card>
-        ) : courses.length ? (
-          <Card padding={0}>
-            {courses.map((course, i) => (
-              <ListItem
-                key={course._id}
-                title={course.title}
-                left={<IconChip icon="book" tone="primary" size={34} />}
-                onPress={() => nav.go("GuestTrial", { mode: "book", courseId: course._id })}
-                style={i ? { borderTopWidth: 1, borderTopColor: c.border } : undefined}
-              />
-            ))}
-          </Card>
-        ) : null}
-      </View>
-
-      <Card onPress={() => void openWhatsApp(TRIAL_WHATSAPP, "Assalamu Alaikum, I would like to know more about Fajr Academy.")}>
-        <Row gap={12}>
-          <MIcon name="whatsapp" size={26} color={c.success} />
-          <View style={{ flex: 1 }}>
-            <T variant="bodyStrong">{tr("কোনো প্রশ্ন আছে?", "Any questions?")}</T>
-            <T variant="small" color="muted">
-              {tr("হোয়াটসঅ্যাপে আমাদের সঙ্গে কথা বলুন", "Talk to us on WhatsApp")}
-            </T>
+      }
+      actions={<Button title={tr("লগইন", "Log in")} variant="glass" size="sm" onPress={() => nav.go("GuestLogin")} />}
+      lead={
+        <Card padding={20} style={{ borderRadius: 24, gap: 14 }}>
+          <View style={{ gap: 4 }}>
+            <T variant="h2">{tr("একটি ফ্রি ট্রায়াল ক্লাস নিন", "Take a free trial class")}</T>
+            <T color="muted">{tr("অভিজ্ঞ শিক্ষকের সঙ্গে ওয়ান-টু-ওয়ান। কোনো পেমেন্ট লাগবে না।", "One-to-one with an experienced teacher. No payment needed.")}</T>
           </View>
-        </Row>
-      </Card>
-    </Screen>
+          <Button title={tr("ফ্রি ট্রায়াল বুক করুন", "Book a free trial")} size="lg" block onPress={() => nav.go("GuestTrial", { mode: "book" })} />
+        </Card>
+      }
+    >
+      <Section title={tr("প্রতিদিনের আমল", "Every day")}>
+        <ListGroup>
+          <ListItem icon="book-open" title={tr("কুরআন তেলাওয়াত", "Qur'an recitation")} subtitle={tr("আয়াত ধরে শুনুন ও মিলিয়ে পড়ুন", "Listen ayah by ayah and recite along")} onPress={() => nav.go("GuestQuran")} />
+          <ListItem icon="hands-praying" title={tr("দৈনন্দিন দোয়া", "Daily du'as")} subtitle={tr("উচ্চারণ ও অর্থসহ", "With recitation and meaning")} onPress={() => nav.go("GuestDuas", { tab: "duas" })} />
+          <ListItem icon="chats" title={tr("মাসলা-মাসায়েল", "Masala")} subtitle={tr("সূত্রসহ সংক্ষিপ্ত উত্তর", "Short answers with their sources")} onPress={() => nav.go("GuestDuas", { tab: "masala" })} />
+        </ListGroup>
+      </Section>
+
+      {!data && loading ? (
+        <Section title={tr("আমাদের কোর্স", "Our courses")}>
+          <SkeletonList count={3} lines={1} />
+        </Section>
+      ) : !data && error ? (
+        <Section title={tr("আমাদের কোর্স", "Our courses")}>
+          <ErrorState compact title={tr("কোর্সের তালিকা আনা যায়নি", "Could not load the courses")} message={error} onRetry={retry} />
+        </Section>
+      ) : courses.length ? (
+        <Section title={tr("আমাদের কোর্স", "Our courses")}>
+          <ListGroup inset={16}>
+            {courses.map((course) => {
+              const level = course.level ? LEVELS[course.level] : undefined;
+              return <ListItem key={course._id} title={course.title} titleLines={2} subtitle={level ? tr(level[0], level[1]) : undefined} onPress={() => nav.go("GuestTrial", { mode: "book", courseId: course._id })} />;
+            })}
+          </ListGroup>
+        </Section>
+      ) : null}
+
+      <ListGroup>
+        <ListItem icon="teacher" title={tr("আমাদের শিক্ষক", "Our teachers")} subtitle={tr("কারা পড়ান, কী তাঁদের যোগ্যতা", "Who teaches here, and their background")} onPress={() => nav.go("GuestTeachers")} />
+        <ListItem
+          icon="whatsapp"
+          iconTone="success"
+          iconWeight="fill"
+          title={tr("কোনো প্রশ্ন আছে?", "Any questions?")}
+          subtitle={tr("হোয়াটসঅ্যাপে আমাদের সঙ্গে কথা বলুন", "Talk to us on WhatsApp")}
+          onPress={() => void openWhatsApp(TRIAL_WHATSAPP, "Assalamu Alaikum, I would like to know more about Fajr Academy.")}
+        />
+      </ListGroup>
+      <T variant="small" color="faint" center>
+        {tr(`ফজর একাডেমি ${banglaDigits(version)}`, `Fajr Academy ${version}`)}
+      </T>
+    </SkyScreen>
   );
 }

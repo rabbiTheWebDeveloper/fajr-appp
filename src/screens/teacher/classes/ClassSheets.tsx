@@ -1,12 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
 
-import { useTheme } from "@/theme/ThemeContext";
-import { radius, toneColors } from "@/theme/palette";
-import { Button, Icon, Input, Row, Sheet, T } from "@/ui";
+import { Button, Choices, Input, Sheet } from "@/ui";
 
 import { useLast } from "@/screens/teacher/classes/parts";
-import { CLASS_TYPES, classStudent, classTypeTone, type ClassSession, type ClassType } from "@/screens/teacher/classes/types";
+import { CLASS_TYPES, classStudent, type ClassSession, type ClassType } from "@/screens/teacher/classes/types";
 
 /* ───────────────────────── Meeting link editor ───────────────────────── */
 
@@ -51,22 +48,19 @@ export function MeetLinkSheet({ cls, onClose, onSave }: MeetLinkSheetProps) {
       visible={!!cls}
       onClose={onClose}
       title={shown?.meetLink ? "Edit meeting link" : "Add meeting link"}
-      subtitle={shown ? [student?.fullName, shown.classId].filter(Boolean).join(" · ") : undefined}
+      subtitle={shown ? [student?.fullName, shown.classId].filter(Boolean).join(", ") : undefined}
       footer={
-        <Row gap={10}>
-          <Button title="Cancel" variant="secondary" block style={{ flex: 1 }} onPress={onClose} />
-          <Button title="Save Link" icon="check" block style={{ flex: 1 }} loading={saving} disabled={!link.trim()} onPress={() => void save()} />
-        </Row>
+        <Button title="Save link" size="lg" block loading={saving} disabled={!link.trim()} onPress={() => void save()} />
       }
     >
       <Input
-        label="Meeting Link"
+        label="Meeting link"
         required
         icon="video"
         value={link}
         onChangeText={setLink}
         placeholder="https://meet.google.com/xxx-xxxx-xxx"
-        hint="Meeting link is required. Paste your Google Meet, Zoom, or video call link here."
+        hint="Paste your Google Meet, Zoom or other video call link."
         error={error || undefined}
         autoCapitalize="none"
         autoCorrect={false}
@@ -89,33 +83,20 @@ interface ClassTypeSheetProps {
 
 /** Regular / Retake / Make-up: can be changed until the class starts */
 export function ClassTypeSheet({ cls, onClose, onPick }: ClassTypeSheetProps) {
-  const { c } = useTheme();
   const shown = useLast(cls);
   const current = shown?.classType || "regular";
 
   return (
-    <Sheet visible={!!cls} onClose={onClose} title="Class Type" subtitle={shown?.classId || undefined}>
-      {CLASS_TYPES.map((option) => {
-        const active = option.value === current;
-        const tone = toneColors(c, classTypeTone(option.value));
-        return (
-          <Pressable
-            key={option.value}
-            onPress={() => {
-              if (shown) onPick(shown, option.value);
-            }}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: active }}
-            style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: active ? 2 : 1, borderColor: active ? tone.solid : c.border, backgroundColor: active ? tone.bg : "transparent" }}
-          >
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: tone.solid }} />
-            <T variant="bodyStrong" color={active ? tone.fg : "text"} style={{ flex: 1 }}>
-              {option.label}
-            </T>
-            {active ? <Icon name="check" size={18} color={tone.fg} /> : null}
-          </Pressable>
-        );
-      })}
+    <Sheet visible={!!cls} onClose={onClose} title="Class type" subtitle="It can be changed until the class starts.">
+      <Choices<ClassType>
+        columns={3}
+        accessibilityLabel="Class type"
+        value={current as ClassType}
+        options={CLASS_TYPES}
+        onChange={(classType) => {
+          if (shown) onPick(shown, classType);
+        }}
+      />
     </Sheet>
   );
 }

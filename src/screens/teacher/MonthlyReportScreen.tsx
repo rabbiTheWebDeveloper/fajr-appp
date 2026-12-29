@@ -1,41 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { View } from "react-native";
 
 import { errorMessage } from "@/api/client";
 import { shareHtmlAsPdf } from "@/lib/files";
-import { academyMonthKey, formatDateTime, formatMonthKey } from "@/lib/format";
+import { academyDateKey, academyMonthKey, formatDateTime, formatMonthKey } from "@/lib/format";
 import { useDebounced, useFetch } from "@/lib/hooks";
-import { useTheme } from "@/theme/ThemeContext";
-import { radius } from "@/theme/palette";
-import {
-  Banner,
-  Button,
-  Card,
-  DateField,
-  EmptyState,
-  ErrorState,
-  Icon,
-  IconChip,
-  MonthPicker,
-  Pagination,
-  Row,
-  Screen,
-  SearchBar,
-  Segmented,
-  Select,
-  Sheet,
-  SkeletonList,
-  SkeletonTiles,
-  StatTile,
-  SwitchView,
-  T,
-  TileGrid,
-  toast,
-  monthOrder,
-  type ScrollViewRef,
-} from "@/ui";
+import { useHeaderAction } from "@/navigation/AppHeader";
 import { MonthCalendar } from "@/screens/teacher/monthly/MonthCalendar";
-import { SessionDetails } from "@/screens/teacher/monthly/parts";
+import { SessionRow, SessionSheet } from "@/screens/teacher/monthly/parts";
 import { buildReportHtml } from "@/screens/teacher/monthly/pdf";
 import {
   CLASS_MONTHLY_PATH,
@@ -43,100 +15,115 @@ import {
   PAGE_SIZE,
   hoursAndMinutes,
   loadAllSessions,
-  longDateLabel,
-  monthDayLabel,
+  sessionDateKey,
   useMonthSessions,
+  weekdayDateLabel,
   type MonthlyReply,
   type PageInfo,
+  type Session,
 } from "@/screens/teacher/monthly/utils";
+import { Banner, Card, DateField, EmptyState, ErrorState, ListGroup, monthOrder, MonthPicker, Pagination, Row, Screen, type ScrollViewRef, SearchBar, Section, Segmented, Select, SkeletonList, SkeletonTiles, StatTile, SwitchView, T, TextLink, TileGrid, toast } from "@/ui";
 
 type ViewMode = "calendar" | "list";
 
 const STATUS_OPTIONS = [
-  { value: "", label: "All Status" },
+  { value: "", label: "Any status" },
   { value: "scheduled", label: "Scheduled" },
-  { value: "in-progress", label: "In Progress" },
+  { value: "in-progress", label: "In progress" },
   { value: "paused", label: "Paused" },
   { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
 ];
 
 const ATTENDANCE_OPTIONS = [
-  { value: "", label: "All Attendance" },
+  { value: "", label: "Any attendance" },
   { value: "present", label: "Present" },
   { value: "absent", label: "Absent" },
-  { value: "not-marked", label: "Not Marked" },
+  { value: "not-marked", label: "Not marked" },
 ];
 
 const FIRST_PAGE: PageInfo = { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 };
+const NO_FILTERS = { date: "", status: "", attendance: "" };
 
-/** Teacher › Classes › Monthly Class & Date-wise Report */
+/** Teacher "Monthly report": the month's figures, its days, every class of it, and the whole as a PDF */
 export default function TeacherMonthlyReportScreen() {
-  const { c } = useTheme();
-
   const [month, setMonth] = useState(() => academyMonthKey());
-  const [selectedDate, setSelectedDate] = useState("");
+  const [day, setDay] = useState(() => academyDateKey());
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [attFilter, setAttFilter] = useState("");
+  const [filters, setFilters] = useState(NO_FILTERS);
   const [page, setPage] = useState(1);
   const [viewMode, setViewMode] = useState<ViewMode>("calendar");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [exporting, setExporting] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
-
+  const exporting = useRef(false);
   const scrollRef = useRef<ScrollViewRef>(null);
-  const listY = useRef(0);
-  const debouncedSearch = useDebounced(search.trim(), 300);
 
-  // The filtered, paged list; its summary and date-wise numbers follow the same filters
-  const list = useFetch<MonthlyReply>(CLASS_MONTHLY_PATH, { month, page, limit: PAGE_SIZE, date: selectedDate, status, attendance: attFilter, search: debouncedSearch });
-  // The whole month for the calendar, whatever the filters say
+  // The filters belong to the list; the calendar always shows the whole month
+  const listing = viewMode === "list";
+  const typed = useDebounced(search.trim(), 300);
+  const asked = listing ? { ...filters, search: typed } : { ...NO_FILTERS, search: "" };
+  const list = useFetch<MonthlyReply>(CLASS_MONTHLY_PATH, { month, page: listing ? page : 1, limit: PAGE_SIZE, ...asked });
   const calendar = useMonthSessions(month);
 
   const sessions = useMemo(() => list.data?.sessions ?? [], [list.data]);
-  const allSessions = calendar.sessions;
   const summary = { ...EMPTY_SUMMARY, ...(list.data?.summary ?? {}) };
-  const dailyStats = list.data?.dailyStats ?? [];
   const pagination = list.data?.pagination ?? FIRST_PAGE;
-
-  const firstLoad = list.loading && !list.data;
-  // An error left over from an earlier attempt is not shown while a new load is running
   const failed = !list.loading && !!list.error;
-  const hasFilters = !!(search || status || attFilter || selectedDate);
+  const filtered = !!(search || filters.status || filters.attendance || filters.date);
+  const monthName = formatMonthKey(month);
 
   // Of the classes with attendance marked: scheduled, cancelled and unmarked classes say nothing about attendance
   const marked = summary.present + summary.absent;
   const presentRate = marked > 0 ? Math.round((summary.present / marked) * 100) : null;
-  const absentRate = presentRate === null ? null : 100 - presentRate;
-  // The whole month's number, also while one day of it is picked
-  const monthTotal = dailyStats.reduce((sum, day) => sum + day.total, 0);
-  const monthName = formatMonthKey(month);
+  const rest = [
+    summary.completed ? `${summary.completed} completed` : "",
+    summary.scheduled ? `${summary.scheduled} still to come` : "",
+    summary.absent ? `${summary.absent} absent` : "",
+    summary.notMarked ? `${summary.notMarked} not marked` : "",
+    summary.cancelled ? `${summary.cancelled} cancelled` : "",
+  ].filter(Boolean);
 
-  // A class can leave the last page (e.g. while filtering by "In Progress"): step back to the last page that exists
+  const byDay = useMemo(() => {
+    const days: Record<string, Session[]> = {};
+    for (const session of calendar.sessions) {
+      const key = sessionDateKey(session);
+      // While another month loads, the classes in hand are still the previous month's
+      if (key.startsWith(month)) (days[key] ??= []).push(session);
+    }
+    for (const classes of Object.values(days)) classes.sort((a, b) => (a.startTime ?? "").localeCompare(b.startTime ?? ""));
+    return days;
+  }, [calendar.sessions, month]);
+
+  // The day whose classes are listed: the chosen one, else the last day of the month that had any
+  const lastDay = Object.keys(byDay).sort().pop() ?? "";
+  const shownDay = day.startsWith(month) ? day : lastDay;
+  const dayClasses = byDay[shownDay] ?? [];
+
+  // A class can leave the last page (e.g. while filtering by "In progress"): step back to the last page that exists
   const lastPage = list.data?.pagination?.totalPages ?? 1;
   useEffect(() => {
-    if (!list.loading && list.data && page > lastPage) setPage(Math.max(1, lastPage));
-  }, [list.loading, list.data, page, lastPage]);
+    if (listing && !list.loading && list.data && page > lastPage) setPage(Math.max(1, lastPage));
+  }, [listing, list.loading, list.data, page, lastPage]);
 
-  // A day always opens its own month, so the calendar, the chips and the totals show the same one
-  const pickDate = (dateKey: string) => {
-    if (dateKey) setMonth(dateKey.slice(0, 7));
-    setSelectedDate(dateKey);
+  const changeMonth = (next: string) => {
+    setMonth(next);
+    setDay(next === academyMonthKey() ? academyDateKey() : "");
+    setFilters((prev) => ({ ...prev, date: "" }));
     setPage(1);
   };
-
+  const changeFilter = (patch: Partial<typeof NO_FILTERS>) => {
+    // A day always opens its own month, so the list, the figures and the calendar show the same one
+    if (patch.date) setMonth(patch.date.slice(0, 7));
+    setFilters((prev) => ({ ...prev, ...patch }));
+    setPage(1);
+  };
   const clearFilters = () => {
     setSearch("");
-    setStatus("");
-    setAttFilter("");
-    setSelectedDate("");
+    setFilters(NO_FILTERS);
     setPage(1);
   };
-
   const changePage = (next: number) => {
     setPage(next);
-    scrollRef.current?.scrollTo({ y: Math.max(0, listY.current - 8), animated: true });
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
   const refreshAll = async () => {
@@ -145,267 +132,136 @@ export default function TeacherMonthlyReportScreen() {
 
   /** The PDF holds every class matching the filters (not only the page on screen) */
   const exportPdf = async () => {
-    setExporting(true);
+    if (exporting.current) return;
+    exporting.current = true;
+    toast.info("Making the PDF…");
     try {
       const html = buildReportHtml({
-        sessions: await loadAllSessions({ month, date: selectedDate, status, attendance: attFilter, search: search.trim() }),
+        sessions: await loadAllSessions({ month, date: asked.date, status: asked.status, attendance: asked.attendance, search: listing ? search.trim() : "" }),
         summary,
-        periodLabel: selectedDate ? `Date: ${selectedDate}` : monthName,
+        periodLabel: asked.date ? `Date: ${asked.date}` : monthName,
         generatedAt: formatDateTime(new Date()),
       });
-      await shareHtmlAsPdf(html, `FajrAcademy_ClassReport_${selectedDate || month}`, { landscape: true });
+      await shareHtmlAsPdf(html, `FajrAcademy_ClassReport_${asked.date || month}`, { landscape: true });
     } catch (e) {
       toast.error(errorMessage(e, "Could not create the PDF report."));
     } finally {
-      setExporting(false);
+      exporting.current = false;
     }
   };
+  useHeaderAction("file-pdf", "Save as PDF", () => void exportPdf(), summary.total > 0 && !failed);
 
-  const detail = detailId ? (sessions.find((s) => s._id === detailId) ?? allSessions.find((s) => s._id === detailId) ?? null) : null;
+  const detail = detailId ? (sessions.find((s) => s._id === detailId) ?? calendar.sessions.find((s) => s._id === detailId) ?? null) : null;
+  const lastDetail = useRef(detail);
+  if (detail) lastDetail.current = detail;
 
   return (
     <Screen onRefresh={refreshAll} refreshing={list.refreshing || calendar.refreshing} scrollRef={scrollRef}>
-      <Row gap={12}>
-        <IconChip icon="bar-chart-2" tone="primary" />
-        <View style={{ flex: 1 }}>
-          <T variant="title">Monthly Class & Date-wise Report</T>
-          <T variant="small" color="muted">
-            {selectedDate ? `Date: ${longDateLabel(selectedDate)}` : monthName}
-          </T>
-        </View>
-      </Row>
-
-      <MonthPicker
-        value={month}
-        onChange={(next) => {
-          setMonth(next);
-          setSelectedDate("");
-          setPage(1);
-        }}
-      />
-
-      <Segmented<ViewMode>
-        value={viewMode}
-        onChange={setViewMode}
-        options={[
-          { value: "calendar", label: "Calendar", icon: "grid" },
-          { value: "list", label: "List View", icon: "list" },
-        ]}
-      />
-
-      <Button title="Export PDF Report" icon="printer" block loading={exporting} disabled={sessions.length === 0} onPress={() => void exportPdf()} />
+      <MonthPicker value={month} onChange={changeMonth} />
 
       {failed ? (
         <Card padding={0}>
-          <ErrorState message={list.error || "Failed to load class sessions"} onRetry={list.retry} />
+          <ErrorState message={list.error} onRetry={list.retry} />
         </Card>
-      ) : firstLoad ? (
-        <SkeletonTiles count={6} />
+      ) : !list.data ? (
+        <SkeletonTiles count={3} />
       ) : (
-        <>
-          <TileGrid>
-            <StatTile label="Total Classes" value={summary.total} icon="book-open" gradient="blue" />
-            <StatTile label="Present" value={summary.present} sub={presentRate === null ? undefined : `${presentRate}% of marked`} icon="check-circle" gradient="emerald" />
-            <StatTile label="Absent" value={summary.absent} sub={absentRate === null ? undefined : `${absentRate}% of marked`} icon="x-circle" gradient="rose" />
-            <StatTile label="Not Marked" value={summary.notMarked} icon="minus-circle" gradient="slate" />
-            <StatTile label="Completed" value={summary.completed} icon="check-square" gradient="violet" />
-            <StatTile label="Total Time" value={hoursAndMinutes(summary.totalMins)} sub="completed classes" icon="clock" gradient="amber" />
+        <View style={{ gap: 10 }}>
+          <TileGrid columns={3}>
+            <StatTile label={summary.total === 1 ? "Class" : "Classes"} value={summary.total} />
+            <StatTile label="Teaching" value={hoursAndMinutes(summary.totalMins)} />
+            <StatTile label="Present" value={presentRate === null ? "None yet" : `${presentRate}%`} tone="success" />
           </TileGrid>
-
-          {summary.total > 0 ? (
-            <Card>
-              <Row gap={6} style={{ marginBottom: 8 }}>
-                <Icon name="activity" size={16} color={c.primary} />
-                <T variant="bodyStrong" style={{ flex: 1 }}>
-                  Attendance Overview ({selectedDate || month})
-                </T>
-              </Row>
-              <View style={{ flexDirection: "row", height: 12, borderRadius: 6, overflow: "hidden", backgroundColor: c.surfaceAlt }}>
-                {summary.present > 0 ? <View style={{ width: `${(summary.present / summary.total) * 100}%`, backgroundColor: c.success }} /> : null}
-                {summary.absent > 0 ? <View style={{ width: `${(summary.absent / summary.total) * 100}%`, backgroundColor: c.danger }} /> : null}
-                {summary.notMarked > 0 ? <View style={{ flex: 1, backgroundColor: c.borderStrong }} /> : null}
-              </View>
-              <Row gap={12} wrap style={{ marginTop: 10 }}>
-                <LegendDot color={c.success} label={`Present ${summary.present}`} />
-                <LegendDot color={c.danger} label={`Absent ${summary.absent}`} />
-                <LegendDot color={c.borderStrong} label={`Not marked ${summary.notMarked}`} />
-              </Row>
-            </Card>
+          {rest.length ? (
+            <T variant="small" color="muted" center>
+              {rest.join(", ")}
+            </T>
           ) : null}
-
-          {dailyStats.length > 0 ? (
-            <Card>
-              <Row gap={6} align="flex-start">
-                <Icon name="calendar" size={15} color={c.primary} style={{ marginTop: 1 }} />
-                <T variant="smallStrong" color="muted" style={{ flex: 1 }}>
-                  Date-wise Summary ({dailyStats.length} active days in {monthName})
-                </T>
-                {selectedDate ? (
-                  <Pressable onPress={() => pickDate("")} hitSlop={10} accessibilityRole="button">
-                    <T variant="smallStrong" color="primary" style={{ textDecorationLine: "underline" }}>
-                      View Full Month
-                    </T>
-                  </Pressable>
-                ) : null}
-              </Row>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-                <DayChip active={!selectedDate} onPress={() => pickDate("")} label={`All Month (${monthTotal})`} />
-                {dailyStats.map((day) => {
-                  const active = selectedDate === day._id;
-                  return <DayChip key={day._id} active={active} onPress={() => pickDate(active ? "" : day._id)} label={monthDayLabel(day._id)} count={`${day.total} ${day.total === 1 ? "class" : "classes"}`} present={day.present} />;
-                })}
-              </ScrollView>
-            </Card>
-          ) : null}
-        </>
+        </View>
       )}
 
-      <Card padding={0} style={{ overflow: "hidden" }}>
-        <Pressable
-          onPress={() => setFiltersOpen((open) => !open)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: filtersOpen }}
-          android_ripple={{ color: c.border }}
-          style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, minHeight: 48 }}
-        >
-          <Icon name="filter" size={16} color={c.primary} />
-          <T variant="bodyStrong">Filters & Date Range</T>
-          {hasFilters ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.primary }} /> : null}
-          <View style={{ flex: 1 }} />
-          <Icon name={filtersOpen ? "chevron-down" : "chevron-right"} size={18} color={c.textFaint} />
-        </Pressable>
-        {filtersOpen ? (
-          <View style={{ padding: 16, paddingTop: 4, gap: 12 }}>
-            <DateField value={selectedDate} onChange={pickDate} placeholder="Filter by specific date" clearable />
+      <Segmented<ViewMode>
+        value={viewMode}
+        onChange={(next) => {
+          setViewMode(next);
+          setPage(1);
+        }}
+        options={[
+          { value: "calendar", label: "Calendar" },
+          { value: "list", label: "All classes" },
+        ]}
+      />
+
+      <SwitchView index={listing ? 1 : 0}>
+        {listing ? (
+          <View style={{ gap: 14 }}>
             <SearchBar
               value={search}
               onChangeText={(text) => {
                 setSearch(text);
                 setPage(1);
               }}
-              placeholder="Search student or ID..."
+              placeholder="Search a student or ID"
             />
+            <DateField value={filters.date} onChange={(date) => changeFilter({ date })} placeholder="Any day" clearable />
             <Row gap={10} align="flex-start">
-              <Select
-                containerStyle={{ flex: 1 }}
-                title="Status"
-                icon="filter"
-                value={status}
-                options={STATUS_OPTIONS}
-                onChange={(value) => {
-                  setStatus(value);
-                  setPage(1);
-                }}
-              />
-              <Select
-                containerStyle={{ flex: 1 }}
-                title="Attendance"
-                icon="users"
-                value={attFilter}
-                options={ATTENDANCE_OPTIONS}
-                onChange={(value) => {
-                  setAttFilter(value);
-                  setPage(1);
-                }}
-              />
+              <Select containerStyle={{ flex: 1 }} title="Status" value={filters.status} options={STATUS_OPTIONS} onChange={(status) => changeFilter({ status })} />
+              <Select containerStyle={{ flex: 1 }} title="Attendance" value={filters.attendance} options={ATTENDANCE_OPTIONS} onChange={(attendance) => changeFilter({ attendance })} />
             </Row>
-            {hasFilters ? <Button title="Clear Filters" icon="x" variant="secondary" size="sm" onPress={clearFilters} /> : null}
-          </View>
-        ) : null}
-      </Card>
-
-      {/* The calendar (which moves by month on its own), then the list, by month and page */}
-      <SwitchView
-        index={viewMode === "calendar" ? 0 : monthOrder(month) * 1000 + page}
-        onLayout={(e) => {
-          listY.current = e.nativeEvent.layout.y;
-        }}
-      >
-        {viewMode === "calendar" ? (
-          <>
-            {calendar.error && !calendar.loading ? (
-              <Banner tone="danger" title="Could not load the calendar" message={calendar.error}>
-                <Button title="Retry" icon="refresh-cw" size="sm" variant="dangerSoft" onPress={calendar.retry} />
-              </Banner>
-            ) : null}
-            <MonthCalendar sessions={allSessions} month={month} selectedDate={selectedDate} onSelectDate={pickDate} loading={calendar.loading} onOpenSession={setDetailId} />
-          </>
-        ) : failed ? null : (
-          <View style={{ gap: 12 }}>
-            <Row justify="space-between" gap={8}>
-              <T variant="bodyStrong" style={{ flex: 1 }}>
-                {list.loading ? "Loading…" : `${pagination.total} session${pagination.total !== 1 ? "s" : ""} ${selectedDate ? `on ${selectedDate}` : `in ${monthName}`}`}
-              </T>
-              <Row gap={4}>
-                <Icon name="award" size={13} color={c.warning} />
-                <T variant="caption" color="faint">
-                  Page {pagination.page} of {pagination.totalPages}
+            {filtered ? (
+              <Row justify="space-between" gap={12}>
+                <T variant="small" color="muted" style={{ flex: 1 }}>
+                  {list.loading ? "Looking…" : `${pagination.total} found`}
                 </T>
+                <TextLink title="Clear" onPress={clearFilters} style={{ paddingVertical: 2 }} />
               </Row>
-            </Row>
+            ) : null}
 
-            {list.loading ? (
+            {failed ? null : list.loading ? (
               <SkeletonList count={5} />
             ) : sessions.length === 0 ? (
-              <Card padding={0}>
-                <EmptyState icon="calendar" title="No sessions found" message="Try selecting another date or clearing your filters." actionLabel={hasFilters ? "Clear Filters" : undefined} onAction={hasFilters ? clearFilters : undefined} />
-              </Card>
+              <EmptyState icon="calendar" title={filtered ? "Nothing found" : `No classes in ${monthName}`} message={filtered ? "Try another day, or clear the filters." : "Choose another month above."} actionLabel={filtered ? "Clear" : undefined} onAction={filtered ? clearFilters : undefined} />
             ) : (
-              <>
-                {sessions.map((s, i) => (
-                  <Card key={s._id}>
-                    <SessionDetails session={s} index={(pagination.page - 1) * pagination.limit + i + 1} />
-                  </Card>
-                ))}
-                {pagination.totalPages > 1 ? (
-                  <View style={{ gap: 8 }}>
-                    <T variant="small" color="muted" center>
-                      Showing {(pagination.page - 1) * pagination.limit + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} sessions
-                    </T>
-                    <Pagination page={pagination.page} totalPages={pagination.totalPages} onChange={changePage} />
-                  </View>
-                ) : null}
-              </>
+              <SwitchView index={monthOrder(month) * 1000 + page} style={{ gap: 14 }}>
+                <ListGroup inset={70}>
+                  {sessions.map((s) => (
+                    <SessionRow key={s._id} session={s} withDate onPress={() => setDetailId(s._id)} />
+                  ))}
+                </ListGroup>
+                <Pagination page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} onChange={changePage} />
+              </SwitchView>
+            )}
+          </View>
+        ) : (
+          <View style={{ gap: 20 }}>
+            {calendar.error && !calendar.loading ? (
+              <Banner tone="danger" message={calendar.error}>
+                <TextLink title="Try again" onPress={calendar.retry} style={{ paddingVertical: 4 }} />
+              </Banner>
+            ) : null}
+            <MonthCalendar byDay={byDay} month={month} day={shownDay} onSelectDay={setDay} />
+            {calendar.loading ? (
+              <SkeletonList count={2} />
+            ) : shownDay ? (
+              <Section title={weekdayDateLabel(shownDay)}>
+                {dayClasses.length ? (
+                  <ListGroup inset={70}>
+                    {dayClasses.map((s) => (
+                      <SessionRow key={s._id} session={s} onPress={() => setDetailId(s._id)} />
+                    ))}
+                  </ListGroup>
+                ) : (
+                  <T color="muted">No classes on this day.</T>
+                )}
+              </Section>
+            ) : (
+              <EmptyState compact icon="calendar" title={`No classes in ${monthName}`} />
             )}
           </View>
         )}
       </SwitchView>
 
-      <Sheet visible={!!detail} onClose={() => setDetailId(null)} title="Class details">
-        {detail ? <SessionDetails session={detail} /> : null}
-      </Sheet>
+      <SessionSheet session={detail ?? lastDetail.current} visible={!!detail} onClose={() => setDetailId(null)} />
     </Screen>
-  );
-}
-
-function LegendDot({ color, label }: { color: string; label: string }) {
-  return (
-    <Row gap={5}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-      <T variant="caption" color="muted">
-        {label}
-      </T>
-    </Row>
-  );
-}
-
-/** A date pill of the date-wise summary: "Nov 5 · 3 classes · ✓2" */
-function DayChip({ active, onPress, label, count, present }: { active: boolean; onPress: () => void; label: string; count?: string; present?: number }) {
-  const { c } = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: active ? c.primary : c.border, backgroundColor: active ? c.primary : c.surface }}
-    >
-      <Text style={{ color: active ? "#ffffff" : c.text, fontSize: 12.5, fontWeight: "700" }}>{label}</Text>
-      {count ? (
-        <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: active ? "rgba(255,255,255,0.2)" : c.primarySoft }}>
-          <Text style={{ color: active ? "#ffffff" : c.primaryText, fontSize: 10.5, fontWeight: "700" }}>{count}</Text>
-        </View>
-      ) : null}
-      {typeof present === "number" ? <Text style={{ color: active ? "rgba(255,255,255,0.85)" : c.successText, fontSize: 10.5, fontWeight: "700" }}>✓{present}</Text> : null}
-    </Pressable>
   );
 }

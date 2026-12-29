@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { api } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
 import { useAppForeground } from "@/lib/hooks";
 import { useTheme } from "@/theme/ThemeContext";
-import { Icon, Sheet, T } from "@/ui";
+import { Button, Card, Icon, Row, Sheet, T } from "@/ui";
 
 /** The active notice, as GET /api/teacher-portal/active-notice returns it in `notice` */
 interface Notice {
@@ -128,53 +128,38 @@ export function NoticeModal() {
   const signOffParts = notice.signOff ? notice.signOff.split(",") : [];
 
   return (
-    <Sheet visible={isOpen} onClose={handleClose}>
-      <View style={{ alignItems: "center" }}>
-        <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.warningSoft, alignItems: "center", justifyContent: "center" }}>
-          <Icon name="bell" size={34} color={c.warning} />
-        </View>
-
-        <View style={{ position: "absolute", top: 0, right: 0 }}>
-          {showCloseBtn ? (
-            <Pressable onPress={handleClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close Notice" style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="x" size={18} color="#ffffff" />
-            </Pressable>
-          ) : (
-            <View accessibilityLabel={`You can close this notice in ${countdown} seconds`} style={{ minWidth: 40, height: 36, paddingHorizontal: 8, borderRadius: 18, backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center" }}>
-              <T variant="smallStrong" color="muted">
-                {countdown}s
-              </T>
-            </View>
-          )}
-        </View>
-      </View>
-
-      <T variant="h1" center>
-        {notice.title}
-      </T>
+    <Sheet
+      visible={isOpen}
+      onClose={handleClose}
+      footer={<Button title={showCloseBtn ? "I have read this" : `Please read, ${countdown} s`} size="lg" block disabled={!showCloseBtn} accessibilityLabel={showCloseBtn ? "Close the notice" : `You can close this notice in ${countdown} seconds`} onPress={handleClose} />}
+    >
+      <Row gap={13}>
+        <Icon name="megaphone" size={32} color={c.primary} weight="fill" />
+        <T variant="h1" accessibilityRole="header" style={{ flex: 1 }}>
+          {notice.title}
+        </T>
+      </Row>
 
       <View style={{ gap: 12 }}>
         {paragraphs.map((paragraph, idx) => (
-          <T key={idx} color="muted" style={{ fontSize: 14.5, lineHeight: 23 }}>
-            {paragraph}
-          </T>
+          <T key={idx}>{paragraph}</T>
         ))}
       </View>
 
       {notice.bottomQuote || notice.signOff ? (
-        <View style={{ backgroundColor: c.surfaceAlt, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.border, gap: 10 }}>
+        <Card style={{ gap: 10 }}>
           {notice.bottomQuote ? <T variant="bodyStrong">{notice.bottomQuote}</T> : null}
           {notice.signOff ? (
             <View>
               {signOffParts.map((part, idx) => (
-                <T key={idx} variant={idx === 1 ? "bodyStrong" : "small"} color={idx === 1 ? "primary" : "muted"}>
+                <T key={idx} variant={idx === 1 ? "bodyStrong" : "small"} color={idx === 1 ? "text" : "muted"}>
                   {part.trim()}
                   {idx === 0 && signOffParts.length > 1 ? "," : ""}
                 </T>
               ))}
             </View>
           ) : null}
-        </View>
+        </Card>
       ) : null}
     </Sheet>
   );

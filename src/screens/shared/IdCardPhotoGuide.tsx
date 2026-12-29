@@ -7,42 +7,30 @@ import { radius } from "@/theme/palette";
 import { Icon, PressScale, Row, Sheet, T } from "@/ui";
 
 /**
- * "ID Card Photo Guide": a small button next to a photo upload that opens the photo rules, as on the website.
+ * A small link next to a photo upload that opens the photo rules, as on the website.
  * `tone` matches the surface it sits on (dark for the navy profile header).
  */
 export function IdCardPhotoGuide({ tone = "light" }: { tone?: "light" | "dark" }) {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   const [open, setOpen] = useState(false);
-  const onDark = tone === "dark";
-  const fg = onDark ? "#c7d2fe" : isDark ? "#a5b4fc" : "#4338ca";
+  const color = tone === "dark" ? c.onDark : c.primaryText;
 
   return (
     <>
       <PressScale
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel="ID Card Photo Guide"
+        accessibilityLabel="What makes a good ID photo"
         hitSlop={6}
-        style={{
-          alignSelf: "flex-start",
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 5,
-          paddingHorizontal: 8,
-          paddingVertical: 4,
-          borderRadius: radius.sm,
-          borderWidth: 1,
-          borderColor: onDark ? "rgba(255,255,255,0.2)" : isDark ? "rgba(99,102,241,0.35)" : "#c7d2fe",
-          backgroundColor: onDark ? "rgba(255,255,255,0.1)" : isDark ? "rgba(49,46,129,0.35)" : "#eef2ff",
-        }}
+        style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 }}
       >
-        <Icon name="info" size={13} color={fg} />
-        <T variant="caption" color={fg} weight="700">
-          ID Card Photo Guide
+        <Icon name="camera" size={16} color={color} />
+        <T variant="smallStrong" color={color}>
+          What makes a good ID photo
         </T>
       </PressScale>
 
-      <Sheet visible={open} onClose={() => setOpen(false)} title="ID Card Photo Guide" subtitle="A photo that fits the ID card well">
+      <Sheet visible={open} onClose={() => setOpen(false)} title="A good ID photo" subtitle="So that it fits the card well">
         <View style={{ gap: 10 }}>
           {ID_CARD_PHOTO_GUIDE.map((item) => (
             <Row key={item.label} gap={10} align="flex-start">

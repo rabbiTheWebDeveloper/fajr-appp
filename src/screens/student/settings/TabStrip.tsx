@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef } from "react";
 import { ScrollView, View } from "react-native";
 
 import { tapFeedback } from "@/lib/device";
-import { Chip, type IconName, type ScrollViewRef } from "@/ui";
+import { Chip, type IconName, PAGE, type ScrollViewRef } from "@/ui";
 
 interface TabStripProps<V extends string> {
   value: V;
@@ -21,7 +21,7 @@ export function TabStrip<V extends string>({ value, onChange, options }: TabStri
 
   const reveal = useCallback((key: string) => {
     const x = offsets.current.get(key);
-    if (x !== undefined) scroller.current?.scrollTo({ x: Math.max(0, x - 16), animated: true });
+    if (x !== undefined) scroller.current?.scrollTo({ x: Math.max(0, x - PAGE), animated: true });
   }, []);
 
   useEffect(() => {
@@ -35,8 +35,8 @@ export function TabStrip<V extends string>({ value, onChange, options }: TabStri
       showsHorizontalScrollIndicator={false}
       accessibilityRole="tablist"
       // Bleeds to the screen edges inside the padded page
-      style={{ marginHorizontal: -16, flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
+      style={{ marginHorizontal: -PAGE, flexGrow: 0 }}
+      contentContainerStyle={{ paddingHorizontal: PAGE, gap: 8 }}
     >
       {options.map((option) => (
         <View
@@ -54,7 +54,6 @@ export function TabStrip<V extends string>({ value, onChange, options }: TabStri
               tapFeedback();
               onChange(option.value);
             }}
-            style={{ height: 40 }}
           />
         </View>
       ))}

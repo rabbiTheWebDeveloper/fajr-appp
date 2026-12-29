@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import { View } from "react-native";
 
-import { CATEGORIES, resolveCategory, ticketCode, ticketMutation, type TicketItem } from "@/screens/teacher/helpdesk/helpdesk-utils";
-import { Banner, Button, Input, Row, Select, Sheet, T } from "@/ui";
+import { CATEGORIES, resolveCategory, ticketMutation, type TicketItem } from "@/screens/teacher/helpdesk/helpdesk-utils";
+import { Banner, Button, Input, Select, Sheet } from "@/ui";
 
-const TOPIC_OPTIONS = CATEGORIES.map((cat) => ({ value: cat.label, label: cat.label }));
+const TOPIC_OPTIONS = CATEGORIES.map((cat) => ({ value: cat.label, label: cat.short, description: cat.desc }));
 
 interface Props {
   visible: boolean;
@@ -29,18 +28,18 @@ export function EditTicketSheet({ visible, onClose, ticket, onSaved }: Props) {
   const save = async () => {
     setError("");
     if (!description.trim()) {
-      setError("Description cannot be empty.");
+      setError("Write what happened.");
       return;
     }
     setUpdating(true);
     const nextTitle = title.trim() || category;
-    const result = await ticketMutation("PUT", { ticketId: ticket._id, category, title: nextTitle, description: description.trim() }, "Failed to update ticket.");
+    const result = await ticketMutation("PUT", { ticketId: ticket._id, category, title: nextTitle, description: description.trim() }, "The ticket could not be saved.");
     setUpdating(false);
     if (result.data) {
       onSaved(result.data.ticket ?? { ...ticket, title: nextTitle, description: description.trim(), tags: [category] });
       onClose();
     } else {
-      setError(result.error || "Failed to update ticket.");
+      setError(result.error || "The ticket could not be saved.");
     }
   };
 
@@ -48,29 +47,14 @@ export function EditTicketSheet({ visible, onClose, ticket, onSaved }: Props) {
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={`Edit ticket #${ticketCode(ticket)}`}
-      subtitle="Open tickets can be edited until a coordinator starts working on them."
-      footer={
-        <Row justify="flex-end" gap={10}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title={updating ? "Saving…" : "Save changes"} icon="check" loading={updating} onPress={() => void save()} />
-        </Row>
-      }
+      title="Edit ticket"
+      subtitle="You can change it until a coordinator starts on it"
+      footer={<Button title={updating ? "Saving…" : "Save ticket"} size="lg" block loading={updating} onPress={() => void save()} />}
     >
       {error ? <Banner tone="danger" message={error} /> : null}
-      <Select label="Topic" value={category} options={TOPIC_OPTIONS} onChange={setCategory} searchable={false} />
+      <Select label="What is it about?" value={category} options={TOPIC_OPTIONS} onChange={setCategory} searchable={false} />
       <Input label="Subject" value={title} onChangeText={setTitle} maxLength={120} />
-      <View style={{ gap: 6 }}>
-        <Row justify="space-between">
-          <T variant="smallStrong" color="muted">
-            Description
-          </T>
-          <T variant="caption" weight="700" color="faint">
-            {description.length}/2000
-          </T>
-        </Row>
-        <Input value={description} onChangeText={setDescription} maxLength={2000} multiline accessibilityLabel="Description" />
-      </View>
+      <Input label="What happened?" value={description} onChangeText={setDescription} maxLength={2000} multiline />
     </Sheet>
   );
 }

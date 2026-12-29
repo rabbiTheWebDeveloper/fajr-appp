@@ -1,5 +1,6 @@
-import { useCallback, useMemo } from "react";
-import { StackActions, useNavigation, useRoute } from "@react-navigation/native";
+import { useCallback, useEffect, useMemo } from "react";
+import { BackHandler } from "react-native";
+import { StackActions, useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 
 import { useAuth } from "@/auth/AuthContext";
 import { openExternal } from "@/lib/device";
@@ -64,4 +65,23 @@ export function useNav(): Nav {
 export function useRouteParams<T extends Record<string, unknown> = Record<string, unknown>>(): Partial<T> {
   const route = useRoute();
   return ((route.params as Partial<T> | undefined) ?? {}) as Partial<T>;
+}
+
+/**
+ * For a form of several steps on one page: while `active`, Android's back button goes one step back instead of
+ * leaving the page (and an iPhone's swipe back is off).
+ */
+export function useStepBack(active: boolean, onBack: () => void) {
+  const navigation = useNavigation<any>();
+  useEffect(() => navigation.setOptions({ gestureEnabled: !active }), [navigation, active]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!active) return undefined;
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        onBack();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [active, onBack])
+  );
 }

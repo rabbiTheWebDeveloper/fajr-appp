@@ -1,5 +1,5 @@
 import { api } from "@/api/client";
-import { DAY_SHORT, MONTH_SHORT, formatClock, formatDate } from "@/lib/format";
+import { DAY_SHORT, MONTH_SHORT, formatDate } from "@/lib/format";
 import { TRIAL_SESSION_STATUS_META, dhakaInputToDate, type TeacherPreference, type TrialCourseRef, type TrialLanguage, type TrialSessionRow, type TrialSessionStatus } from "@/lib/trial-config";
 import type { ReminderPlan } from "@/notifications/reminders";
 import type { Tone } from "@/theme/palette";
@@ -63,13 +63,6 @@ export const STATUS_TONE: Record<TrialSessionStatus, Tone> = {
 };
 
 export const statusLabel = (status: TrialSessionStatus) => TRIAL_SESSION_STATUS_META[status]?.label ?? status;
-
-/** "Tue, 24 Dec 2026, 5:30 PM" in Bangladesh time */
-export function formatWhen(value: string | Date | null | undefined): string {
-  if (!value) return "—";
-  const day = formatDate(value, "weekday", "");
-  return day ? `${day}, ${formatClock(value)}` : "—";
-}
 
 /** "Tue, 24 Dec 2026" in Bangladesh time */
 export const formatDay = (value: string | Date | null | undefined) => formatDate(value ?? null, "weekday");

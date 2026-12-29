@@ -1,17 +1,16 @@
 import React, { useMemo, useState } from "react";
-import { View } from "react-native";
 
 import { apiRaw } from "@/api/client";
 import { successFeedback } from "@/lib/device";
 import { PAYMENTS_PATH, cleanAmountInput, currentMonthLabel, monthOptions, type PaymentCourse } from "@/screens/student/payments/types";
-import { Banner, Button, Input, Select, T } from "@/ui";
+import { Banner, Button, Input, Select, Sheet, T, toast, useSheetPresence } from "@/ui";
 
 /** The payment methods the Payment model accepts, with the website's labels */
 const CHANNELS = [
-  { value: "bank-transfer", label: "Bank Transfer (Islami Bank)" },
-  { value: "mobile-banking", label: "Mobile Banking (bKash / Nagad / Rocket)" },
-  { value: "credit-card", label: "Credit/Debit Card" },
-  { value: "cash", label: "Cash at Office" },
+  { value: "bank-transfer", label: "Bank transfer (Islami Bank)" },
+  { value: "mobile-banking", label: "Mobile banking (bKash, Nagad, Rocket)" },
+  { value: "credit-card", label: "Credit or debit card" },
+  { value: "cash", label: "Cash at the office" },
   { value: "other", label: "Other" },
 ];
 
@@ -22,10 +21,15 @@ interface Props {
 }
 
 /**
- * Tab 2: the payer already paid outside the gateway (bank deposit, personal transfer, cash) and sends the
+ * "Send a slip": the payer already paid outside the gateway (bank deposit, personal transfer, cash) and sends the
  * transaction details for the admin to check. The payment is saved as "pending" until it is verified.
  */
-export function ManualPaymentForm({ courses, onSubmitted }: Props) {
+export function SlipSheet({ visible, onClose, ...props }: Props & { visible: boolean; onClose: () => void }) {
+  const present = useSheetPresence(visible);
+  return present ? <SlipForm visible={visible} onClose={onClose} {...props} /> : null;
+}
+
+function SlipForm({ courses, onSubmitted, visible, onClose }: Props & { visible: boolean; onClose: () => void }) {
   const months = useMemo(() => monthOptions().map((m) => ({ value: m, label: m })), []);
   const [course, setCourse] = useState(courses[0]?._id ?? "");
   const [month, setMonth] = useState(currentMonthLabel);
@@ -34,7 +38,6 @@ export function ManualPaymentForm({ courses, onSubmitted }: Props) {
   const [details, setDetails] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const hasCourses = courses.length > 0;
@@ -51,7 +54,6 @@ export function ManualPaymentForm({ courses, onSubmitted }: Props) {
       return;
     }
     setError("");
-    setMessage("");
     setSubmitting(true);
     try {
       const reply = await apiRaw<{ success?: boolean; message?: string }>(PAYMENTS_PATH, {
@@ -59,13 +61,10 @@ export function ManualPaymentForm({ courses, onSubmitted }: Props) {
         body: { amount: Number(amount), course: selectedCourse, paymentMethod, paymentMethodDetails: details, notes, month },
       });
       if (reply.data?.success) {
-        setMessage("Payment verification submitted successfully!");
-        setAmount("");
-        setDetails("");
-        setNotes("");
-        setMonth(currentMonthLabel());
         successFeedback();
+        toast.success("Slip sent. We check it within 24 hours.");
         onSubmitted();
+        onClose();
       } else {
         setError(reply.data?.message || "Failed to submit.");
       }
@@ -77,14 +76,21 @@ export function ManualPaymentForm({ courses, onSubmitted }: Props) {
   };
 
   return (
-    <View style={{ gap: 14 }}>
-      <Banner tone="warning" icon="dollar-sign" message="Paid via direct bank deposit or personal transfer? Submit your transaction details below for admin review (verified in 24 hours)." />
-
-      {error ? <Banner tone="danger" message={error} /> : null}
-      {message ? <Banner tone="success" message={message} onClose={() => setMessage("")} /> : null}
-
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      full
+      title="Send a slip"
+      subtitle="Paid by bank, bKash or cash? We check it within 24 hours."
+      footer={
+        <>
+          {error ? <Banner tone="danger" message={error} /> : null}
+          <Button title="Send slip" icon="send" size="lg" block loading={submitting} disabled={!hasCourses} onPress={submit} />
+        </>
+      }
+    >
       <Select
-        label="Enrolled Course"
+        label="Course"
         value={hasCourses ? selectedCourse : null}
         options={courses.map((item) => ({ value: item._id, label: item.title }))}
         onChange={setCourse}
@@ -93,12 +99,12 @@ export function ManualPaymentForm({ courses, onSubmitted }: Props) {
         icon="book-open"
       />
 
-      <Select label="Target Month" value={month} options={months} onChange={setMonth} searchable={false} icon="calendar" />
+      <Select label="For month" value={month} options={months} onChange={setMonth} searchable={false} icon="calendar" />
 
-      <Select label="Payment Channel" value={paymentMethod} options={CHANNELS} onChange={setPaymentMethod} icon="credit-card" />
+      <Select label="How did you pay?" value={paymentMethod} options={CHANNELS} onChange={setPaymentMethod} icon="credit-card" />
 
       <Input
-        label="Amount (৳ BDT)"
+        label="Amount"
         required
         placeholder="e.g. 3000"
         keyboardType="numeric"
@@ -111,11 +117,9 @@ export function ManualPaymentForm({ courses, onSubmitted }: Props) {
         }
       />
 
-      <Input label="Transaction Details" required multiline placeholder="Transaction ID / TrxID, sender number, branch info..." value={details} onChangeText={setDetails} />
+      <Input label="Transaction details" required multiline placeholder="Transaction ID, the number you sent from, or the bank branch" value={details} onChangeText={setDetails} />
 
-      <Input label="Notes (Optional)" placeholder="Additional remarks..." value={notes} onChangeText={setNotes} />
-
-      <Button title="Submit Slip for Verification" icon="send" size="lg" block loading={submitting} disabled={!hasCourses} onPress={submit} style={{ marginTop: 2 }} />
-    </View>
+      <Input label="Anything else? (optional)" placeholder="A note for the accounts team" value={notes} onChangeText={setNotes} />
+    </Sheet>
   );
 }

@@ -1,15 +1,11 @@
 import React from "react";
-import { View } from "react-native";
+import { ActivityIndicator } from "react-native";
 
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { channelLabel, statusTone, type PaymentRecord } from "@/screens/student/payments/types";
 import { useTheme } from "@/theme/ThemeContext";
-import { Badge, Button, Card, Divider, Icon, KeyValue, Row, Sheet, T } from "@/ui";
-
-/** "৳3,000 BDT", as the history table shows amounts */
-function amountLabel(payment: PaymentRecord): string {
-  return `৳${formatNumber(Number(payment.amount || 0))} BDT`;
-}
+import { toneColors } from "@/theme/palette";
+import { Badge, Button, Card, Icon, type IconName, type IconWeight, KeyValue, ListItem, PressScale, Row, Sheet, T } from "@/ui";
 
 /** The day the payment was made, or recorded when it has no paid date */
 function dateLabel(payment: PaymentRecord): string {
@@ -21,7 +17,7 @@ function isGatewayPayment(payment: PaymentRecord): boolean {
   return !!payment.transactionId?.startsWith("FAJR-");
 }
 
-interface CardProps {
+interface RowProps {
   payment: PaymentRecord;
   /** The course shown when the payment itself has none */
   fallbackCourse?: string;
@@ -30,55 +26,37 @@ interface CardProps {
   onInvoice: () => void;
 }
 
-/** One payment in the history list (a row of the website's table) */
-export function PaymentCard({ payment, fallbackCourse, downloading, onOpen, onInvoice }: CardProps) {
+const LOOK: Record<string, { icon: IconName; weight: IconWeight }> = {
+  completed: { icon: "check-circle", weight: "fill" },
+  pending: { icon: "hourglass", weight: "regular" },
+  failed: { icon: "x-circle", weight: "fill" },
+};
+
+/** One payment in the history: the month it was for, when and how it was paid, the amount and its receipt */
+export function PaymentRow({ payment, fallbackCourse, downloading, onOpen, onInvoice }: RowProps) {
   const { c } = useTheme();
+  const tone = statusTone(payment.status);
+  const look = LOOK[payment.status ?? ""] ?? { icon: "receipt" as IconName, weight: "regular" as IconWeight };
+  const done = payment.status === "completed";
   return (
-    <Card onPress={onOpen} style={{ gap: 10 }}>
-      <Row justify="space-between" align="flex-start" gap={12}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Row gap={6} wrap>
-            <T variant="mono" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {payment.transactionId || "—"}
-            </T>
-            {isGatewayPayment(payment) ? <Badge label="SSL" tone="success" /> : null}
-          </Row>
-          <T variant="small" color="muted" numberOfLines={1}>
-            {payment.course?.title || fallbackCourse || "Tuition"}
-          </T>
-        </View>
-        <View style={{ alignItems: "flex-end", gap: 5 }}>
-          <T variant="title" weight="800">
-            {amountLabel(payment)}
-          </T>
-          <Badge label={(payment.status || "").toUpperCase()} tone={statusTone(payment.status)} style={{ alignSelf: "flex-end" }} />
-        </View>
-      </Row>
-
-      <Row gap={8} wrap>
-        {payment.month ? <Badge label={payment.month} tone="primary" icon="calendar" /> : null}
-        <Row gap={5} style={{ flexShrink: 1 }}>
-          <Icon name="credit-card" size={12} color={c.textFaint} />
-          <T variant="caption" color="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {channelLabel(payment)}
-          </T>
+    <ListItem
+      left={<Icon name={look.icon} weight={look.weight} size={22} color={toneColors(c, tone).fg} />}
+      title={payment.month || payment.course?.title || fallbackCourse || "Tuition"}
+      subtitle={`${dateLabel(payment)}, ${channelLabel(payment)}${done ? "" : `. ${statusLabel(payment.status)}`}`}
+      onPress={onOpen}
+      right={
+        <Row gap={4}>
+          <T variant="bodyStrong">{formatMoney(Number(payment.amount || 0))}</T>
+          <PressScale onPress={downloading ? undefined : onInvoice} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Download the receipt for ${payment.month || dateLabel(payment)}`} style={{ width: 40, height: 40, marginRight: -8, alignItems: "center", justifyContent: "center" }}>
+            {downloading ? <ActivityIndicator size="small" color={c.primary} /> : <Icon name="download" size={20} color={c.primary} weight="bold" />}
+          </PressScale>
         </Row>
-      </Row>
-
-      <Divider />
-
-      <Row justify="space-between">
-        <Row gap={6}>
-          <Icon name="clock" size={13} color={c.textFaint} />
-          <T variant="small" color="muted">
-            {dateLabel(payment)}
-          </T>
-        </Row>
-        <Button title={downloading ? "PDF..." : "Invoice"} icon="file-text" variant="outline" size="sm" loading={downloading} onPress={onInvoice} accessibilityLabel="Download Official Money Receipt PDF" />
-      </Row>
-    </Card>
+      }
+    />
   );
 }
+
+const statusLabel = (status?: string) => (status === "pending" ? "Being checked" : status ? status.charAt(0).toUpperCase() + status.slice(1) : "");
 
 interface SheetProps {
   payment: PaymentRecord | null;
@@ -88,27 +66,26 @@ interface SheetProps {
   onInvoice: (payment: PaymentRecord) => void;
 }
 
-/** Every column of the history table for one payment, with the full (untruncated) transaction details */
+/** Everything on record about one payment */
 export function PaymentDetailSheet({ payment, fallbackCourse, downloading, onClose, onInvoice }: SheetProps) {
   return (
     <Sheet
       visible={!!payment}
       onClose={onClose}
-      title="Payment details"
-      subtitle={payment?.transactionId}
-      footer={payment ? <Button title="Download Official Money Receipt PDF" icon="file-text" block loading={downloading} onPress={() => onInvoice(payment)} /> : undefined}
+      title={payment ? formatMoney(Number(payment.amount || 0)) : ""}
+      subtitle={payment ? `${payment.month || payment.course?.title || fallbackCourse || "Tuition"}` : undefined}
+      footer={payment ? <Button title="Download receipt" icon="file-pdf" block loading={downloading} onPress={() => onInvoice(payment)} /> : undefined}
     >
       {payment ? (
-        <View>
+        <Card style={{ paddingVertical: 8 }}>
           <KeyValue label="Transaction" value={payment.transactionId || "—"} mono />
           {payment.month ? <KeyValue label="Month" value={payment.month} /> : null}
           <KeyValue label="Course" value={payment.course?.title || fallbackCourse || "Tuition"} />
-          <KeyValue label="Channel" value={channelLabel(payment)} />
-          <KeyValue label="Amount" value={amountLabel(payment)} />
+          <KeyValue label="Paid with" value={channelLabel(payment)} />
           <KeyValue label="Date" value={dateLabel(payment)} />
-          <KeyValue label="Status" value={<Badge label={(payment.status || "").toUpperCase()} tone={statusTone(payment.status)} style={{ alignSelf: "flex-end" }} />} />
-          {isGatewayPayment(payment) ? <KeyValue label="Gateway" value={<Badge label="SSL" tone="success" style={{ alignSelf: "flex-end" }} />} /> : null}
-        </View>
+          <KeyValue label="Status" value={<Badge label={statusLabel(payment.status)} tone={statusTone(payment.status)} style={{ alignSelf: "flex-end" }} />} />
+          {isGatewayPayment(payment) ? <KeyValue label="Gateway" value="SSLCommerz" /> : null}
+        </Card>
       ) : null}
     </Sheet>
   );

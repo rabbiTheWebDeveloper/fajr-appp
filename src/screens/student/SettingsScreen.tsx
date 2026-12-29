@@ -13,58 +13,26 @@ import { ProfileTab, type ProfileErrors } from "@/screens/student/settings/Profi
 import { SecurityTab } from "@/screens/student/settings/SecurityTab";
 import { TabStrip } from "@/screens/student/settings/TabStrip";
 import { EMPTY_FORM, SETTINGS_TABS, formFromStudent, isSettingsTab, type PageMessage, type ProfileForm, type ProfileReply, type SettingsTab, type StudentRecord } from "@/screens/student/settings/types";
-import { useTheme } from "@/theme/ThemeContext";
-import { Banner, Card, ErrorState, GradientCard, Icon, Row, Screen, Skeleton, SkeletonCard, SwitchView, T, toast } from "@/ui";
-
-function Hero({ studentId }: { studentId?: string }) {
-  const { c } = useTheme();
-  return (
-    <GradientCard gradient="navyDeep" padding={18} style={{ gap: 12 }}>
-      <Row gap={14} align="flex-start">
-        <View style={{ width: 46, height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(59,130,246,0.2)", borderWidth: 1, borderColor: "rgba(96,165,250,0.3)" }}>
-          <Icon name="shield" size={22} color="#93c5fd" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <T variant="h2" color="onDark">
-            Student Account & ID Card
-          </T>
-          <T variant="small" color="onDarkMuted">
-            Manage student & guardian information, official digital ID pass, and security
-          </T>
-        </View>
-      </Row>
-      {studentId ? (
-        <View style={{ alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)" }}>
-          <T variant="mono" color={c.gold} selectable>
-            ID: {studentId}
-          </T>
-        </View>
-      ) : null}
-    </GradientCard>
-  );
-}
+import { Banner, ErrorState, Screen, Skeleton, SwitchView, toast } from "@/ui";
 
 function ProfileSkeleton() {
   return (
     <>
-      <Card style={{ gap: 14 }}>
-        <Row justify="space-between">
-          <Skeleton width="55%" height={16} />
-          <Skeleton width={64} height={64} rounded={19} />
-        </Row>
-        <Skeleton height={46} rounded={12} />
-        <Skeleton height={46} rounded={12} />
-        <Skeleton height={46} rounded={12} />
-        <Skeleton height={46} rounded={12} />
-      </Card>
-      <SkeletonCard lines={3} />
+      <View style={{ alignItems: "center", gap: 10 }}>
+        <Skeleton width={92} height={92} rounded={46} />
+        <Skeleton width={150} height={18} />
+      </View>
+      <Skeleton height={52} rounded={14} />
+      <Skeleton height={52} rounded={14} />
+      <Skeleton height={52} rounded={14} />
+      <Skeleton height={52} rounded={14} />
     </>
   );
 }
 
 export default function StudentSettingsScreen() {
   const { tab } = useRouteParams<{ tab?: string }>();
-  const { student: portalStudent, refreshStudent } = useStudent();
+  const { refreshStudent } = useStudent();
   // No quiet reload on return to the screen: it would wipe what the student is typing in the profile form
   const { data, loading, refreshing, error, refresh, retry } = useFetch<ProfileReply>("/api/student-portal/profile", undefined, { refetchOnFocus: false, cache: false });
 
@@ -127,7 +95,7 @@ export default function StudentSettingsScreen() {
     setMessage(null);
     try {
       const url = await uploadFile(picked);
-      // The photo is saved on its own as soon as it is uploaded, as on the website: it does not wait for "Save Changes"
+      // The photo is saved on its own as soon as it is uploaded, as on the website: it does not wait for "Save changes"
       const reply = await api.put<{ success?: boolean; message?: string }>("/api/student-portal/profile", { avatar: url });
       if (!reply.success) throw new Error(reply.message || "Photo uploaded, but it could not be saved. Please try again.");
       setForm((prev) => ({ ...prev, avatar: url }));
@@ -182,14 +150,11 @@ export default function StudentSettingsScreen() {
   const recordFallback = waiting ? (
     <ProfileSkeleton />
   ) : (
-    <Card>
-      <ErrorState title="Could not load your profile" message={error || data?.message || "Your student record was not found. Please try again."} onRetry={retry} />
-    </Card>
+    <ErrorState title="Could not load your profile" message={error || data?.message || "Your student record was not found. Please try again."} onRetry={retry} />
   );
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
-      <Hero studentId={profile?.studentId || portalStudent?.studentId} />
       <TabStrip value={activeTab} onChange={setActiveTab} options={SETTINGS_TABS} />
 
       {/* A refresh that failed keeps the record on screen: say so instead of failing silently */}

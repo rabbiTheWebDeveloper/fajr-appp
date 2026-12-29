@@ -232,7 +232,8 @@ export function titleCase(value?: string | null): string {
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    // Not after an apostrophe: "qur'an" is "Qur'an"
+    .replace(/(^|[^\w'’])(\w)/g, (_match, before: string, ch: string) => before + ch.toUpperCase());
 }
 
 /** Escapes text for use inside HTML that is turned into a PDF */

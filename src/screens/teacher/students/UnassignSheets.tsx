@@ -1,10 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
 
 import { copyText, openWhatsApp } from "@/lib/device";
-import { useTheme } from "@/theme/ThemeContext";
-import { radius } from "@/theme/palette";
-import { Button, Input, MIcon, Row, Sheet, T } from "@/ui";
+import { Button, Card, Input, Row, Sheet, T } from "@/ui";
 
 import { buildUnassignMessage, useLast, type UnassignStatement, type UnassignTarget } from "@/screens/teacher/students/shared";
 
@@ -16,9 +13,8 @@ interface ConfirmUnassignSheetProps {
   onConfirm: (note: string) => void;
 }
 
-/** "Unassign Student?": asks for an optional reason before the student is removed from the teacher's list */
+/** Asks for an optional reason before the student is removed from the teacher's list */
 export function ConfirmUnassignSheet({ student, loading, onCancel, onConfirm }: ConfirmUnassignSheetProps) {
-  const { c } = useTheme();
   const [note, setNote] = useState("");
   const shown = useLast(student);
 
@@ -33,22 +29,16 @@ export function ConfirmUnassignSheet({ student, loading, onCancel, onConfirm }: 
     <Sheet
       visible={!!student}
       onClose={close}
-      title="Unassign Student?"
-      subtitle="This action will be logged to history"
+      title={`Unassign ${shown?.fullName || "student"}?`}
+      subtitle="They leave your list, and the date is kept in History."
       footer={
         <Row gap={10}>
-          <Button title="Cancel" variant="secondary" block style={{ flex: 1 }} disabled={loading} onPress={onCancel} />
-          <Button title={loading ? "Unassigning..." : "Yes, Unassign"} icon="user-minus" variant="danger" block style={{ flex: 1 }} loading={loading} onPress={() => onConfirm(note)} />
+          <Button title="Keep" variant="secondary" block style={{ flex: 1 }} disabled={loading} onPress={onCancel} />
+          <Button title={loading ? "Unassigning…" : "Unassign"} variant="danger" block style={{ flex: 1 }} loading={loading} onPress={() => onConfirm(note)} />
         </Row>
       }
     >
-      <View style={{ padding: 12, borderRadius: radius.md, backgroundColor: c.warningSoft, borderWidth: 1, borderColor: `${c.warning}33`, gap: 2 }}>
-        <T variant="bodyStrong">{shown?.fullName}</T>
-        <T variant="mono" color="muted">
-          {shown?.studentId}
-        </T>
-      </View>
-      <Input label="Reason (optional)" value={note} onChangeText={setNote} placeholder="e.g. Course completed, transferred..." multiline editable={!loading} />
+      <Input label="Reason" value={note} onChangeText={setNote} placeholder="Course finished, moved to another teacher" multiline editable={!loading} />
     </Sheet>
   );
 }
@@ -61,7 +51,6 @@ interface UnassignStatementSheetProps {
 
 /** After an unassign: the official statement, ready to send to the student on WhatsApp or to copy */
 export function UnassignStatementSheet({ data, onClose }: UnassignStatementSheetProps) {
-  const { c } = useTheme();
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Keep the text on screen while the sheet slides away
@@ -77,7 +66,7 @@ export function UnassignStatementSheet({ data, onClose }: UnassignStatementSheet
   }, [data]);
 
   const handleCopy = async () => {
-    await copyText(message, "Copied!");
+    await copyText(message, "Message copied");
     setCopied(true);
     if (copiedTimer.current) clearTimeout(copiedTimer.current);
     copiedTimer.current = setTimeout(() => setCopied(false), 2000);
@@ -87,42 +76,24 @@ export function UnassignStatementSheet({ data, onClose }: UnassignStatementSheet
     <Sheet
       visible={!!data}
       onClose={onClose}
-      title="Student Unassigned"
-      subtitle="Send the official statement via WhatsApp"
+      title="Let them know"
+      subtitle={phone ? `A message to send to ${shown?.student.fullName || "the student"} on ${phone}` : "A message to send to the student"}
       footer={
         <>
           {/* With no phone on file WhatsApp opens its own contact picker with the text filled in */}
-          <Button title="Send on WhatsApp" icon="send" variant="success" block onPress={() => void openWhatsApp(phone, message)} />
+          <Button title="Send on WhatsApp" icon="whatsapp" block onPress={() => void openWhatsApp(phone, message)} />
           <Row gap={10}>
-            <Button title={copied ? "Copied!" : "Copy Text"} icon={copied ? "check-circle" : "copy"} variant="outline" block style={{ flex: 1 }} onPress={() => void handleCopy()} />
-            <Button title="Done" variant="secondary" block style={{ flex: 1 }} onPress={onClose} />
+            <Button title={copied ? "Copied" : "Copy"} icon={copied ? "check" : "copy"} variant="secondary" block style={{ flex: 1 }} onPress={() => void handleCopy()} />
+            <Button title="Done" variant="ghost" block style={{ flex: 1 }} onPress={onClose} />
           </Row>
         </>
       }
     >
-      <View style={{ padding: 14, borderRadius: radius.md, backgroundColor: c.successSoft, borderWidth: 1, borderColor: `${c.success}33`, gap: 8 }}>
-        <Row gap={8}>
-          <MIcon name="whatsapp" size={18} color={c.success} />
-          <T variant="smallStrong" color="success">
-            WhatsApp Message Preview
-          </T>
-        </Row>
-        <T variant="small" selectable style={{ lineHeight: 19 }}>
+      <Card>
+        <T variant="small" selectable>
           {message}
         </T>
-      </View>
-
-      {phone ? (
-        <Row gap={8} style={{ paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.surfaceAlt }}>
-          <MIcon name="whatsapp" size={16} color={c.success} />
-          <T variant="small" color="muted" style={{ flex: 1 }}>
-            Sending to:{" "}
-            <T variant="smallStrong" selectable>
-              {phone}
-            </T>
-          </T>
-        </Row>
-      ) : null}
+      </Card>
     </Sheet>
   );
 }

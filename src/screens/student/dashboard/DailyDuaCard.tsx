@@ -1,92 +1,52 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 
-import { copyText } from "@/lib/device";
-import { DAILY_DUAS } from "@/lib/islamic-data";
 import { useArabicSpeech } from "@/lib/speech";
+import { useNav } from "@/navigation/nav";
+import { duaOfDay } from "@/screens/student/tools/DuaList";
 import { useTheme } from "@/theme/ThemeContext";
-import { Badge, Card, Divider, IconButton, IconChip, Row, T } from "@/ui";
+import { Card, IconButton, PressScale, Row, Section, T } from "@/ui";
 
-/** `dayIndex` changes every day, so the du'a shown first is the du'a of the day. */
+/** `dayIndex` changes every day, so the du'a shown is the du'a of the day. The Ibadah page has all of them. */
 export default function DailyDuaCard({ dayIndex = 0 }: { dayIndex?: number }) {
   const { c } = useTheme();
-  const total = DAILY_DUAS.length;
-  const [currentIndex, setCurrentIndex] = useState(() => ((Math.floor(dayIndex) % total) + total) % total);
-  const dua = DAILY_DUAS[currentIndex];
-  const { speaking, toggle: toggleSpeech, stop: stopSpeech } = useArabicSpeech();
-
-  // As on the website, moving to another du'a stops the one being read aloud
-  const move = (by: number) => {
-    stopSpeech();
-    setCurrentIndex((index) => (index + by + total) % total);
-  };
-
-  const copy = () => void copyText(`${dua.title}\n\n${dua.arabic}\n\nTransliteration: ${dua.transliteration}\n\nTranslation: ${dua.english}\n\nReference: ${dua.source}`, "Du'a copied");
+  const nav = useNav();
+  const dua = duaOfDay(dayIndex);
+  const [open, setOpen] = useState(false);
+  const { speaking, toggle } = useArabicSpeech();
 
   return (
-    <Card padding={14} style={{ gap: 12 }}>
-      <Row gap={10} justify="space-between">
-        <Row gap={10} style={{ flex: 1, minWidth: 0 }}>
-          <IconChip mIcon="creation" tone="warning" size={38} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <T variant="title" numberOfLines={1}>
-              Daily Masnoon Du'a
-            </T>
-            <T variant="small" color="muted" numberOfLines={1}>
-              {dua.category} · #{currentIndex + 1} of {total}
+    <Section title="Du'a for today" link="More" onLink={() => nav.go("StudentDuas")}>
+      <Card style={{ gap: 8 }}>
+        <Row gap={10} justify="space-between">
+          <View style={{ flex: 1 }}>
+            <T variant="bodyStrong">{dua.title}</T>
+            <T variant="small" color="faint">
+              {dua.source}
             </T>
           </View>
+          <IconButton icon={speaking ? "pause" : "play"} weight="fill" accessibilityLabel={speaking ? "Stop reading the du'a" : "Listen to the du'a"} background={speaking ? c.primary : c.primarySoft} color={speaking ? c.onPrimary : c.primary} size={40} onPress={() => toggle(dua.arabic)} />
         </Row>
-        <Row gap={6}>
-          <IconButton icon="chevron-left" accessibilityLabel="Previous Du'a" background={c.surfaceAlt} color={c.text} size={40} onPress={() => move(-1)} />
-          <IconButton icon="chevron-right" accessibilityLabel="Next Du'a" background={c.surfaceAlt} color={c.text} size={40} onPress={() => move(1)} />
-        </Row>
-      </Row>
-
-      <Divider />
-
-      <View style={{ borderRadius: 14, borderWidth: 1, borderColor: `${c.warning}40`, backgroundColor: c.warningSoft, padding: 14, gap: 10 }}>
-        <Row gap={8} justify="space-between" align="flex-start">
-          <Badge tone="warning" label={dua.title} style={{ flexShrink: 1 }} />
-          <Row gap={6}>
-            <IconButton icon={speaking ? "volume-x" : "volume-2"} accessibilityLabel={speaking ? "Stop reading the Du'a" : "Listen to the Du'a"} background={c.surface} color={c.warningText} size={40} onPress={() => toggleSpeech(dua.arabic)} />
-            <IconButton icon="share-2" accessibilityLabel="Copy Du'a" background={c.surface} color={c.warningText} size={40} onPress={copy} />
-          </Row>
-        </Row>
-
-        <T weight="700" style={{ fontSize: 22, lineHeight: 42, textAlign: "right", writingDirection: "rtl" }}>{dua.arabic}</T>
-
-        <View style={{ borderTopWidth: 1, borderTopColor: `${c.warning}33`, paddingTop: 8, gap: 2 }}>
-          <T variant="label" color="warning">
-            Transliteration
+        <T center style={{ fontSize: 25, lineHeight: 48, writingDirection: "rtl" }}>
+          {dua.arabic}
+        </T>
+        <T center>{dua.english}</T>
+        {open ? (
+          <View style={{ gap: 6, marginTop: 4 }}>
+            <T variant="small" color="muted" center>
+              {dua.transliteration}
+            </T>
+            <T variant="small" color="muted" center>
+              {dua.benefit}
+            </T>
+          </View>
+        ) : null}
+        <PressScale onPress={() => setOpen((value) => !value)} hitSlop={6} accessibilityRole="button" style={{ alignSelf: "center", paddingVertical: 8, paddingHorizontal: 12 }}>
+          <T variant="smallStrong" color="primary">
+            {open ? "Show less" : "How to say it, and its virtue"}
           </T>
-          <T variant="small" weight="600" style={{ fontStyle: "italic", lineHeight: 19 }}>
-            “{dua.transliteration}”
-          </T>
-        </View>
-
-        <View style={{ gap: 2 }}>
-          <T variant="label" color="warning">
-            Meaning
-          </T>
-          <T variant="small" weight="500" style={{ lineHeight: 19 }}>
-            {dua.english}
-          </T>
-        </View>
-
-        <View style={{ borderTopWidth: 1, borderTopColor: `${c.warning}33`, paddingTop: 8, gap: 3 }}>
-          <T variant="caption" color="warning">
-            💡{" "}
-            <T variant="caption" color="warning" weight="800">
-              Virtue:
-            </T>{" "}
-            {dua.benefit}
-          </T>
-          <T variant="caption" color="warning" weight="700">
-            Ref: {dua.source}
-          </T>
-        </View>
-      </View>
-    </Card>
+        </PressScale>
+      </Card>
+    </Section>
   );
 }

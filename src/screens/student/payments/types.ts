@@ -57,6 +57,39 @@ export interface PaymentsReply {
 
 export const PAYMENTS_PATH = "/api/student-portal/payments";
 
+/** A finished gateway payment, as GET /api/payment/sslcommerz/verify?tran_id=… describes it (404 until it is confirmed) */
+export interface GatewayPayment {
+  transactionId: string;
+  name?: string;
+  amount?: number;
+  currency?: string;
+  /** Masked: 017•••••678 */
+  phone?: string;
+  purpose?: string;
+  status?: string;
+  bankTranId?: string;
+  /** "BKASH-BKash", "VISA-Dutch Bangla"... */
+  cardType?: string;
+  cardBrand?: string;
+  paidAt?: string | null;
+  createdAt?: string;
+}
+
+export const VERIFY_PATH = "/api/payment/sslcommerz/verify";
+
+/** "BKASH-BKash" -> "bKash", "VISA-Brac bank" -> "Visa, Brac bank" */
+export function gatewayMethod(payment: Pick<GatewayPayment, "cardType" | "cardBrand">): string {
+  const raw = (payment.cardType || payment.cardBrand || "").trim();
+  if (!raw) return "";
+  if (/bkash/i.test(raw)) return "bKash";
+  if (/nagad/i.test(raw)) return "Nagad";
+  if (/rocket|dbbl.*mobile/i.test(raw)) return "Rocket";
+  if (/upay/i.test(raw)) return "Upay";
+  const [brand, bank] = raw.split("-");
+  const name = brand.charAt(0).toUpperCase() + brand.slice(1).toLowerCase();
+  return bank ? `${name}, ${bank}` : name;
+}
+
 /** The month a fee is paid for, as the website names it: "November 2026" */
 export function currentMonthLabel(): string {
   return formatMonthKey(academyMonthKey());
@@ -93,6 +126,7 @@ export function statusTone(status?: string): Tone {
 export function channelLabel(payment: PaymentRecord): string {
   if (payment.paymentMethodDetails) return payment.paymentMethodDetails;
   const method = payment.paymentMethod?.replace("-", " ") || "Online";
+  if (/^bkash$/i.test(method)) return "bKash";
   return method.replace(/(^|\s)(\S)/g, (_match, space: string, letter: string) => space + letter.toUpperCase());
 }
 

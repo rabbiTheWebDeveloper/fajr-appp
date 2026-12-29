@@ -1,5 +1,3 @@
-import type { IconName } from "@/ui";
-
 /** The Student document as GET / PUT /api/student-portal/profile return it (password removed, names resolved) */
 export interface StudentRecord {
   _id?: string;
@@ -69,11 +67,11 @@ export interface PageMessage {
 
 export type SettingsTab = "profile" | "idcard" | "notifications" | "security";
 
-export const SETTINGS_TABS: { value: SettingsTab; label: string; icon: IconName }[] = [
-  { value: "profile", label: "Profile & Guardian Info", icon: "user" },
-  { value: "idcard", label: "Official Student ID Card", icon: "credit-card" },
-  { value: "notifications", label: "Notifications", icon: "bell" },
-  { value: "security", label: "Password & Security", icon: "lock" },
+export const SETTINGS_TABS: { value: SettingsTab; label: string }[] = [
+  { value: "profile", label: "Profile" },
+  { value: "idcard", label: "ID card" },
+  { value: "notifications", label: "Notifications" },
+  { value: "security", label: "Password" },
 ];
 
 export function isSettingsTab(value: unknown): value is SettingsTab {

@@ -141,7 +141,7 @@ export const DAILY_DUAS: DuaItem[] = [
     arabic: "بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ، وَلاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ",
     transliteration: "Bismillaahi tawakkaltu 'alallaahi, wa laa hawla wa laa quwwata illaa billaah",
     english: "In the name of Allah, I trust in Allah; there is no power and no strength except with Allah.",
-    benefit: "Angles declare: 'You are guided, defended and protected.'",
+    benefit: "Angels declare: 'You are guided, defended and protected.'",
     source: "Abu Dawud (5095)",
   },
   {

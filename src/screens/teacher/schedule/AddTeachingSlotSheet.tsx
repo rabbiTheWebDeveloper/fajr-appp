@@ -2,41 +2,22 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { api, errorMessage } from "@/api/client";
+import { DAY_BN_SHORT, SLOT_DAY_BN, WEEK_BN, durationBn, rangeBn } from "@/lib/bangla-date";
 import { successFeedback } from "@/lib/device";
-import { DAY_LABELS, SLOT_DAYS, durationLabel, minsToDisplay, type SlotDay } from "@/lib/teacher-slot-shared";
+import { banglaDigits } from "@/lib/format";
+import { SLOT_DAYS, minsToDisplay, type SlotDay } from "@/lib/teacher-slot-shared";
+import { AUDIENCES, type Audience, type SlotsReply } from "@/screens/teacher/schedule/slot-types";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius } from "@/theme/palette";
-import { ActionButton, Pill } from "@/screens/teacher/schedule/parts";
-import { Banner, Button, Icon, Input, Row, Sheet, Skeleton, T, TimeField, useSheetPresence } from "@/ui";
+import { Banner, Button, Card, Chip, Choices, Field, Icon, IconButton, Input, ListGroup, PressScale, Row, Sheet, Skeleton, T, TextLink, TimeField, useSheetPresence } from "@/ui";
 
 interface Range {
   startMins: number;
   endMins: number;
 }
 
-interface BookedClass extends Range {
-  studentName: string;
-  courseTitle?: string;
-}
-
 interface DaySlot extends Range {
   day: SlotDay;
-}
-
-interface CourseOption {
-  _id: string;
-  title: string;
-}
-
-type Audience = "any" | "kids" | "adults" | "female" | "male";
-
-/** GET /api/teacher-portal/slots/interested, as far as this form reads it */
-interface SlotsLoadReply {
-  success?: boolean;
-  message?: string;
-  bookedByDay?: Record<string, BookedClass[]>;
-  interestedSlots?: (DaySlot & { status: string })[];
-  courses?: CourseOption[];
 }
 
 interface AddTeachingSlotSheetProps {
@@ -65,21 +46,13 @@ const PRESETS: { start: number; duration: number }[] = [
   { start: 10 * 60, duration: 60 },
   { start: 20 * 60, duration: 45 },
 ];
-const AUDIENCES: { key: Audience; label: string }[] = [
-  { key: "any", label: "যে কেউ" },
-  { key: "kids", label: "শিশু" },
-  { key: "adults", label: "প্রাপ্তবয়স্ক" },
-  { key: "female", label: "মহিলা" },
-  { key: "male", label: "পুরুষ" },
-];
 /** The day buttons sit four to a row so each stays wide enough to tap */
-const DAY_ROWS: (SlotDay | null)[][] = [
-  ["monday", "tuesday", "wednesday", "thursday"],
-  ["friday", "saturday", "sunday", null],
-];
+const DAY_ROWS: (SlotDay | null)[][] = [WEEK_BN.slice(0, 4), [...WEEK_BN.slice(4), null]];
+/** "শনি" */
+const shortDay = (day: SlotDay) => DAY_BN_SHORT[(SLOT_DAYS.indexOf(day) + 1) % 7];
 
 const overlaps = (a: Range, b: Range) => Math.max(a.startMins, b.startMins) < Math.min(a.endMins, b.endMins);
-const rangeLabel = (r: Range) => `${minsToDisplay(r.startMins)} – ${minsToDisplay(r.endMins)}`;
+const rangeLabel = (r: Range) => rangeBn(r.startMins, r.endMins);
 const sameRange = (a: Range, b: Range) => a.startMins === b.startMins && a.endMins === b.endMins;
 
 /** 750 -> "12:30", the value format of the time field */
@@ -117,19 +90,19 @@ export default function AddTeachingSlotSheet(props: AddTeachingSlotSheetProps) {
   return <SlotSheetBody {...props} />;
 }
 
-function SlotSheetBody({ visible, onClose, onSuccess, initialDay = "saturday", initialStartMins, initialEndMins }: AddTeachingSlotSheetProps) {
+function SlotSheetBody({ visible, onClose, onSuccess, initialDay, initialStartMins, initialEndMins }: AddTeachingSlotSheetProps) {
   const { c } = useTheme();
   const firstStart = initialStartMins ?? 20 * 60;
   const firstEnd = initialEndMins && initialEndMins > firstStart ? initialEndMins : firstStart + 60;
 
-  const [days, setDays] = useState<SlotDay[]>([initialDay]);
+  const [days, setDays] = useState<SlotDay[]>(initialDay ? [initialDay] : []);
   const [startMins, setStartMins] = useState(firstStart);
   const [endMins, setEndMins] = useState(Math.min(firstEnd, 1440));
   const [pending, setPending] = useState<DaySlot[]>([]);
 
-  const [booked, setBooked] = useState<Record<string, BookedClass[]>>({});
+  const [booked, setBooked] = useState<NonNullable<SlotsReply["bookedByDay"]>>({});
   const [openSlots, setOpenSlots] = useState<DaySlot[]>([]);
-  const [courses, setCourses] = useState<CourseOption[]>([]);
+  const [courses, setCourses] = useState<NonNullable<SlotsReply["courses"]>>([]);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
 
   const [showBusy, setShowBusy] = useState(false);
@@ -147,7 +120,7 @@ function SlotSheetBody({ visible, onClose, onSuccess, initialDay = "saturday", i
   useEffect(() => {
     let cancelled = false;
     api
-      .get<SlotsLoadReply>("/api/teacher-portal/slots/interested")
+      .get<SlotsReply>("/api/teacher-portal/slots/interested")
       .then((json) => {
         if (!json.success) throw new Error(json.message || "load failed");
         if (cancelled) return;
@@ -183,16 +156,16 @@ function SlotSheetBody({ visible, onClose, onSuccess, initialDay = "saturday", i
     for (const day of days) {
       const classHit = (booked[day] || []).find((b) => overlaps(b, chosen));
       if (classHit) {
-        out.push(`${DAY_LABELS[day]}: ${rangeLabel(classHit)} এ ${classHit.studentName}-এর ক্লাস আছে`);
+        out.push(`${SLOT_DAY_BN[day]} ${rangeLabel(classHit)} সময়ে ${classHit.studentName}-এর ক্লাস আছে।`);
         continue;
       }
       const openHit = openSlots.find((s) => s.day === day && overlaps(s, chosen));
       if (openHit) {
-        out.push(`${DAY_LABELS[day]}: ${rangeLabel(openHit)} এ আপনার স্লট আগেই দেওয়া আছে`);
+        out.push(`${SLOT_DAY_BN[day]} ${rangeLabel(openHit)} সময়ে আপনার স্লট আগেই দেওয়া আছে।`);
         continue;
       }
       const listed = pending.find((s) => s.day === day && overlaps(s, chosen));
-      if (listed) out.push(`${DAY_LABELS[day]}: ${rangeLabel(listed)} নিচের তালিকায় আগেই যোগ করা আছে`);
+      if (listed) out.push(`${SLOT_DAY_BN[day]} ${rangeLabel(listed)} নিচের তালিকায় আগেই আছে।`);
     }
     return out;
   }, [rangeIssue, days, booked, openSlots, pending, startMins, endMins]);
@@ -268,23 +241,22 @@ function SlotSheetBody({ visible, onClose, onSuccess, initialDay = "saturday", i
         targetAudience: audience,
         note: note.trim(),
       });
-      if (!json.success) throw new Error(json.message || "স্লট সাবমিট করা যায়নি।");
+      if (!json.success) throw new Error(json.message || "স্লট যোগ করা যায়নি।");
 
       successFeedback();
-      onSuccess(json.message || `${toSubmit.length} টি নতুন স্লট যুক্ত হয়েছে!`);
+      onSuccess(json.message || `${banglaDigits(toSubmit.length)}টি স্লট যোগ হয়েছে।`);
       onClose();
     } catch (err) {
-      setFormError(errorMessage(err, "স্লট সাবমিট করা যায়নি। আবার চেষ্টা করুন।"));
+      setFormError(errorMessage(err, "স্লট যোগ করা যায়নি। আবার চেষ্টা করুন।"));
     } finally {
       setSubmitting(false);
     }
   };
 
   const busyOnSelectedDays = days.filter((d) => (booked[d] || []).length > 0);
-  const anyPresetBlocked = PRESETS.some((p) => {
-    const r = { startMins: p.start, endMins: p.start + p.duration };
-    return days.some((d) => (booked[d] || []).some((b) => overlaps(b, r)));
-  });
+  // Popular times that no class of the chosen days stands in the way of
+  const presets = PRESETS.map((p) => ({ startMins: p.start, endMins: p.start + p.duration })).filter((r) => !days.some((d) => (booked[d] || []).some((b) => overlaps(b, r))));
+  const issues = rangeIssue ? [rangeIssue] : clashes;
 
   return (
     <Sheet
@@ -292,140 +264,77 @@ function SlotSheetBody({ visible, onClose, onSuccess, initialDay = "saturday", i
       full
       // The sheet stays up while the slots are being saved
       onClose={submitting ? () => {} : onClose}
-      title="পড়াতে আগ্রহী স্লট যুক্ত করুন"
-      subtitle="দিন বেছে নিন, সময় দিন — ব্যস্ত সময় নিজে থেকেই বাদ যাবে"
+      title="আগ্রহী স্লট যোগ করুন"
       footer={
         <>
           {formError ? <Banner tone="danger" message={formError} /> : null}
-          <Row gap={10}>
-            <Button title="বাতিল" variant="secondary" onPress={onClose} disabled={submitting} />
-            <Button
-              title={submitting ? "যুক্ত হচ্ছে..." : toSubmit.length > 0 ? `সাবমিট করুন (${toSubmit.length} টি স্লট)` : "সাবমিট করুন"}
-              icon="check"
-              loading={submitting}
-              disabled={toSubmit.length === 0}
-              onPress={() => void handleSubmit()}
-              style={{ flex: 1 }}
-            />
-          </Row>
+          <Button title={toSubmit.length > 0 ? `${banglaDigits(toSubmit.length)}টি স্লট যোগ করুন` : "স্লট যোগ করুন"} size="lg" block loading={submitting} disabled={toSubmit.length === 0} onPress={() => void handleSubmit()} />
         </>
       }
     >
-      {/* ── Step 1: days ── */}
+      {/* ── Days ── */}
       <View style={{ gap: 8 }}>
-        <Row justify="space-between" wrap>
-          <T variant="label" color="muted">
-            ১. কোন কোন দিন?
+        <Row justify="space-between" gap={10}>
+          <T variant="title" style={{ flex: 1 }}>
+            কোন কোন দিন?
           </T>
-          <Row gap={14}>
-            <Pressable onPress={() => setDays([...SLOT_DAYS])} hitSlop={10} accessibilityRole="button">
-              <T variant="smallStrong" color="primary" style={{ textDecorationLine: "underline" }}>
-                সব দিন
-              </T>
-            </Pressable>
-            <Pressable onPress={() => setDays(SLOT_DAYS.filter((d) => d !== "friday"))} hitSlop={10} accessibilityRole="button">
-              <T variant="smallStrong" color="primary" style={{ textDecorationLine: "underline" }}>
-                শুক্রবার বাদে
-              </T>
-            </Pressable>
-          </Row>
+          <TextLink title="সব দিন" onPress={() => setDays([...SLOT_DAYS])} />
+          <TextLink title="শুক্রবার বাদে" onPress={() => setDays(SLOT_DAYS.filter((d) => d !== "friday"))} />
         </Row>
         {DAY_ROWS.map((row, rowIndex) => (
-          <Row key={rowIndex} gap={6}>
+          <Row key={rowIndex} gap={8}>
             {row.map((day, index) => {
               if (!day) return <View key={`blank-${index}`} style={{ flex: 1 }} />;
               const selected = days.includes(day);
               const bookedCount = (booked[day] || []).length;
               return (
-                <Pressable
+                <PressScale
                   key={day}
                   onPress={() => toggleDay(day)}
-                  accessibilityRole="button"
-                  accessibilityLabel={DAY_LABELS[day]}
-                  accessibilityState={{ selected }}
-                  style={{
-                    flex: 1,
-                    minHeight: 48,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    paddingVertical: 6,
-                    borderRadius: radius.md,
-                    borderWidth: 1,
-                    borderColor: selected ? c.primary : c.border,
-                    backgroundColor: selected ? c.primary : c.surface,
-                  }}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={`${SLOT_DAY_BN[day]}${bookedCount ? `, ${banglaDigits(bookedCount)}টি ক্লাস আছে` : ""}`}
+                  accessibilityState={{ checked: selected }}
+                  style={{ flex: 1, minHeight: 56, alignItems: "center", justifyContent: "center", borderRadius: radius.md, borderWidth: 1.5, borderColor: selected ? c.primary : c.border, backgroundColor: selected ? c.primarySoft : c.surface }}
                 >
-                  <T variant="smallStrong" color={selected ? "#ffffff" : "text"} weight="800" style={{ textTransform: "uppercase" }}>
-                    {DAY_LABELS[day].slice(0, 3)}
+                  <T variant="bodyStrong" color={selected ? "primary" : "text"}>
+                    {shortDay(day)}
                   </T>
-                  {bookedCount > 0 ? (
-                    <T variant="caption" color={selected ? "rgba(255,255,255,0.85)" : "muted"} style={{ fontSize: 10 }}>
-                      {bookedCount} ক্লাস
-                    </T>
-                  ) : null}
-                </Pressable>
+                  <T variant="caption" color={selected ? "primary" : "faint"}>
+                    {bookedCount ? `${banglaDigits(bookedCount)} ক্লাস` : "ফাঁকা"}
+                  </T>
+                </PressScale>
               );
             })}
           </Row>
         ))}
+        {busyOnSelectedDays.length > 0 ? (
+          <Pressable onPress={() => setShowBusy((v) => !v)} hitSlop={6} accessibilityRole="button" accessibilityState={{ expanded: showBusy }} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, alignSelf: "flex-start" }}>
+            <T variant="smallStrong" color="muted">
+              এই দিনগুলোর ব্যস্ত সময়
+            </T>
+            <Icon name={showBusy ? "chevron-up" : "chevron-down"} size={13} color={c.textFaint} />
+          </Pressable>
+        ) : null}
+        {showBusy && busyOnSelectedDays.length > 0 ? (
+          <Card style={{ gap: 8 }}>
+            {busyOnSelectedDays.map((day) => (
+              <Row key={day} gap={12} align="flex-start">
+                <T variant="smallStrong" style={{ width: 44 }}>
+                  {shortDay(day)}
+                </T>
+                <T variant="small" color="muted" style={{ flex: 1 }}>
+                  {(booked[day] || []).map((b) => `${rangeLabel(b)} (${b.studentName})`).join(", ")}
+                </T>
+              </Row>
+            ))}
+          </Card>
+        ) : null}
       </View>
 
-      {/* ── Step 2: time ── */}
-      <View style={{ gap: 12 }}>
-        <T variant="label" color="muted">
-          ২. কোন সময়?
-        </T>
-
-        {/* Free time on the chosen days: one tap fills the time */}
-        <View style={{ gap: 8, padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: `${c.success}40`, backgroundColor: c.successSoft }}>
-          <T variant="smallStrong" color="success">
-            আপনার খালি সময় — ট্যাপ করে বেছে নিন
-            {days.length > 1 ? " (সব নির্বাচিত দিনে খালি)" : ""}
-          </T>
-          {loadState === "loading" ? (
-            <Row gap={8} accessibilityLabel="খালি সময় লোড হচ্ছে">
-              <Skeleton width={140} height={36} />
-              <Skeleton width={140} height={36} />
-            </Row>
-          ) : loadState === "error" ? (
-            <View style={{ gap: 6 }}>
-              <T variant="small" color="danger" weight="600">
-                খালি সময় আনা যায়নি। নিচে নিজে সময় দিতে পারেন।
-              </T>
-              <Pressable onPress={retryLoad} hitSlop={10} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", minHeight: 32 }}>
-                <Icon name="refresh-cw" size={13} color={c.dangerText} />
-                <T variant="smallStrong" color="danger" style={{ textDecorationLine: "underline" }}>
-                  আবার চেষ্টা করুন
-                </T>
-              </Pressable>
-            </View>
-          ) : days.length === 0 ? (
-            <T variant="small" color="muted">
-              আগে অন্তত একটি দিন বেছে নিন।
-            </T>
-          ) : freeChips.length === 0 ? (
-            <T variant="small" color="muted">
-              নির্বাচিত দিনগুলোতে সবার জন্য মিল আছে এমন খালি সময় নেই। কম দিন বেছে দেখুন।
-            </T>
-          ) : (
-            <Row gap={6} wrap>
-              {freeChips.map((gap) => (
-                <Pill
-                  key={`${gap.startMins}-${gap.endMins}`}
-                  label={rangeLabel(gap)}
-                  extra={`(${durationLabel(gap.endMins - gap.startMins)})`}
-                  icon="clock"
-                  tone="success"
-                  active={sameRange(gap, current)}
-                  onPress={() => pickRange(gap)}
-                />
-              ))}
-            </Row>
-          )}
-        </View>
-
-        {/* Free choice of start and end */}
-        <Row gap={12} align="flex-start">
+      {/* ── Time ── */}
+      <View style={{ gap: 14 }}>
+        <T variant="title">কোন সময়?</T>
+        <Row gap={10} align="flex-start">
           <TimeField
             label="শুরু"
             value={toInputValue(startMins)}
@@ -448,198 +357,112 @@ function SlotSheetBody({ visible, onClose, onSuccess, initialDay = "saturday", i
             containerStyle={{ flex: 1 }}
           />
         </Row>
-
-        <Row gap={6} wrap>
-          <T variant="smallStrong" color="muted">
-            ব্যাপ্তি:
-          </T>
-          {DURATION_CHOICES.map((m) => (
-            <Pill
-              key={m}
-              label={durationLabel(m)}
-              tone="neutral"
-              active={duration === m}
-              onPress={() => {
-                setFormError(null);
-                setEndMins(Math.min(startMins + m, 1440));
-              }}
-            />
-          ))}
-          {duration > 0 && !DURATION_CHOICES.includes(duration) ? (
-            <View style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: c.primarySoft }}>
-              <T variant="smallStrong" color="primary">
-                {durationLabel(duration)}
-              </T>
-            </View>
-          ) : null}
-        </Row>
-
-        <View style={{ gap: 6 }}>
-          <T variant="smallStrong" color="muted">
-            জনপ্রিয় সময়:
-          </T>
-          <Row gap={6} wrap>
-            {PRESETS.map((p) => {
-              const r = { startMins: p.start, endMins: p.start + p.duration };
-              const blocked = days.some((d) => (booked[d] || []).some((b) => overlaps(b, r)));
-              return (
-                <Pill
-                  key={`${p.start}-${p.duration}`}
-                  label={rangeLabel(r)}
-                  icon={blocked ? "lock" : undefined}
-                  tone={blocked ? "danger" : "neutral"}
-                  strike={blocked}
-                  active={!blocked && sameRange(r, current)}
-                  onPress={() => pickRange(r)}
-                  accessibilityLabel={blocked ? `${rangeLabel(r)}: এই সময়ে ক্লাস আছে` : rangeLabel(r)}
-                />
-              );
-            })}
-          </Row>
-          {anyPresetBlocked ? (
-            <Row gap={6}>
-              <Icon name="lock" size={11} color={c.dangerText} />
-              <T variant="caption" color="danger">
-                এই সময়ে ক্লাস আছে
-              </T>
-            </Row>
-          ) : null}
-        </View>
+        <Choices
+          columns={4}
+          accessibilityLabel="কতক্ষণ"
+          value={duration}
+          options={DURATION_CHOICES.map((m) => ({ value: m, label: `${banglaDigits(m)} মি.` }))}
+          onChange={(m) => {
+            setFormError(null);
+            setEndMins(Math.min(startMins + m, 1440));
+          }}
+        />
 
         {/* Why the chosen time cannot be added, shown before the teacher presses anything */}
-        {rangeIssue || clashes.length > 0 ? (
-          <View accessibilityRole="alert" style={{ gap: 4, padding: 10, borderRadius: radius.md, borderWidth: 1, borderColor: `${c.danger}40`, backgroundColor: c.dangerSoft }}>
-            {rangeIssue ? (
-              <T variant="small" color="danger" weight="600">
-                {rangeIssue}
-              </T>
-            ) : null}
-            {clashes.map((clash) => (
-              <T key={clash} variant="small" color="danger" weight="600">
-                {clash}
-              </T>
-            ))}
-          </View>
+        {issues.length > 0 ? <Banner tone="danger" message={issues.join("\n")} /> : null}
+
+        {/* Free time on the chosen days: one tap fills the time */}
+        <Field label={days.length > 1 ? "সব দিনে আপনার ফাঁকা সময়" : "আপনার ফাঁকা সময়"}>
+          {loadState === "loading" ? (
+            <Row gap={8} accessibilityLabel="ফাঁকা সময় লোড হচ্ছে">
+              <Skeleton width={150} height={38} rounded={19} />
+              <Skeleton width={150} height={38} rounded={19} />
+            </Row>
+          ) : loadState === "error" ? (
+            <Banner tone="warning" message="ফাঁকা সময় আনা যায়নি। উপরে নিজে সময় দিতে পারেন।">
+              <TextLink title="আবার চেষ্টা করুন" onPress={retryLoad} style={{ alignSelf: "flex-start", paddingVertical: 0 }} />
+            </Banner>
+          ) : days.length === 0 ? (
+            <T variant="small" color="muted">
+              আগে অন্তত একটি দিন বেছে নিন।
+            </T>
+          ) : freeChips.length === 0 ? (
+            <T variant="small" color="muted">
+              বেছে নেওয়া সব দিনে একসাথে ফাঁকা, এমন সময় নেই। কম দিন বেছে দেখুন।
+            </T>
+          ) : (
+            <Row gap={8} wrap>
+              {freeChips.map((gap) => (
+                <Chip key={gap.startMins} label={rangeLabel(gap)} selected={sameRange(gap, current)} onPress={() => pickRange(gap)} />
+              ))}
+            </Row>
+          )}
+        </Field>
+
+        {presets.length ? (
+          <Field label="যে সময়গুলো বেশি চাওয়া হয়">
+            <Row gap={8} wrap>
+              {presets.map((r) => (
+                <Chip key={`${r.startMins}-${r.endMins}`} label={rangeLabel(r)} selected={sameRange(r, current)} onPress={() => pickRange(r)} />
+              ))}
+            </Row>
+          </Field>
         ) : null}
 
-        {busyOnSelectedDays.length > 0 ? (
-          <View style={{ padding: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceAlt }}>
-            <Pressable onPress={() => setShowBusy((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showBusy }} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32 }}>
-              <Icon name="lock" size={12} color={c.textMuted} />
-              <T variant="smallStrong" color="muted" style={{ flex: 1 }}>
-                এই দিনগুলোর ব্যস্ত সময় দেখুন
-              </T>
-              <Icon name={showBusy ? "chevron-up" : "chevron-down"} size={15} color={c.textFaint} />
-            </Pressable>
-            {showBusy ? (
-              <View style={{ gap: 6, marginTop: 6 }}>
-                {busyOnSelectedDays.map((day) => (
-                  <T key={day} variant="small" color="muted">
-                    <T variant="smallStrong" weight="800">
-                      {DAY_LABELS[day].slice(0, 3)}:
-                    </T>{" "}
-                    {(booked[day] || []).map((b) => `${rangeLabel(b)} (${b.studentName})`).join(", ")}
-                  </T>
-                ))}
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-
-        <ActionButton title="তালিকায় রাখুন — আরও সময় যোগ করতে চাইলে" icon="plus" tone="warning" look="soft" block disabled={!canUseBuilder} onPress={addToList} />
+        <Button title="তালিকায় রেখে আরেকটি সময় দিন" icon="plus" variant="soft" block disabled={!canUseBuilder} onPress={addToList} />
       </View>
 
       {/* ── The list so far ── */}
       {pending.length > 0 ? (
-        <View style={{ gap: 8, padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: `${c.primary}33`, backgroundColor: c.primarySoft }}>
-          <T variant="smallStrong" weight="800">
-            তালিকায় যোগ করা স্লট ({pending.length} টি)
-          </T>
-          {SLOT_DAYS.filter((d) => pending.some((s) => s.day === d)).map((day) => (
-            <Row key={day} gap={6} wrap>
-              <T variant="caption" color="muted" weight="800" style={{ width: 36, textTransform: "uppercase" }}>
-                {DAY_LABELS[day].slice(0, 3)}
-              </T>
-              {pending
-                .filter((s) => s.day === day)
-                .map((s) => (
-                  <View
-                    key={`${s.startMins}-${s.endMins}`}
-                    style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingLeft: 10, paddingRight: 4, borderRadius: radius.md, borderWidth: 1, borderColor: `${c.primary}55`, backgroundColor: c.surface }}
-                  >
-                    <Icon name="clock" size={13} color={c.primary} />
-                    <T variant="smallStrong">{rangeLabel(s)}</T>
-                    <Pressable
-                      onPress={() => removePending(s)}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${DAY_LABELS[day]} ${rangeLabel(s)} বাদ দিন`}
-                      style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
-                    >
-                      <Icon name="x" size={15} color={c.textMuted} />
-                    </Pressable>
-                  </View>
-                ))}
-            </Row>
-          ))}
-          {canUseBuilder ? (
-            <T variant="caption" color="muted">
-              উপরে বেছে রাখা সময়টিও চাইলে আগে “তালিকায় রাখুন” চাপুন — না চাপলে শুধু এই তালিকা সাবমিট হবে।
-            </T>
-          ) : null}
-        </View>
+        <Field label={`তালিকায় ${banglaDigits(pending.length)}টি স্লট`} hint={canUseBuilder ? "উপরের সময়টিও চাইলে আগে তালিকায় রাখুন। না রাখলে শুধু এই তালিকা যোগ হবে।" : undefined}>
+          <ListGroup inset={16}>
+            {WEEK_BN.flatMap((day) => pending.filter((s) => s.day === day)).map((s) => (
+              <Row key={`${s.day}-${s.startMins}`} gap={12} style={{ minHeight: 52, paddingLeft: 16, paddingRight: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <T variant="bodyStrong">{SLOT_DAY_BN[s.day]}</T>
+                  <T variant="small" color="muted">
+                    {rangeLabel(s)}, {durationBn(s.endMins - s.startMins)}
+                  </T>
+                </View>
+                <IconButton icon="x" size={40} color={c.textMuted} accessibilityLabel={`${SLOT_DAY_BN[s.day]} ${rangeLabel(s)} বাদ দিন`} onPress={() => removePending(s)} />
+              </Row>
+            ))}
+          </ListGroup>
+        </Field>
       ) : null}
 
       {/* ── Optional ── */}
-      <View style={{ padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceAlt }}>
-        <Pressable onPress={() => setShowOptional((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showOptional }} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 }}>
-          <T variant="smallStrong" style={{ flex: 1 }}>
-            কোর্স / শিক্ষার্থী পছন্দ ও মন্তব্য (ঐচ্ছিক)
+      <View style={{ gap: 14 }}>
+        <Pressable onPress={() => setShowOptional((v) => !v)} hitSlop={6} accessibilityRole="button" accessibilityState={{ expanded: showOptional }} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40 }}>
+          <T variant="title" style={{ flex: 1 }}>
+            পছন্দের কোর্স ও শিক্ষার্থী
           </T>
-          <Icon name={showOptional ? "chevron-up" : "chevron-down"} size={16} color={c.textFaint} />
+          <T variant="small" color="faint">
+            না দিলেও চলবে
+          </T>
+          <Icon name={showOptional ? "chevron-up" : "chevron-down"} size={15} color={c.textFaint} />
         </Pressable>
-
         {showOptional ? (
-          <View style={{ gap: 12, marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.border }}>
-            <View style={{ gap: 6 }}>
-              <T variant="smallStrong" color="muted">
-                কোর্স পছন্দ (না বাছলে যেকোনো কোর্স):
-              </T>
+          <>
+            <Field label="কোর্স" hint={courses.length ? "না বাছলে যেকোনো কোর্স" : undefined}>
               {courses.length === 0 ? (
-                <T variant="small" color="faint">
+                <T variant="small" color="muted">
                   কোনো কোর্স পাওয়া যায়নি।
                 </T>
               ) : (
-                <Row gap={6} wrap>
+                <Row gap={8} wrap>
                   {courses.map((course) => {
                     const on = selectedCourses.includes(course._id);
-                    return (
-                      <Pill
-                        key={course._id}
-                        label={course.title}
-                        tone="neutral"
-                        active={on}
-                        onPress={() => setSelectedCourses((prev) => (on ? prev.filter((id) => id !== course._id) : [...prev, course._id]))}
-                      />
-                    );
+                    return <Chip key={course._id} label={course.title} selected={on} onPress={() => setSelectedCourses((prev) => (on ? prev.filter((id) => id !== course._id) : [...prev, course._id]))} />;
                   })}
                 </Row>
               )}
-            </View>
-
-            <View style={{ gap: 6 }}>
-              <T variant="smallStrong" color="muted">
-                কাদের পড়াতে চান:
-              </T>
-              <Row gap={6} wrap>
-                {AUDIENCES.map((a) => (
-                  <Pill key={a.key} label={a.label} tone="neutral" active={audience === a.key} onPress={() => setAudience(a.key)} />
-                ))}
-              </Row>
-            </View>
-
-            <Input label="মন্তব্য:" value={note} onChangeText={setNote} maxLength={200} placeholder="যেমন: নতুন শিক্ষার্থীদের তাজবীদ পড়াতে আগ্রহী" />
-          </View>
+            </Field>
+            <Field label="কাদের পড়াতে চান">
+              <Choices<Audience> accessibilityLabel="কাদের পড়াতে চান" value={audience} options={AUDIENCES} onChange={setAudience} />
+            </Field>
+            <Input label="মন্তব্য" value={note} onChangeText={setNote} maxLength={200} placeholder="নতুন শিক্ষার্থীদের তাজবীদ পড়াতে চাই" />
+          </>
         ) : null}
       </View>
     </Sheet>

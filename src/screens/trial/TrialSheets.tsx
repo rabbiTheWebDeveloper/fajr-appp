@@ -6,7 +6,7 @@ import { successFeedback } from "@/lib/device";
 import { academyDateKey, shiftDateKey } from "@/lib/format";
 import { EDIT_WINDOW_MINUTES, MAX_REVIEW, dhakaInputToDate, type TrialSessionRow } from "@/lib/trial-config";
 import { localPreview } from "@/screens/trial/shared";
-import { Banner, Button, DateField, Input, Row, Select, Sheet, StarRating, T, TimeField, type Option } from "@/ui";
+import { Banner, Button, DateField, Input, type Option, Row, Select, Sheet, StarRating, T, TimeField } from "@/ui";
 
 const RATING_WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
 
@@ -86,12 +86,9 @@ export function RequestTrialSheet({ visible, onClose, onSent, defaultCourseId }:
       visible={visible}
       onClose={close}
       title="Request a trial class"
-      subtitle="Tell us when suits you. We will confirm your teacher and the exact time."
+      subtitle="Tell us when suits you. We confirm the teacher and time."
       footer={
-        <Row gap={10}>
-          <Button title="Cancel" variant="secondary" style={{ flex: 1 }} block disabled={busy} onPress={close} />
-          <Button title="Send request" icon="send" variant="navy" style={{ flex: 1 }} block loading={busy} onPress={() => void submit()} />
-        </Row>
+        <Button title="Send request" size="lg" block loading={busy} onPress={() => void submit()} />
       }
     >
       <View style={{ gap: 6 }}>
@@ -99,12 +96,12 @@ export function RequestTrialSheet({ visible, onClose, onSent, defaultCourseId }:
           <DateField label="Preferred day" required value={date} onChange={setDate} min={minDate} max={maxDate} containerStyle={{ flex: 1 }} />
           <TimeField label="Time" required value={time} onChange={setTime} containerStyle={{ flex: 1 }} />
         </Row>
-        <T variant="caption" color="muted">
-          Bangladesh time (GMT+6){preview ? ` · that is ${preview} where you are` : ""}
+        <T variant="small" color="muted">
+          Bangladesh time{preview ? `. That is ${preview} where you are.` : " (GMT+6)"}
         </T>
       </View>
-      <Select label="Course" value={courseId} options={courses} onChange={setCourseId} placeholder="Not sure yet / any" clearValue="" icon="book-open" />
-      <Input label="Anything we should know? (optional)" value={note} onChangeText={setNote} multiline maxLength={500} placeholder="e.g. a female teacher please, or the learner is a beginner" />
+      <Select label="Course" value={courseId} options={courses} onChange={setCourseId} placeholder="Not sure yet / any" clearValue="" />
+      <Input label="Anything we should know?" value={note} onChangeText={setNote} multiline maxLength={500} placeholder="e.g. a female teacher please, or the learner is a beginner" />
       {error ? <Banner tone="danger" message={error} /> : null}
     </Sheet>
   );
@@ -159,15 +156,12 @@ export function ReviewSheet({ session, onClose, onSaved }: { session: TrialSessi
       title="How was your trial?"
       subtitle={`${session?.teacher ? `Your trial with ${session.teacher.fullName}.` : "Your trial class."} You can change your review for ${EDIT_WINDOW_MINUTES} minutes after sending it.`}
       footer={
-        <Row gap={10}>
-          <Button title="Later" variant="secondary" style={{ flex: 1 }} block disabled={busy} onPress={close} />
-          <Button title="Submit review" icon="star" variant="gold" style={{ flex: 1 }} block loading={busy} onPress={() => void submit()} />
-        </Row>
+        <Button title="Send review" size="lg" block loading={busy} onPress={() => void submit()} />
       }
     >
       <View style={{ alignItems: "center", gap: 6, paddingVertical: 4 }}>
-        <StarRating value={rating} onChange={setRating} size={36} />
-        <T variant="smallStrong" color="warning" style={{ minHeight: 18 }}>
+        <StarRating value={rating} onChange={setRating} size={40} />
+        <T variant="bodyStrong" color="muted" style={{ minHeight: 22 }}>
           {RATING_WORDS[rating]}
         </T>
       </View>

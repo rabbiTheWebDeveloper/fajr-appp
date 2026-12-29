@@ -1,4 +1,4 @@
-import { DAY_NAMES, MONTH_NAMES, academyClock } from "@/lib/format";
+import { DAY_NAMES, academyClock } from "@/lib/format";
 import type { SlotDay } from "@/lib/teacher-slot-shared";
 import type { RoutineClass, RoutineSchedule } from "@/lib/teacher-today";
 
@@ -20,8 +20,6 @@ export interface AcademyToday {
   /** Minutes from midnight */
   minutes: number;
   seconds: number;
-  /** "Thursday, November 5, 2026" */
-  dateLine: string;
 }
 
 /** "Today" and "now" as the academy's clock (Bangladesh time) reads them, whatever the phone's own time zone is */
@@ -34,11 +32,6 @@ export function academyToday(now: Date): AcademyToday {
     name: DAY_NAMES[day],
     minutes: clock.getUTCHours() * 60 + clock.getUTCMinutes(),
     seconds: clock.getUTCSeconds(),
-    dateLine: `${DAY_NAMES[day]}, ${MONTH_NAMES[clock.getUTCMonth()]} ${clock.getUTCDate()}, ${clock.getUTCFullYear()}`,
   };
 }
 
-/** "8:30 PM – 9:15 PM", or a note when the routine has no usable time */
-export function classTimeRange(item: Pick<TodayClass, "startTime" | "endTime">): string {
-  return item.startTime ? `${item.startTime} – ${item.endTime}` : "Time not set";
-}

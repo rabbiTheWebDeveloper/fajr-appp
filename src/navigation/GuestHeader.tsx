@@ -1,48 +1,51 @@
 import React from "react";
-import { Image, Pressable, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "react-native";
 
-import { HEADER_NAVY, OfflineBar } from "@/navigation/AppHeader";
+import { BACK_ICON, HeaderButton, TitleFrame } from "@/navigation/AppHeader";
 import { useNav } from "@/navigation/nav";
 import { useGuestLang } from "@/screens/guest/GuestLang";
+import { useTheme } from "@/theme/ThemeContext";
+import { Button, PressScale, T } from "@/ui";
 
-/** The app bar for visitors who are not signed in: page title, language switch and a Sign in button */
-export function GuestHeader({ title, canGoBack }: { title: string; canGoBack?: boolean }) {
-  const insets = useSafeAreaInsets();
-  const nav = useNav();
-  const { lang, setLang, tr } = useGuestLang();
-
+/** বাংলা | English: both are always in sight, the one in use is filled. `onSky`: in glass, for the pages with a sky. */
+export function LangSwitch({ onSky }: { onSky?: boolean }) {
+  const { c } = useTheme();
+  const { lang, setLang } = useGuestLang();
   return (
-    <View style={{ backgroundColor: HEADER_NAVY, paddingTop: insets.top, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.10)" }}>
-      <View style={{ height: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 10 }}>
-        {canGoBack ? (
-          <Pressable onPress={nav.back} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr("ফিরে যান", "Back")} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.10)" }}>
-            <Feather name="arrow-left" size={20} color="#ffffff" />
-          </Pressable>
-        ) : (
-          <Image source={require("../../assets/icon-192.png")} style={{ width: 36, height: 36, borderRadius: 11, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" }} />
-        )}
-
-        <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, color: "#ffffff", fontSize: 17, fontWeight: "700" }}>
-          {title}
-        </Text>
-
-        <Pressable
-          onPress={() => setLang(lang === "bn" ? "en" : "bn")}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={lang === "bn" ? "Switch to English" : "বাংলায় দেখুন"}
-          style={{ height: 36, paddingHorizontal: 12, borderRadius: 18, justifyContent: "center", backgroundColor: "rgba(255,255,255,0.10)" }}
-        >
-          <Text style={{ color: "#ffffff", fontSize: 12.5, fontWeight: "700" }}>{lang === "bn" ? "EN" : "বাংলা"}</Text>
-        </Pressable>
-        <Pressable onPress={() => nav.go("GuestLogin")} hitSlop={6} accessibilityRole="button" style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#DFB76C" }}>
-          <Feather name="log-in" size={14} color={HEADER_NAVY} />
-          <Text style={{ color: HEADER_NAVY, fontSize: 12.5, fontWeight: "800" }}>{tr("লগইন", "Sign in")}</Text>
-        </Pressable>
-      </View>
-      <OfflineBar />
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", padding: 3, borderRadius: 19, backgroundColor: onSky ? "rgba(255,255,255,0.16)" : c.surfaceAlt }}>
+      {(["bn", "en"] as const).map((key) => {
+        const on = key === lang;
+        return (
+          <PressScale
+            key={key}
+            onPress={() => setLang(key)}
+            hitSlop={{ top: 8, bottom: 8 }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={key === "bn" ? "বাংলা" : "English"}
+            style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? (onSky ? "#FFFFFF" : c.surface) : "transparent" }}
+          >
+            <T variant="smallStrong" color={onSky ? (on ? c.navy : "#FFFFFF") : on ? "text" : "muted"}>
+              {key === "bn" ? "বাংলা" : "English"}
+            </T>
+          </PressScale>
+        );
+      })}
     </View>
+  );
+}
+
+/** The title of the pages for visitors who are not signed in */
+export function GuestHeader({ title, canGoBack, onBack }: { title: string; canGoBack?: boolean; onBack?: () => void }) {
+  const nav = useNav();
+  const { lang, tr } = useGuestLang();
+  return (
+    <TitleFrame bangla={lang === "bn"}>
+      {canGoBack ? <HeaderButton icon={BACK_ICON} label={tr("ফিরে যান", "Back")} onPress={onBack ?? nav.back} /> : null}
+      <T variant={canGoBack ? "h2" : "h1"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} accessibilityRole="header" style={{ flex: 1 }}>
+        {title}
+      </T>
+      {canGoBack ? <LangSwitch /> : <Button title={tr("লগইন", "Log in")} variant="soft" size="sm" onPress={() => nav.go("GuestLogin")} />}
+    </TitleFrame>
   );
 }

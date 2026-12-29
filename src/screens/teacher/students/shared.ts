@@ -1,7 +1,7 @@
 import { useRef } from "react";
 
 import { absoluteUrl, apiRaw } from "@/api/client";
-import { MONTH_NAMES, academyClock, formatClock, formatDate } from "@/lib/format";
+import { MONTH_NAMES, academyClock, formatClock, formatDate, formatTime12 } from "@/lib/format";
 import type { Tone } from "@/theme/palette";
 
 /* ───────────────────────── API shapes (traced from the route handlers) ───────────────────────── */
@@ -164,12 +164,12 @@ export function useLast<T>(value: T | null): T | null {
 export const WEEK_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 
 export const DURATION_OPTIONS = [
-  { label: "15 mins", value: 15 },
-  { label: "30 mins", value: 30 },
-  { label: "45 mins (Standard)", value: 45 },
-  { label: "60 mins (1 hr)", value: 60 },
-  { label: "90 mins (1.5 hrs)", value: 90 },
-  { label: "120 mins (2 hrs)", value: 120 },
+  { label: "15 minutes", value: 15 },
+  { label: "30 minutes", value: 30 },
+  { label: "45 minutes", value: 45 },
+  { label: "1 hour", value: 60 },
+  { label: "1 hour 30 minutes", value: 90 },
+  { label: "2 hours", value: 120 },
 ];
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
@@ -233,10 +233,10 @@ export function photoUrl(avatar?: string | null): string | null {
   return /^(https?:|data:)/i.test(avatar) ? avatar : absoluteUrl(avatar);
 }
 
-/** "Nov 5, 2026, 2:30 PM" (academy time) */
+/** "5 Nov 2026, 2:30 PM" (academy time) */
 export function formatHistoryDate(value?: string | null): string {
   if (!value) return "—";
-  return `${formatDate(value, "medium")}, ${formatClock(value)}`;
+  return `${formatDate(value, "short")}, ${formatClock(value)}`;
 }
 
 /** Today in the academy, as the unassign statement writes it: "November 5, 2026" */
@@ -249,6 +249,22 @@ export function todayLongDate(): string {
 export function scheduleDayTimes(schedule: StudentSchedule): { day?: string; startTime?: string }[] {
   if (schedule.day_times && schedule.day_times.length > 0) return schedule.day_times;
   return (schedule.weekly_days_list ?? []).map((day) => ({ day, startTime: schedule.startTime }));
+}
+
+const WEEK_ORDER = ["saturday", "sunday", "monday", "tuesday", "wednesday", "thursday", "friday"];
+const byWeek = (a: string, b: string) => WEEK_ORDER.indexOf(a) - WEEK_ORDER.indexOf(b);
+
+/** "Mon, Tue, Thu at 6:30 AM", "Every day at 7:00 PM"; days at other times follow: "Mon at 6:30 AM, Fri at 8:00 AM" */
+export function routineText(schedule?: StudentSchedule | null): string {
+  if (!schedule) return "";
+  const byTime = new Map<string, string[]>();
+  for (const { day, startTime } of scheduleDayTimes(schedule)) {
+    const name = normalizeDay(day);
+    if (name) byTime.set(startTime ?? "", [...(byTime.get(startTime ?? "") ?? []), name]);
+  }
+  return [...byTime.entries()]
+    .map(([time, days]) => `${days.length === 7 ? "Every day" : [...days].sort(byWeek).map(dayShort).join(", ")}${time ? ` at ${formatTime12(time)}` : ""}`)
+    .join(", ");
 }
 
 /** The official statement the teacher sends the student on WhatsApp after unassigning them */
