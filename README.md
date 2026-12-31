@@ -38,6 +38,9 @@ To release a new version: raise `expo.version` and `expo.android.versionCode` in
 higher version than the phone has, the app offers the update. It compares `expo.version`, so raise that for every
 release, not only `versionCode`. The store's answer is kept for 6 hours and "Later" lasts 24 hours.
 
+The beta was numbered 2.0.0 to 2.0.14; the original version starts again at 1.00 (`versionCode` 36). The app never offers
+one of those beta numbers as an update, so do not use them again for a later release. `versionCode` only ever goes up.
+
 ## The signing key (back it up)
 
 `signing/fajr-academy-release.keystore` and `signing/keystore.properties` sign every release. Android only

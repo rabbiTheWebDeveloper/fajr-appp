@@ -40,6 +40,15 @@ export function isNewerVersion(a: string, b: string): boolean {
   return false;
 }
 
+/**
+ * The beta was numbered 2.0.0 to 2.0.14 and the original version after it starts again at 1.00. Without this, a phone
+ * with 1.00 would be told to "update" to 2.0.14 for as long as the store's old answer is remembered.
+ */
+export function isBetaVersion(version: string): boolean {
+  const found = /^2\.0\.(\d+)$/.exec(version.trim());
+  return found !== null && Number(found[1]) <= 14;
+}
+
 /** The version in a Play Store page, or "" when it shows none. In the page it reads [[["2.0.10"]],[[[36]],… (version, Android level). */
 export function versionInStorePage(html: string): string {
   const mark = '[[["';
@@ -104,7 +113,7 @@ export async function findAppUpdate({ saved = false }: { saved?: boolean } = {})
   const known = await readSaved<StoreAnswer>(STORE_KEY);
   let latest = known?.version ?? "";
   if (!saved && !(known && within(known.at, KEEP_MS))) latest = (await askStore()) ?? latest;
-  if (!isNewerVersion(latest, installed)) return null;
+  if (isBetaVersion(latest) || !isNewerVersion(latest, installed)) return null;
 
   later ??= await readSaved<{ version: string; at: number }>(LATER_KEY);
   if (later && later.version === latest && within(later.at, LATER_MS)) return null;
